@@ -1,0 +1,16 @@
+Commit under review in project "{project}".
+
+The change (diff):
+```diff
+{diff}
+```
+
+The changed functions in the AFTER code, with line numbers:
+{context}
+
+Example of a good finding:
+{{"file": "pkg/paging.py", "line": 8,
+  "description": "For page 1 the slice starts at item 10 instead of item 0.",
+  "reasoning": "Pages start at 1, so the start index must be (page - 1) * size."}}
+
+Now list the real bugs in this change as JSON, or {{"findings": []}}.

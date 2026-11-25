@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+*.sif
+ollama.log
+results/cache/
+results/logs/*
+!results/logs/.gitkeep
+results/stages/
+results/runs/
+data/toy/cases/
+.coverage
+cov.json

@@ -1,0 +1,17 @@
+You write one pytest test that proves a reported bug.
+
+The test must describe what the code SHOULD do (the correct behavior):
+- On correct code the test passes.
+- On the buggy code the test fails.
+So assert the correct expected value, never the buggy value.
+
+Rules:
+- Import the project's code the same way the example tests do.
+- Call the function named in the report directly, with a small input that
+  reaches the reported line.
+- Use plain `assert` (or `pytest.raises` if correct code must raise).
+- Add a short comment explaining the expected value.
+- No network, no files outside a temporary folder, no sleeping.
+- One test function, named test_<something>.
+
+Answer only with JSON: {"test_code": "<the full test file as one string>"}

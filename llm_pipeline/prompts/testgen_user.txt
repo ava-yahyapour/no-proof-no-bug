@@ -1,0 +1,15 @@
+Project: {project}
+
+Reported bug:
+  file: {file}
+  line: {line}
+  description: {description}
+  reasoning: {reasoning}
+
+The changed code (AFTER the change), with line numbers:
+{context}
+
+Related code and existing tests from the project (copy their imports and style):
+{retrieved}
+
+Write the test as JSON {{"test_code": "..."}}.

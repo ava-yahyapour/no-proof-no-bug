@@ -1,0 +1,28 @@
+# Settings shared by every system. A system's own file in configs/systems/
+# changes only what differs. Every run records these settings.
+
+model: qwen3.5:4b                     # final choice made after the A1 speed test
+model_url: http://localhost:11434     # Ollama's address (same on laptop and HPC)
+think: false                          # Qwen "thinking" mode: better but much slower
+temperature: 0.2
+seed: 7
+num_ctx: 16384                        # how much text the model can read at once
+request_timeout_seconds: 900
+
+max_findings: 5                       # most suspected bugs per change
+context_lines: 40                     # longest changed function shown, in lines
+
+rag: bm25                             # bm25 or none (system full_no_rag)
+rag_top_k: 5
+
+tests_per_finding: 1
+retry_failed_tests: 1                 # one fix attempt (system full_retry)
+check_coverage: true                  # false gives system full_no_coverage
+
+verifier: fake                        # fake (practice) or real (Mahdi's verification/)
+test_timeout_seconds: 60
+
+instances: data/toy/instances.jsonl   # File 1 lines to review
+cases_root: data/toy/cases            # before/ and after/ code (fake verifier only)
+results_dir: results
+cache: true                           # reuse model answers for identical requests

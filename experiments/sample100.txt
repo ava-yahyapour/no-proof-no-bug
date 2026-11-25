@@ -1,0 +1,100 @@
+import atexit
+import os
+import pickle
+import re
+import shelve
+import sys
+import six
+from decorator import decorator
+from difflib import get_close_matches as difflib_get_close_matches
+from functools import wraps
+from .logs import warn, exception
+from .conf import settings
+from .system import Path
+
+DEVNULL = open(os.devnull, 'w')
+
+if six.PY2:
+    import anydbm
+    shelve_open_error = anydbm.error
+else:
+    import dbm
+    shelve_open_error = dbm.error
+
+
+def memoize(fn):
+    """Caches previous calls to the function."""
+    memo = {}
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not memoize.disabled:
+            key = pickle.dumps((args, kwargs))
+            if key not in memo:
+                memo[key] = fn(*args, **kwargs)
+            value = memo[key]
+        else:
+            # Memoize is disabled, call the function
+            value = fn(*args, **kwargs)
+
+        return value
+
+    return wrapper
+
+
+memoize.disabled = False
+
+
+@memoize
+def which(program):
+    """Returns `program` path or `None`."""
+    try:
+        from shutil import which
+
+        return which(program)
+    except ImportError:
+        def is_exe(fpath):
+            return os.path.isfile(fpath) and os.access(fpath, os.X_OK)
+
+        fpath, fname = os.path.split(program)
+        if fpath:
+            if is_exe(program):
+                return program
+        else:
+            for path in os.environ["PATH"].split(os.pathsep):
+                path = path.strip('"')
+                exe_file = os.path.join(path, program)
+                if is_exe(exe_file):
+                    return exe_file
+
+        return None
+
+
+def default_settings(params):
+    """Adds default values to settings if it not presented.
+
+    Usage:
+
+        @default_settings({'apt': '/usr/bin/apt'})
+        def match(command):
+            print(settings.apt)
+
+    """
+    def _default_settings(fn, command):
+        for k, w in params.items():
+            settings.setdefault(k, w)
+        return fn(command)
+    return decorator(_default_settings)
+
+
+def get_closest(word, possibilities, cutoff=0.6, fallback_to_first=True):
+    """Returns closest match or just first from possibilities."""
+    possibilities = list(possibilities)
+    try:
+        return difflib_get_close_matches(word, possibilities, 1, cutoff)[0]
+    except IndexError:
+        if fallback_to_first:
+            return possibilities[0]
+
+
+def get_close_matches(word, possibilities, n=None, cutoff=0.6):
