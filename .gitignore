@@ -13,3 +13,4 @@ results/runs/
 data/toy/cases/
 .coverage
 cov.json
+.ruff_cache/

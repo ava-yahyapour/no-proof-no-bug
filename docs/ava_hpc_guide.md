@@ -33,12 +33,12 @@ improve them without touching code.
 4. Make a GitHub access token, since the repository is private: on
    github.com go to Settings, Developer settings, Personal access tokens,
    Fine-grained tokens, Generate new token. Give it access to
-   `execution-verified-review` with "Contents: Read and write". Copy it.
+   `no-proof-no-bug` with "Contents: Read and write". Copy it.
 5. Download the code (paste the token when asked for a password):
    ```bash
    mkdir -p /scratch/$USER/project && cd /scratch/$USER/project
-   git clone https://github.com/ava-yahyapour/execution-verified-review.git
-   cd execution-verified-review
+   git clone https://github.com/ava-yahyapour/no-proof-no-bug.git
+   cd no-proof-no-bug
    git config --global credential.helper store   # remembers the token
    git config --global user.name "Ava Yahyapour"
    git config --global user.email "<your NYU email>"
@@ -82,7 +82,7 @@ If you already did this during the HPC test, skip to step 3.
 1. ```bash
    cd /scratch/$USER/project
    singularity pull docker://ollama/ollama
-   cd execution-verified-review
+   cd no-proof-no-bug
    ```
 2. Tell Ollama where to keep models, and make `ollama` a short command:
    ```bash
@@ -113,7 +113,7 @@ as you finish. An idle GPU is shut down after 20 minutes.
 1. Launch Jupyter with partition `c12m85-a100-1`, 1 hour (1 GPU if asked).
 2. Terminal:
    ```bash
-   cd /scratch/$USER/project/execution-verified-review
+   cd /scratch/$USER/project/no-proof-no-bug
    nvidia-smi
    source scripts/start_ollama.sh
    ```

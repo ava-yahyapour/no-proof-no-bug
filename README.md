@@ -1,4 +1,6 @@
-# Execution-Verified LLM Code Review
+# no-proof-no-bug
+
+An LLM code reviewer that reports a bug only when it can prove it with a test.
 
 CSCI-GA 3033-091, Fall 2026. Ava Yahyapour and Mahdi Arab Loodaricheh.
 
