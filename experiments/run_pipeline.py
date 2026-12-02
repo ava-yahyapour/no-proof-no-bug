@@ -90,7 +90,15 @@ def _verify(verifier, inst, finding_id, code, usage):
     start = time.time()
     v = verifier.verify(inst.instance_id, finding_id, code, check_coverage=True)
     usage["verify_seconds"] = round(time.time() - start, 2)
-    return v
+    # The practice verifier returns a dict. Mahdi's real verifier returns the
+    # validated File 4 model; normalize it here so stages remain plain JSON.
+    if hasattr(v, "model_dump"):
+        return v.model_dump()
+    if hasattr(v, "as_dict"):
+        return v.as_dict()
+    if isinstance(v, dict):
+        return v
+    raise TypeError(f"verifier returned unsupported value: {type(v).__name__}")
 
 
 # --------------------------------------------------------------- systems ----

@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
+.cache/
 *.sif
 ollama.log
 results/cache/
@@ -14,3 +15,5 @@ data/toy/cases/
 .coverage
 cov.json
 .ruff_cache/
+vendor/
+workspaces/

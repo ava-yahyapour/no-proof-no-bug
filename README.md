@@ -33,3 +33,18 @@ python experiments/run_pipeline.py --fake-model  # whole pipeline with scripted 
 ```
 
 With a real model, see `docs/ava_hpc_guide.md`.
+
+## Local five-case benchmark pilot
+
+Mahdi's reproduced BugsInPy cases and real Docker verifier are available
+through `configs/real_pilot.yaml`. The benchmark workspaces and Docker images
+are local prerequisites and are intentionally not committed.
+
+```bash
+source .venv/bin/activate
+python experiments/run_pipeline.py --config configs/real_pilot.yaml --limit 1
+```
+
+Increase or remove `--limit` only after the one-case run succeeds. HPC is not
+required for verifier development or this pilot; it is useful for the larger
+real-model experiment matrix.
