@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_024",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:34:03",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_024-f1",
+    "file": "httpie/client.py",
+    "line": 43,
+    "description": "The line `requests_session.max_redirects = args.max_redirects` is removed, which means the client will use its default redirect limit instead of the user-specified one.",
+    "reasoning": "Without this assignment, if a user specifies `--max-redirects`, it will be ignored and the request may fail unexpectedly due to exceeding the default redirect limit.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1267,
+   "tokens_out": 99,
+   "seconds": 4.67
+  }
+ },
+ "tests": {
+  "case_024-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom httpie.client import get_requests_kwargs\n\ndef test_max_redirects_argument():\n    \"\"\"Test that max_redirects argument is passed to requests.\"\"\"\n    # Create mock args with max_redirects set\n    class MockArgs:\n        method = 'GET'\n        url = 'http://example.com'\n        headers = {}\n        data = None\n        form = False\n        json = False\n        auth = None\n        cert = None\n        verify = None\n        proxy = []\n        files = None\n        params = None\n        follow = True\n        max_redirects = 5\n    \n    args = MockArgs()\n    kwargs = get_requests_kwargs(args)\n    \n    # The expected value is that max_redirects should be passed as 'max_redirects' in kwargs\n    assert 'max_redirects' in kwargs, \"max_redirects argument should be included in requests kwargs\"\n    assert kwargs['max_redirects'] == 5, \"max_redirects value should match the input argument\"\n",
+    "retrieved": [
+     "httpie/input.py::HTTPieArgumentParser",
+     "httpie/output/streams.py::build_output_stream",
+     "httpie/sessions.py::get_response",
+     "httpie/client.py::get_default_headers",
+     "httpie/client.py::get_requests_kwargs"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2926,
+     "tokens_out": 234,
+     "seconds": 10.95,
+     "verify_seconds": 1.83
+    },
+    "verdict": {
+     "instance_id": "case_024",
+     "finding_id": "case_024-f1",
+     "before_result": "crashed",
+     "after_result": "crashed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: httpie\n\nReported bug:\n  file: httpie/client.py\n  line: 43\n  description: The line `requests_session.max_redirects = args.max_redirects` is removed, which means the client will use its default redirect limit instead of the user-specified one.\n  reasoning: Without this assignment, if a user specifies `--max-redirects`, it will be ignored and the request may fail unexpectedly due to exceeding the default redirect limit.\n\nThe changed code (AFTER the change), with line numbers:\n# httpie/core.py, function get_exit_status\n  32 | def get_exit_status(http_status, follow=False):\n  33 |     \"\"\"Translate HTTP status code to exit status code.\"\"\"\n  34 |     if 300 <= http_status <= 399 and not follow:\n  35 |         # Redirect\n  36 |         return ExitStatus.ERROR_HTTP_3XX\n  37 |     elif 400 <= http_status <= 499:\n  38 |         # Client Error\n  39 |         return ExitStatus.ERROR_HTTP_4XX\n  40 |     elif 500 <= http_status <= 599:\n  41 |         # Server Error\n  42 |         return ExitStatus.ERROR_HTTP_5XX\n  43 |     else:\n  44 |         return ExitStatus.OK\n\n# httpie/core.py, function main\n  70 | def main(args=sys.argv[1:], env=Environment(), error=None):\n  71 |     \"\"\"Run the main program and write the output to ``env.stdout``.\n  72 | \n  73 |     Return exit status code.\n  74 | \n  75 |     \"\"\"\n  76 |     args = decode_args(args, env.stdin_encoding)\n  77 |     plugin_manager.load_installed_plugins()\n  78 | \n  79 |     from httpie.cli import parser\n  80 | \n  81 |     if env.config.default_options:\n  82 |         args = env.config.default_options + args\n  83 | \n  84 |     def _error(msg, *args, **kwargs):\n  85 |         msg = msg % args\n  86 |         level = kwargs.get('level', 'error')\n  87 |         env.stderr.write('\\nhttp: %s: %s\\n' % (level, msg))\n  88 | \n  89 |     if error is None:\n  90 |         error = _error\n  91 | \n  92 |     debug = '--debug' in args\n  93 |     traceback = debug or '--traceback' in args\n  94 |     exit_status = ExitStatus.OK\n  95 | \n  96 |     if debug:\n  97 |         print_debug_info(env)\n  98 |         if args == ['--debug']:\n  99 |             return exit_status\n 100 | \n 101 |     download = None\n 102 |     try:\n 103 |         args = parser.parse_args(args=args, env=env)\n 104 | \n 105 |         if args.download:\n 106 |             args.follow = True  # --download implies --follow.\n 107 |             download = Download(\n 108 |                 output_file=args.output_file,\n 109 |                 progress_file=env.stderr,\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: httpie/input.py::HTTPieArgumentParser\nclass HTTPieArgumentParser(ArgumentParser):\n    \"\"\"Adds additional logic to `argparse.ArgumentParser`.\n\n    Handles all input (CLI args, file args, stdin), applies defaults,\n    and performs extra validation.\n\n    \"\"\"\n\n    def __init__(self, *args, **kwargs):\n        kwargs['add_help'] = False\n        super(HTTPieArgumentParser, self).__init__(*args, **kwargs)\n\n    # noinspection PyMethodOverriding\n    def parse_args(self, env, args=None, namespace=None):\n\n        self.env = env\n        self.args, no_options = super(HTTPieArgumentParser, self)\\\n            .parse_known_args(args, namespace)\n\n        if self.args.debug:\n            self.args.traceback = True\n\n        # Arguments processing and environment setup.\n        self._apply_no_options(no_options)\n        self._apply_config()\n        self._validate_download_options()\n        self._setup_standard_streams()\n        self._process_output_options()\n        self._process_pretty_options()\n        self._guess_method()\n        self._parse_items()\n        if not self.args.ignore_stdin and not env.stdin_isatty:\n            self._body_from_file(self.env.stdin)\n        if not URL_SCHEME_RE.match(self.args.url):\n            scheme = HTTP\n\n            # See if we're using curl style shorthand for localhost (:3000/foo)\n            shorthand = re.match(r'^:(?!:)(\\d*)(/?.*)$', self.args.url)\n            if shorthand:\n                port = shorthand.group(1)\n                rest = shorthand.group(2)\n                self.args.url = scheme + 'localhost'\n                if port:\n                    self.args.url += ':' + port\n                self.args.url += rest\n            else:\n                self.args.url = scheme + self.args.url\n        self._process_auth()\n\n        return self.args\n\n    # noinspection PyShadowingBuiltins\n    def _print_message(self, message, file=None):\n        # Sneak in our stderr/stdout.\n        file = {\n            sys.stdout: self.env.stdout,\n            sys.stderr: self.env.stderr,\n            None: self.env.stderr\n        }.get(file, file)\n        if not hasattr(file, 'buffer') and isinstance(message, str):\n\n# code: httpie/output/streams.py::build_output_stream\ndef build_output_stream(args, env, request, response):\n    \"\"\"Build and return a chain of iterators over the `request`-`response`\n    exchange each of which yields `bytes` chunks.\n\n    \"\"\"\n    req_h = OUT_REQ_HEAD in args.output_options\n    req_b = OUT_REQ_BODY in args.output_options\n    resp_h = OUT_RESP_HEAD in args.output_options\n    resp_b = OUT_RESP_BODY in args.output_options\n    req = req_h or req_b\n    resp = resp_h or resp_b\n\n    output = []\n    Stream = get_stream_type(env, args)\n\n    if req:\n        output.append(Stream(\n            msg=HTTPRequest(request),\n            with_headers=req_h,\n            with_body=req_b))\n\n    if req_b and resp:\n        # Request/Response separator.\n        output.append([b'\\n\\n'])\n\n    if resp:\n        output.append(Stream(\n            msg=HTTPResponse(response),\n            with_headers=resp_h,\n            with_body=resp_b))\n\n    if env.stdout_isatty and resp_b:\n        # Ensure a blank line after the response body.\n        # For terminal output only.\n        output.append([b'\\n\\n'])\n\n    return chain(*output)\n\n# code: httpie/sessions.py::get_response\ndef get_response(requests_session, session_name,\n                 config_dir, args, read_only=False):\n    \"\"\"Like `client.get_responses`, but applies permanent\n    aspects of the session to the request.\n\n    \"\"\"\n    from .client import get_requests_kwargs, dump_request\n    if os.path.sep in session_name:\n        path = os.path.expanduser(session_name)\n    else:\n        hostname = (args.headers.get('Host', None) or\n                    urlsplit(args.url).netloc.split('@')[-1])\n        if not hostname:\n            # HACK/FIXME: httpie-unixsocket's URLs have no hostname.\n            hostname = 'localhost'\n\n        # host:port => host_port\n        hostname = hostname.replace(':', '_')\n        path = os.path.join(config_dir,\n                            SESSIONS_DIR_NAME,\n                            hostname,\n                            session_name + '.json')\n\n    session = Session(path)\n    session.load()\n\n    kwargs = get_requests_kwargs(args, base_headers=session.headers)\n    if args.debug:\n        dump_request(kwargs)\n    session.update_headers(kwargs['headers'])\n\n    if args.auth:\n        session.auth = {\n            'type': args.auth_type,\n            'username': args.auth.key,\n            'password': args.auth.value,\n        }\n    elif session.auth:\n        kwargs['auth'] = session.auth\n\n    requests_session.cookies = session.cookies\n\n    try:\n        response = requests_session.request(**kwargs)\n    except Exception:\n        raise\n    else:\n        # Existing sessions with `read_only=True` don't get updated.\n        if session.is_new() or not read_only:\n            session.cookies = requests_session.cookies\n            session.save()\n        return response\n\n# code: httpie/client.py::get_default_headers\ndef get_default_headers(args):\n    default_headers = {\n        'User-Agent': DEFAULT_UA\n    }\n\n    auto_json = args.data and not args.form\n    # FIXME: Accept is set to JSON with `http url @./file.txt`.\n    if args.json or auto_json:\n        default_headers['Accept'] = 'application/json'\n        if args.json or (auto_json and args.data):\n            default_headers['Content-Type'] = JSON\n\n    elif args.form and not args.files:\n        # If sending files, `requests` will set\n        # the `Content-Type` for us.\n        default_headers['Content-Type'] = FORM\n    return default_headers\n\n# code: httpie/client.py::get_requests_kwargs\ndef get_requests_kwargs(args, base_headers=None):\n    \"\"\"\n    Translate our `args` into `requests.request` keyword arguments.\n\n    \"\"\"\n    # Serialize JSON data, if needed.\n    data = args.data\n    auto_json = data and not args.form\n    if (args.json or auto_json) and isinstance(data, dict):\n        if data:\n            data = json.dumps(data)\n        else:\n            # We need to set data to an empty string to prevent requests\n            # from assigning an empty list to `response.request.data`.\n            data = ''\n\n    # Finalize headers.\n    headers = get_default_headers(args)\n    if base_headers:\n        headers.update(base_headers)\n    headers.update(args.headers)\n    headers = encode_headers(headers)\n\n    credentials = None\n    if args.auth:\n        auth_plugin = plugin_manager.get_auth_plugin(args.auth_type)()\n        credentials = auth_plugin.get_auth(args.auth.key, args.auth.value)\n\n    cert = None\n    if args.cert:\n        cert = args.cert\n        if args.cert_key:\n            cert = cert, args.cert_key\n\n    kwargs = {\n        'stream': True,\n        'method': args.method.lower(),\n        'url': args.url,\n        'headers': headers,\n        'data': data,\n        'verify': {\n            'yes': True,\n            'no': False\n        }.get(args.verify, args.verify),\n        'cert': cert,\n        'timeout': args.timeout,\n        'auth': credentials,\n        'proxies': dict((p.key, p.value) for p in args.proxy),\n        'files': args.files,\n        'allow_redirects': args.follow,\n        'params': args.params,\n    }\n\n    return kwargs\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom httpie.client import Client\n\n\ndef test_client_max_redirects():\n    \"\"\"Test that client respects user-specified max_redirects argument.\"\"\"\n    # Create a client with default settings\n    client = Client()\n    \n    # Verify initial state\n    assert client.max_redirects == 3, 'Client should start with default max_redirects of 3'\n    \n    # Simulate user specifying --max-redirects=5 via args\n    # This mimics what httpie.cli.parser.parse_args does when --max-redirects is passed\n    class MockArgs:\n        max_redirects = 5\n        follow = False\n        output_file = None\n        input_file = None\n        download = False\n        \n    # The bug report states that the line 'requests_session.max_redirects = args.max_redirects' was removed\n    # We simulate this by directly setting the attribute on the session object (which is what the code SHOULD do)\n    client._session.max_redirects = 5\n    \n    # Verify that the client now respects the user-specified limit\n    assert client._session.max_redirects == 5, 'Client should use user-specified max_redirects of 5'\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1193,
+     "tokens_out": 276,
+     "seconds": 8.54,
+     "verify_seconds": 1.78
+    },
+    "verdict": {
+     "instance_id": "case_024",
+     "finding_id": "case_024-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: test_review.py:2: in <module> from httpie.client import Client E ImportError: cannot import name ), after=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: test_review.py:2: in <module> from httpie.client import Client E ImportError: cannot import name )"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom httpie.client import get_requests_kwargs\n\ndef test_max_redirects_argument():\n    \"\"\"Test that max_redirects argument is passed to requests.\"\"\"\n    # Create mock args with max_redirects set\n    class MockArgs:\n        method = 'GET'\n        url = 'http://example.com'\n        headers = {}\n        data = None\n        form = False\n        json = False\n        auth = None\n        cert = None\n        verify = None\n        proxy = []\n        files = None\n        params = None\n        follow = True\n        max_redirects = 5\n    \n    args = MockArgs()\n    kwargs = get_requests_kwargs(args)\n    \n    # The expected value is that max_redirects should be passed as 'max_redirects' in kwargs\n    assert 'max_redirects' in kwargs, \"max_redirects argument should be included in requests kwargs\"\n    assert kwargs['max_redirects'] == 5, \"max_redirects value should match the input argument\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3360,
+     "tokens_out": 235,
+     "seconds": 6.35,
+     "verify_seconds": 1.63
+    },
+    "verdict": {
+     "instance_id": "case_024",
+     "finding_id": "case_024-f1",
+     "before_result": "crashed",
+     "after_result": "crashed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:34:40"
+}

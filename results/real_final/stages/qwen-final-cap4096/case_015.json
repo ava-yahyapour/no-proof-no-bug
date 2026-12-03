@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_015",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:28:08",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_015-f1",
+    "file": "tornado/httpclient.py",
+    "line": 236,
+    "description": "The code raises a RuntimeError if the cached instance is not self, but it does not handle the case where the cache value is None.",
+    "reasoning": "In the original code, `cached_val` could be None (e.g., during destructor cleanup), which was silently ignored. The new code uses `.get()` which returns None for missing keys, and then checks `is not self`, causing a RuntimeError to be raised when it should have been safe to just delete the key.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 894,
+   "tokens_out": 125,
+   "seconds": 4.59
+  }
+ },
+ "tests": {
+  "case_015-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\nfrom tornado.httpclient import AsyncHTTPClient\nfrom tornado.platform.asyncio import AsyncIOLoop\n\n\ndef test_close_with_none_cache():\n    \"\"\"Test that close() handles None cache value without raising RuntimeError.\n\n    Expected behavior: When _instance_cache is None or the cached instance for\n    the current IOLoop is missing, close() should simply delete the key from\n    the cache (if it exists) and return normally. It should not raise a RuntimeError\n    when checking if the cached value is self.\n    \"\"\"\n\n    # Create an AsyncIOLoop instance to simulate being current\n    io_loop = AsyncIOLoop()\n    io_loop.make_current()\n\n    try:\n        # Create an AsyncHTTPClient instance with force_instance=True\n        # This ensures we have a unique instance that won't be in the cache\n        client = AsyncHTTPClient(force_instance=True)\n\n        # Manually set _instance_cache to None to simulate the bug scenario\n        # where the cache value is None (e.g., during destructor cleanup)\n        client._instance_cache = None\n\n        # This should not raise RuntimeError - it should just return\n        with patch.object(client, '_closed', False):\n            client.close()\n\n        assert client._closed is True\n    finally:\n        io_loop.clear_current()\n",
+    "retrieved": [
+     "tornado/httpclient.py::HTTPClient",
+     "tornado/httputil.py::HTTPMessageDelegate",
+     "tornado/simple_httpclient.py::SimpleAsyncHTTPClient",
+     "tornado/httpclient.py::AsyncHTTPClient",
+     "tornado/platform/asyncio.py::AsyncIOLoop"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3327,
+     "tokens_out": 305,
+     "seconds": 13.38,
+     "verify_seconds": 2.62
+    },
+    "verdict": {
+     "instance_id": "case_015",
+     "finding_id": "case_015-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tornado\n\nReported bug:\n  file: tornado/httpclient.py\n  line: 236\n  description: The code raises a RuntimeError if the cached instance is not self, but it does not handle the case where the cache value is None.\n  reasoning: In the original code, `cached_val` could be None (e.g., during destructor cleanup), which was silently ignored. The new code uses `.get()` which returns None for missing keys, and then checks `is not self`, causing a RuntimeError to be raised when it should have been safe to just delete the key.\n\nThe changed code (AFTER the change), with line numbers:\n# tornado/httpclient.py, class AsyncHTTPClient, method close\n 219 |     def close(self) -> None:\n 220 |         \"\"\"Destroys this HTTP client, freeing any file descriptors used.\n 221 | \n 222 |         This method is **not needed in normal use** due to the way\n 223 |         that `AsyncHTTPClient` objects are transparently reused.\n 224 |         ``close()`` is generally only necessary when either the\n 225 |         `.IOLoop` is also being closed, or the ``force_instance=True``\n 226 |         argument was used when creating the `AsyncHTTPClient`.\n 227 | \n 228 |         No other methods may be called on the `AsyncHTTPClient` after\n 229 |         ``close()``.\n 230 | \n 231 |         \"\"\"\n 232 |         if self._closed:\n 233 |             return\n 234 |         self._closed = True\n 235 |         if self._instance_cache is not None:\n 236 |             if self._instance_cache.get(self.io_loop) is not self:\n 237 |                 raise RuntimeError(\"inconsistent AsyncHTTPClient cache\")\n 238 |             del self._instance_cache[self.io_loop]\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tornado/httpclient.py::HTTPClient\nclass HTTPClient(object):\n    \"\"\"A blocking HTTP client.\n\n    This interface is provided to make it easier to share code between\n    synchronous and asynchronous applications. Applications that are\n    running an `.IOLoop` must use `AsyncHTTPClient` instead.\n\n    Typical usage looks like this::\n\n        http_client = httpclient.HTTPClient()\n        try:\n            response = http_client.fetch(\"http://www.google.com/\")\n            print(response.body)\n        except httpclient.HTTPError as e:\n            # HTTPError is raised for non-200 responses; the response\n            # can be found in e.response.\n            print(\"Error: \" + str(e))\n        except Exception as e:\n            # Other errors are possible, such as IOError.\n            print(\"Error: \" + str(e))\n        http_client.close()\n\n    .. versionchanged:: 5.0\n\n       Due to limitations in `asyncio`, it is no longer possible to\n       use the synchronous ``HTTPClient`` while an `.IOLoop` is running.\n       Use `AsyncHTTPClient` instead.\n\n    \"\"\"\n\n    def __init__(\n        self, async_client_class: Type[\"AsyncHTTPClient\"] = None, **kwargs: Any\n    ) -> None:\n        # Initialize self._closed at the beginning of the constructor\n        # so that an exception raised here doesn't lead to confusing\n        # failures in __del__.\n        self._closed = True\n        self._io_loop = IOLoop(make_current=False)\n        if async_client_class is None:\n            async_client_class = AsyncHTTPClient\n\n        # Create the client while our IOLoop is \"current\", without\n        # clobbering the thread's real current IOLoop (if any).\n        async def make_client() -> \"AsyncHTTPClient\":\n            await gen.sleep(0)\n            assert async_client_class is not None\n            return async_client_class(**kwargs)\n\n        self._async_client = self._io_loop.run_sync(make_client)\n        self._closed = False\n\n    def __del__(self) -> None:\n        self.close()\n\n    def close(self) -> None:\n        \"\"\"Closes the HTTPClient, freeing any resources used.\"\"\"\n        if not self._closed:\n            self._async_client.close()\n            self._io_loop.close()\n            self._closed = True\n\n# code: tornado/httputil.py::HTTPMessageDelegate\nclass HTTPMessageDelegate(object):\n    \"\"\"Implement this interface to handle an HTTP request or response.\n\n    .. versionadded:: 4.0\n    \"\"\"\n\n    # TODO: genericize this class to avoid exposing the Union.\n    def headers_received(\n        self,\n        start_line: Union[\"RequestStartLine\", \"ResponseStartLine\"],\n        headers: HTTPHeaders,\n    ) -> Optional[Awaitable[None]]:\n        \"\"\"Called when the HTTP headers have been received and parsed.\n\n        :arg start_line: a `.RequestStartLine` or `.ResponseStartLine`\n            depending on whether this is a client or server message.\n        :arg headers: a `.HTTPHeaders` instance.\n\n        Some `.HTTPConnection` methods can only be called during\n        ``headers_received``.\n\n        May return a `.Future`; if it does the body will not be read\n        until it is done.\n        \"\"\"\n        pass\n\n    def data_received(self, chunk: bytes) -> Optional[Awaitable[None]]:\n        \"\"\"Called when a chunk of data has been received.\n\n        May return a `.Future` for flow control.\n        \"\"\"\n        pass\n\n    def finish(self) -> None:\n        \"\"\"Called after the last chunk of data has been received.\"\"\"\n        pass\n\n    def on_connection_close(self) -> None:\n        \"\"\"Called if the connection is closed without finishing the request.\n\n        If ``headers_received`` is called, either ``finish`` or\n        ``on_connection_close`` will be called, but not both.\n        \"\"\"\n        pass\n\n# code: tornado/simple_httpclient.py::SimpleAsyncHTTPClient\nclass SimpleAsyncHTTPClient(AsyncHTTPClient):\n    \"\"\"Non-blocking HTTP client with no external dependencies.\n\n    This class implements an HTTP 1.1 client on top of Tornado's IOStreams.\n    Some features found in the curl-based AsyncHTTPClient are not yet\n    supported.  In particular, proxies are not supported, connections\n    are not reused, and callers cannot select the network interface to be\n    used.\n    \"\"\"\n\n    def initialize(  # type: ignore\n        self,\n        max_clients: int = 10,\n        hostname_mapping: Dict[str, str] = None,\n        max_buffer_size: int = 104857600,\n        resolver: Resolver = None,\n        defaults: Dict[str, Any] = None,\n        max_header_size: int = None,\n        max_body_size: int = None,\n    ) -> None:\n        \"\"\"Creates a AsyncHTTPClient.\n\n        Only a single AsyncHTTPClient instance exists per IOLoop\n        in order to provide limitations on the number of pending connections.\n        ``force_instance=True`` may be used to suppress this behavior.\n\n        Note that because of this implicit reuse, unless ``force_instance``\n        is used, only the first call to the constructor actually uses\n        its arguments. It is recommended to use the ``configure`` method\n        instead of the constructor to ensure that arguments take effect.\n\n        ``max_clients`` is the number of concurrent requests that can be\n        in progress; when this limit is reached additional requests will be\n        queued. Note that time spent waiting in this queue still counts\n        against the ``request_timeout``.\n\n        ``hostname_mapping`` is a dictionary mapping hostnames to IP addresses.\n        It can be used to make local DNS changes when modifying system-wide\n        settings like ``/etc/hosts`` is not possible or desirable (e.g. in\n        unittests).\n\n        ``max_buffer_size`` (default 100MB) is the number of bytes\n        that can be read into memory at once. ``max_body_size``\n        (defaults to ``max_buffer_size``) is the largest response body\n        that the client will accept.  Without a\n        ``streaming_callback``, the smaller of these two limits\n        applies; with a ``streaming_callback`` only ``max_body_size``\n        does.\n\n        .. versionchanged:: 4.2\n           Added the ``max_body_size`` argument.\n        \"\"\"\n        super(SimpleAsyncHTTPClient, self).initialize(defaults=defaults)\n        self.max_clients = max_clients\n        self.queue = (\n            collections.deque()\n        )  # type: Deque[Tuple[object, HTTPRequest, Callable[[HTTPResponse], None]]]\n        self.active = (\n            {}\n        )  # type: Dict[object, Tuple[HTTPRequest, Callable[[HTTPResponse], None]]]\n\n# code: tornado/httpclient.py::AsyncHTTPClient\nclass AsyncHTTPClient(Configurable):\n    \"\"\"An non-blocking HTTP client.\n\n    Example usage::\n\n        async def f():\n            http_client = AsyncHTTPClient()\n            try:\n                response = await http_client.fetch(\"http://www.google.com\")\n            except Exception as e:\n                print(\"Error: %s\" % e)\n            else:\n                print(response.body)\n\n    The constructor for this class is magic in several respects: It\n    actually creates an instance of an implementation-specific\n    subclass, and instances are reused as a kind of pseudo-singleton\n    (one per `.IOLoop`). The keyword argument ``force_instance=True``\n    can be used to suppress this singleton behavior. Unless\n    ``force_instance=True`` is used, no arguments should be passed to\n    the `AsyncHTTPClient` constructor. The implementation subclass as\n    well as arguments to its constructor can be set with the static\n    method `configure()`\n\n    All `AsyncHTTPClient` implementations support a ``defaults``\n    keyword argument, which can be used to set default values for\n    `HTTPRequest` attributes.  For example::\n\n        AsyncHTTPClient.configure(\n            None, defaults=dict(user_agent=\"MyUserAgent\"))\n        # or with force_instance:\n        client = AsyncHTTPClient(force_instance=True,\n            defaults=dict(user_agent=\"MyUserAgent\"))\n\n    .. versionchanged:: 5.0\n       The ``io_loop`` argument (deprecated since version 4.1) has been removed.\n\n    \"\"\"\n\n    _instance_cache = None  # type: Dict[IOLoop, AsyncHTTPClient]\n\n    @classmethod\n    def configurable_base(cls) -> Type[Configurable]:\n        return AsyncHTTPClient\n\n    @classmethod\n    def configurable_default(cls) -> Type[Configurable]:\n        from tornado.simple_httpclient import SimpleAsyncHTTPClient\n\n        return SimpleAsyncHTTPClient\n\n    @classmethod\n    def _async_clients(cls) -> Dict[IOLoop, \"AsyncHTTPClient\"]:\n        attr_name = \"_async_client_dict_\" + cls.__name__\n        if not hasattr(cls, attr_name):\n            setattr(cls, attr_name, weakref.WeakKeyDictionary())\n        return getattr(cls, attr_name)\n\n    def __new__(cls, force_instance: bool = False, **kwargs: Any) -> \"AsyncHTTPClient\":\n        io_loop = IOLoop.current()\n\n# code: tornado/platform/asyncio.py::AsyncIOLoop\nclass AsyncIOLoop(BaseAsyncIOLoop):\n    \"\"\"``AsyncIOLoop`` is an `.IOLoop` that runs on an ``asyncio`` event loop.\n    This class follows the usual Tornado semantics for creating new\n    ``IOLoops``; these loops are not necessarily related to the\n    ``asyncio`` default event loop.\n\n    Each ``AsyncIOLoop`` creates a new ``asyncio.EventLoop``; this object\n    can be accessed with the ``asyncio_loop`` attribute.\n\n    .. versionchanged:: 5.0\n\n       When an ``AsyncIOLoop`` becomes the current `.IOLoop`, it also sets\n       the current `asyncio` event loop.\n\n    .. deprecated:: 5.0\n\n       Now used automatically when appropriate; it is no longer necessary\n       to refer to this class directly.\n    \"\"\"\n\n    def initialize(self, **kwargs: Any) -> None:  # type: ignore\n        self.is_current = False\n        loop = asyncio.new_event_loop()\n        try:\n            super(AsyncIOLoop, self).initialize(loop, **kwargs)\n        except Exception:\n            # If initialize() does not succeed (taking ownership of the loop),\n            # we have to close it.\n            loop.close()\n            raise\n\n    def close(self, all_fds: bool = False) -> None:\n        if self.is_current:\n            self.clear_current()\n        super(AsyncIOLoop, self).close(all_fds=all_fds)\n\n    def make_current(self) -> None:\n        if not self.is_current:\n            try:\n                self.old_asyncio = asyncio.get_event_loop()\n            except (RuntimeError, AssertionError):\n                self.old_asyncio = None  # type: ignore\n            self.is_current = True\n        asyncio.set_event_loop(self.asyncio_loop)\n\n    def _clear_current_hook(self) -> None:\n        if self.is_current:\n            asyncio.set_event_loop(self.old_asyncio)\n            self.is_current = False\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\n\ndef test_close_with_none_cache():\n    \"\"\"Test that close() handles None cache value without raising RuntimeError.\"\"\"\n    \n    # Create a mock IOLoop to simulate the io_loop attribute\n    mock_io_loop = MagicMock()\n    \n    # Create an AsyncHTTPClient instance with force_instance=True\n    from tornado.httpclient import AsyncHTTPClient\n    client = AsyncHTTPClient(force_instance=True)\n    \n    # Set _instance_cache to None (simulating the case where cache is missing or cleared)\n    client._instance_cache = None\n    \n    # The close() method should handle this gracefully without raising RuntimeError\n    # It should simply return early since there's nothing to clean up\n    with patch.object(client, '_closed', False):\n        # This should not raise any exception\n        client.close()\n        \n    # Verify that _closed was set to True\n    assert client._closed is True, \"close() should mark the instance as closed\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 827,
+     "tokens_out": 231,
+     "seconds": 6.86,
+     "verify_seconds": 2.4
+    },
+    "verdict": {
+     "instance_id": "case_015",
+     "finding_id": "case_015-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import patch\nfrom tornado.httpclient import AsyncHTTPClient\nfrom tornado.platform.asyncio import AsyncIOLoop\n\n\ndef test_close_with_none_cache():\n    \"\"\"Test that close() handles None cache value without raising RuntimeError.\n\n    Expected behavior: When _instance_cache is None or the cached instance for\n    the current IOLoop is missing, close() should simply return normally. It should\n    not raise a RuntimeError when checking if the cached value is self.\n    \"\"\"\n\n    # Create an AsyncIOLoop instance to simulate being current\n    io_loop = AsyncIOLoop()\n    io_loop.make_current()\n\n    try:\n        # Create an AsyncHTTPClient instance with force_instance=True\n        # This ensures we have a unique instance that won't be in the cache\n        client = AsyncHTTPClient(force_instance=True)\n\n        # Manually set _instance_cache to None to simulate the bug scenario\n        # where the cache value is None (e.g., during destructor cleanup)\n        client._instance_cache = None\n\n        # This should not raise RuntimeError - it should just return\n        with patch.object(client, '_closed', False):\n            client.close()\n\n        assert client._closed is True\n    finally:\n        io_loop.clear_current()\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3832,
+     "tokens_out": 289,
+     "seconds": 14.05,
+     "verify_seconds": 2.52
+    },
+    "verdict": {
+     "instance_id": "case_015",
+     "finding_id": "case_015-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:28:57"
+}

@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_005",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:19:08",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_005-f1",
+    "file": "thefuck/rules/git_push.py",
+    "line": 9,
+    "description": "The match function no longer requires 'git push --set-upstream' in the output, causing it to incorrectly match any 'push' command that contains 'set-upstream' anywhere.",
+    "reasoning": "By changing from checking for the full phrase 'git push --set-upstream' to just 'set-upstream', the rule will now trigger on commands like 'git push origin main --set-upstream=origin/main' where 'set-upstream' appears as an argument value rather than part of the flag, leading to false positives.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 556,
+   "tokens_out": 137,
+   "seconds": 4.19
+  }
+ },
+ "tests": {
+  "case_005-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom thefuck.rules.git_push import match\nfrom thefuck.types import Command\n\ndef test_git_push_match_false_positive():\n    '''The match function should only return True for 'git push --set-upstream' flag, not when 'set-upstream' appears as an argument value.'''\n    # This command has 'set-upstream' as an argument value (origin/main), not a flag.\n    # The correct behavior is to NOT match this case.\n    command = Command('git push origin main --set-upstream=origin/main', '')\n    assert match(command) == False, \"Should not match when 'set-upstream' is an argument value\"\n",
+    "retrieved": [
+     "thefuck/rules/git_push.py::get_new_command",
+     "tests/specific/test_git.py::test_git_support_match",
+     "README.md#0:The Fuck [![Version][version-badge]][version-link] [![Build ",
+     "thefuck/rules/git_pull.py::get_new_command",
+     "tests/rules/test_git_pull.py::test_get_new_command"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1963,
+     "tokens_out": 151,
+     "seconds": 7.19,
+     "verify_seconds": 2.01
+    },
+    "verdict": {
+     "instance_id": "case_005",
+     "finding_id": "case_005-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: thefuck\n\nReported bug:\n  file: thefuck/rules/git_push.py\n  line: 9\n  description: The match function no longer requires 'git push --set-upstream' in the output, causing it to incorrectly match any 'push' command that contains 'set-upstream' anywhere.\n  reasoning: By changing from checking for the full phrase 'git push --set-upstream' to just 'set-upstream', the rule will now trigger on commands like 'git push origin main --set-upstream=origin/main' where 'set-upstream' appears as an argument value rather than part of the flag, leading to false positives.\n\nThe changed code (AFTER the change), with line numbers:\n# thefuck/rules/git_push.py, function match\n   6 | @git_support\n   7 | def match(command):\n   8 |     return ('push' in command.script_parts\n   9 |             and 'set-upstream' in command.output)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: thefuck/rules/git_push.py::get_new_command\n@git_support\ndef get_new_command(command):\n    # If --set-upstream or -u are passed, remove it and its argument. This is\n    # because the remaining arguments are concatenated onto the command suggested\n    # by git, which includes --set-upstream and its argument\n    command_parts = command.script_parts[:]\n    upstream_option_index = _get_upstream_option_index(command_parts)\n\n    if upstream_option_index is not None:\n        command_parts.pop(upstream_option_index)\n\n        # In case of `git push -u` we don't have next argument:\n        if len(command_parts) > upstream_option_index:\n            command_parts.pop(upstream_option_index)\n    else:\n        # the only non-qualified permitted options are the repository and refspec; git's\n        # suggestion include them, so they won't be lost, but would be duplicated otherwise.\n        push_idx = command_parts.index('push') + 1\n        while len(command_parts) > push_idx and command_parts[len(command_parts) - 1][0] != '-':\n            command_parts.pop(len(command_parts) - 1)\n\n    arguments = re.findall(r'git push (.*)', command.output)[0].replace(\"'\", r\"\\'\").strip()\n    return replace_argument(\" \".join(command_parts), 'push',\n                            'push {}'.format(arguments))\n\n# test: tests/specific/test_git.py::test_git_support_match\nimport pytest\nfrom thefuck.specific.git import git_support\nfrom thefuck.types import Command\n\n@pytest.mark.parametrize('command, is_git', [\n    ('git pull', True),\n    ('hub pull', True),\n    ('git push --set-upstream origin foo', True),\n    ('hub push --set-upstream origin foo', True),\n    ('ls', False),\n    ('cat git', False),\n    ('cat hub', False)])\ndef test_git_support_match(command, is_git):\n    @git_support\n    def fn(command):\n        return True\n\n    assert fn(Command(command, '')) == is_git\n\n# doc: README.md#0:The Fuck [![Version][version-badge]][version-link] [![Build \n# The Fuck [![Version][version-badge]][version-link] [![Build Status][travis-badge]][travis-link] [![Windows Build Status][appveyor-badge]][appveyor-link] [![Coverage][coverage-badge]][coverage-link] [![MIT License][license-badge]](LICENSE.md)\n\nMagnificent app which corrects your previous console command,\ninspired by a [@liamosaur](https://twitter.com/liamosaur/)\n[tweet](https://twitter.com/liamosaur/status/506975850596536320).\n\nThe Fuck is too slow? [Try experimental instant mode!](#experimental-instant-mode) \n\n[![gif with examples][examples-link]][examples-link]\n\nFew more examples:\n\n```bash\n\u279c apt-get install vim\nE: Could not open lock file /var/lib/dpkg/lock - open (13: Permission denied)\nE: Unable to lock the administration directory (/var/lib/dpkg/), are you root?\n\n\u279c fuck\nsudo apt-get install vim [enter/\u2191/\u2193/ctrl+c]\n[sudo] password for nvbn:\nReading package lists... Done\n...\n```\n\n```bash\n\u279c git push\nfatal: The current branch master has no upstream branch.\nTo push the current branch and set the remote as upstream, use\n\n    git push --set-upstream origin master\n\n\n\u279c fuck\ngit push --set-upstream origin master [enter/\u2191/\u2193/ctrl+c]\nCounting objects: 9, done.\n...\n```\n\n```bash\n\u279c puthon\nNo command 'puthon' found, did you mean:\n Command 'python' from package 'python-minimal' (main)\n Command 'python' from package 'python3' (main)\nzsh: command not found: puthon\n\n\u279c fuck\npython [enter/\u2191/\u2193/ctrl+c]\nPython 3.4.2 (default, Oct  8 2014, 13:08:17)\n...\n```\n\n```bash\n\u279c git brnch\ngit: 'brnch' is not a git command. See 'git --help'.\n\nDid you mean this?\n    branch\n\n\u279c fuck\ngit branch [enter/\u2191/\u2193/ctrl+c]\n* master\n```\n\n```bash\n\u279c lein rpl\n'rpl' is not a task. See 'lein help'.\n\nDid you mean this?\n         repl\n\n\u279c fuck\nlein repl [enter/\u2191/\u2193/ctrl+c]\nnREPL server started on port 54848 on host 127.0.0.1 - nrepl://127.0.0.1:54848\nREPL-y 0.3.1\n...\n```\n\nIf you are not scared to blindly run the changed command, there is a `require_confirmation`\n[settings](#settings) option:\n\n```bash\n\u279c apt-get install vim\nE: Could not open lock file /var/lib/dpkg/lock - open (13: Permission denied)\nE: Unable to lock the administration directory (/var/lib/dpkg/), are you root?\n\n\u279c fuck\nsudo apt-get install vim\n[sudo] password for nvbn:\nReading package lists... Done\n...\n```\n\n# code: thefuck/rules/git_pull.py::get_new_command\n@git_support\ndef get_new_command(command):\n    line = command.output.split('\\n')[-3].strip()\n    branch = line.split(' ')[-1]\n    set_upstream = line.replace('<remote>', 'origin')\\\n                       .replace('<branch>', branch)\n    return shell.and_(set_upstream, command.script)\n\n# test: tests/rules/test_git_pull.py::test_get_new_command\nimport pytest\nfrom thefuck.rules.git_pull import match, get_new_command\nfrom thefuck.types import Command\n\ndef test_get_new_command(output):\n    assert (get_new_command(Command('git pull', output))\n            == \"git branch --set-upstream-to=origin/master master && git pull\")\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_git_push_match_set_upstream_flag():\n    \"\"\"Test that 'git push --set-upstream' is correctly matched.\n\n    The match function should only return True when the full flag '--set-upstream'\n    appears in the output, not when 'set-upstream' appears as a value argument.\n    \"\"\"\n    from thefuck.rules.git_push import match\n    \n    # Correct case: --set-upstream flag should match\n    command = type('Command', (), {'script_parts': ['git', 'push'], 'output': 'git push --set-upstream'})()\n    assert match(command) == True, \"Should match when --set-upstream is used as a flag\"\n    \n    # Incorrect case: set-upstream as value should NOT match\n    command = type('Command', (), {'script_parts': ['git', 'push'], 'output': 'git push origin main --set-upstream=origin/main'})()\n    assert match(command) == False, \"Should not match when set-upstream is used as a value argument\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 589,
+     "tokens_out": 237,
+     "seconds": 6.54,
+     "verify_seconds": 1.86
+    },
+    "verdict": {
+     "instance_id": "case_005",
+     "finding_id": "case_005-f1",
+     "before_result": "crashed",
+     "after_result": "crashed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom thefuck.rules.git_push import match\nfrom thefuck.types import Command\n\ndef test_git_push_match_false_positive():\n    '''The match function should return False when 'set-upstream' appears as an argument value, not a flag.'''\n    # This command has 'set-upstream' as an argument value (origin/main), not a flag.\n    # The correct behavior is to NOT match this case.\n    command = Command('git push origin main --set-upstream=origin/main', '')\n    assert match(command) == False, \"Should not match when 'set-upstream' is an argument value\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2323,
+     "tokens_out": 142,
+     "seconds": 6.66,
+     "verify_seconds": 1.98
+    },
+    "verdict": {
+     "instance_id": "case_005",
+     "finding_id": "case_005-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:19:39"
+}

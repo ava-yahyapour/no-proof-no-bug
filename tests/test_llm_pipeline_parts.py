@@ -56,6 +56,7 @@ def test_client_sends_ollama_request_and_caches(tmp_path, monkeypatch):
     assert first.data == {"findings": []} and first.tokens_in == 12
     assert second.cached and len(sent) == 1           # the second answer came from the cache
     assert sent[0]["think"] is False and sent[0]["format"] == {"type": "object"}
+    assert sent[0]["options"]["num_predict"] == 4096
     log = (tmp_path / "logs" / "llm_calls.jsonl").read_text().splitlines()
     assert len(log) == 2
 

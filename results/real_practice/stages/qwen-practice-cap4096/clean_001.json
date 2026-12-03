@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_001",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T00:52:50",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_001-f1",
+    "file": "pysnooper/utils.py",
+    "line": 63,
+    "description": "The function ensure_tuple incorrectly converts strings to tuples of length 1 instead of leaving them as single-character strings.",
+    "reasoning": "The condition 'isinstance(x, six.string_types)' matches any string (including empty strings), so an empty string '' becomes ('',) which is a tuple containing one element, not the original string. This breaks callers expecting strings to remain strings.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 542,
+   "tokens_out": 105,
+   "seconds": 5.92
+  }
+ },
+ "tests": {
+  "clean_001-f1": {
+   "rag": {
+    "test_code": "import io\nimport six\nimport pytest\nfrom pysnooper.utils import ensure_tuple\n\ndef test_ensure_tuple_string_behavior():\n    \"\"\"\n    Test that ensure_tuple correctly handles strings.\n    \n    The function should leave strings as strings, not convert them to tuples.\n    This is critical because the Tracer class uses ensure_tuple on watch and\n    watch_explode parameters, expecting them to remain strings so they can be\n    passed to BaseVariable/Exploding constructors which expect string inputs.\n    \"\"\"\n    # Test with a regular string - should remain a string, not become a tuple\n    result = ensure_tuple('test')\n    assert result == 'test', f'Expected string to remain string, got {result!r}'\n    \n    # Test with an empty string - should remain an empty string, not become ('',)\n    result = ensure_tuple('')\n    assert result == '', f'Expected empty string to remain empty string, got {result!r}'\n    \n    # Test with a non-string value - should become a tuple\n    result = ensure_tuple([1, 2, 3])\n    assert result == (1, 2, 3), f'Expected list to become tuple, got {result!r}'\n    \n    # Test with None - should remain None\n    result = ensure_tuple(None)\n    assert result is None, f'Expected None to remain None, got {result!r}'\n",
+    "retrieved": [
+     "pysnooper/tracer.py::Tracer",
+     "README.md#4:Advanced Usage #",
+     "tests/test_pysnooper.py::test_confusing_decorator_lines",
+     "README.md#0:PySnooper - Never use print for debugging again #",
+     "tests/test_pysnooper.py::test_with_block"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2373,
+     "tokens_out": 332,
+     "seconds": 12.08,
+     "verify_seconds": 4.67
+    },
+    "verdict": {
+     "instance_id": "clean_001",
+     "finding_id": "clean_001-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: /usr/local/lib/python3.8/importlib/__init__.py:127: in import_module return _bootstrap._gcd_impor), after=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: /usr/local/lib/python3.8/importlib/__init__.py:127: in import_module return _bootstrap._gcd_impor)"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/utils.py\n  line: 63\n  description: The function ensure_tuple incorrectly converts strings to tuples of length 1 instead of leaving them as single-character strings.\n  reasoning: The condition 'isinstance(x, six.string_types)' matches any string (including empty strings), so an empty string '' becomes ('',) which is a tuple containing one element, not the original string. This breaks callers expecting strings to remain strings.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/utils.py, function ensure_tuple\n  63 | def ensure_tuple(x):\n  64 |     if isinstance(x, six.string_types):\n  65 |         x = (x,)\n  66 |     return tuple(x)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    def __init__(\n            self,\n            output=None,\n            watch=(),\n            watch_explode=(),\n            depth=1,\n            prefix='',\n            overwrite=False,\n    ):\n        '''\n        Snoop on the function, writing everything it's doing to stderr.\n\n        This is useful for debugging.\n\n        When you decorate a function with `@pysnooper.snoop()`\n        or wrap a block of code in `with pysnooper.snoop():`, you'll get a log of\n        every line that ran in the function and a play-by-play of every local\n        variable that changed.\n\n        If stderr is not easily accessible for you, you can redirect the output to\n        a file::\n\n            @pysnooper.snoop('/my/log/file.log')\n\n        See values of some expressions that aren't local variables::\n\n            @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n\n        Expand values to see all their attributes or items of lists/dictionaries:\n\n            @pysnooper.snoop(watch_explode=('foo', 'self'))\n\n        (see Advanced Usage in the README for more control)\n\n        Show snoop lines for functions that your function calls::\n\n            @pysnooper.snoop(depth=2)\n\n        Start all snoop lines with a prefix, to grep for them easily::\n\n            @pysnooper.snoop(prefix='ZZZ ')\n\n        '''\n        self._write, self.truncate = get_write_and_truncate_functions(output)\n\n        if self.truncate is None and overwrite:\n            raise Exception(\"`overwrite=True` can only be used when writing \"\n                            \"content to file.\")\n            \n        self.watch = [\n            v if isinstance(v, BaseVariable) else CommonVariable(v)\n            for v in utils.ensure_tuple(watch)\n         ] + [\n             v if isinstance(v, BaseVariable) else Exploding(v)\n             for v in utils.ensure_tuple(watch_explode)\n        ]\n        self.frame_to_old_local_reprs = collections.defaultdict(lambda: {})\n        self.frame_to_local_reprs = collections.defaultdict(lambda: {})\n        self.depth = depth\n\n# doc: README.md#4:Advanced Usage #\n# Advanced Usage #\n\n`watch_explode` will automatically guess how to expand the expression passed to it based on its class. You can be more specific by using one of the following classes:\n\n```python\nimport pysnooper\n\n@pysnooper.snoop(watch=(\n    pysnooper.Attrs('x'),    # attributes\n    pysnooper.Keys('y'),     # mapping (e.g. dict) items\n    pysnooper.Indices('z'),  # sequence (e.g. list/tuple) items\n))\n```\n\nExclude specific keys/attributes/indices with the `exclude` parameter, e.g. `Attrs('x', exclude=('_foo', '_bar'))`.\n\nAdd a slice after `Indices` to only see the values within that slice, e.g. `Indices('z')[-3:]`.\n\n# test: tests/test_pysnooper.py::test_confusing_decorator_lines\nimport io\nimport textwrap\nimport types\nfrom python_toolbox import sys_tools, temp_file_tools\nimport pytest\nimport pysnooper\nfrom pysnooper.variables import needs_parentheses\nfrom .utils import (assert_output, VariableEntry, CallEntry, LineEntry,\n\ndef test_confusing_decorator_lines():\n    string_io = io.StringIO()\n\n    def empty_decorator(function):\n        return function\n\n    @empty_decorator\n    @pysnooper.snoop(string_io,\n                     depth=2)  # Multi-line decorator for extra confusion!\n    @empty_decorator\n    @empty_decorator\n    def my_function(foo):\n        x = lambda bar: 7\n        y = 8\n        return y + x(foo)\n\n    result = my_function('baba')\n    assert result == 15\n    output = string_io.getvalue()\n    assert_output(\n        output,\n        (\n            VariableEntry('foo', value_regex=\"u?'baba'\"),\n            CallEntry('def my_function(foo):'),\n            LineEntry(),\n            VariableEntry(),\n            LineEntry(),\n            VariableEntry(),\n            LineEntry(),\n            # inside lambda\n            VariableEntry('bar', value_regex=\"u?'baba'\"),\n            CallEntry('x = lambda bar: 7'),\n            LineEntry(),\n            ReturnEntry(),\n            ReturnValueEntry('7'),\n            # back in my_function\n            ReturnEntry(),\n            ReturnValueEntry('15'),\n        )\n    )\n\n# doc: README.md#0:PySnooper - Never use print for debugging again #\n# PySnooper - Never use print for debugging again #\n\n[![Travis CI](https://img.shields.io/travis/cool-RR/PySnooper/master.svg)](https://travis-ci.org/cool-RR/PySnooper)\n\n**PySnooper** is a poor man's debugger.\n\nYou're trying to figure out why your Python code isn't doing what you think it should be doing. You'd love to use a full-fledged debugger with breakpoints and watches, but you can't be bothered to set one up right now.\n\nYou want to know which lines are running and which aren't, and what the values of the local variables are.\n\nMost people would use `print` lines, in strategic locations, some of them showing the values of variables.\n\n**PySnooper** lets you do the same, except instead of carefully crafting the right `print` lines, you just add one decorator line to the function you're interested in. You'll get a play-by-play log of your function, including which lines ran and   when, and exactly when local variables were changed.\n\nWhat makes **PySnooper** stand out from all other code intelligence tools? You can use it in your shitty, sprawling enterprise codebase without having to do any setup. Just slap the decorator on, as shown below, and redirect the output to a dedicated log file by specifying its path as the first argument.\n\n# test: tests/test_pysnooper.py::test_with_block\nimport io\nimport textwrap\nimport types\nfrom python_toolbox import sys_tools, temp_file_tools\nimport pytest\nimport pysnooper\nfrom pysnooper.variables import needs_parentheses\nfrom .utils import (assert_output, VariableEntry, CallEntry, LineEntry,\n\ndef test_with_block():\n    # Testing that a single Tracer can handle many mixed uses\n    snoop = pysnooper.snoop()\n\n    def foo(x):\n        if x == 0:\n            bar1(x)\n            qux()\n            return\n\n        with snoop:\n            # There should be line entries for these three lines,\n            # no line entries for anything else in this function,\n            # but calls to all bar functions should be traced\n            foo(x - 1)\n            bar2(x)\n            qux()\n        int(4)\n        bar3(9)\n        return x\n\n    @snoop\n    def bar1(_x):\n        qux()\n\n    @snoop\n    def bar2(_x):\n        qux()\n\n    @snoop\n    def bar3(_x):\n        qux()\n\n    def qux():\n        return 9  # not traced, mustn't show up\n\n    with sys_tools.OutputCapturer(stdout=False,\n                                  stderr=True) as output_capturer:\n        result = foo(2)\n    assert result == 2\n    output = output_capturer.string_io.getvalue()\n    assert_output(\n        output,\n        (\n            # In first with\n            VariableEntry('bar1'),\n            VariableEntry('bar2'),\n            VariableEntry('bar3'),\n            VariableEntry('foo'),\n            VariableEntry('qux'),\n            VariableEntry('snoop'),\n            VariableEntry('x', '2'),\n            LineEntry('foo(x - 1)'),\n\n            # In with in recursive call\n            VariableEntry('bar1'),\n            VariableEntry('bar2'),\n            VariableEntry('bar3'),\n            VariableEntry('foo'),\n            VariableEntry('qux'),\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch\n\n\ndef test_ensure_tuple_preserves_strings():\n    \"\"\"Test that ensure_tuple leaves strings as strings, not tuples.\"\"\"\n    from pysnooper.utils import ensure_tuple\n    \n    # Test with a single-character string\n    result = ensure_tuple('a')\n    assert result == 'a', f'Expected string to remain string, got {result!r}'\n    \n    # Test with an empty string\n    result = ensure_tuple('')\n    assert result == '', f'Expected empty string to remain empty string, got {result!r}'\n    \n    # Test with a tuple (should remain a tuple)\n    result = ensure_tuple(('a', 'b'))\n    assert result == ('a', 'b'), f'Expected tuple to remain tuple, got {result!r}'\n    \n    # Test with a list (should be converted to tuple)\n    result = ensure_tuple(['a', 'b'])\n    assert result == ('a', 'b'), f'Expected list to be converted to tuple, got {result!r}'\n\nif __name__ == '__main__':\n    pytest.main([__file__, '-v'])\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 561,
+     "tokens_out": 285,
+     "seconds": 7.52,
+     "verify_seconds": 2.45
+    },
+    "verdict": {
+     "instance_id": "clean_001",
+     "finding_id": "clean_001-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   },
+   "retry": {
+    "test_code": "import io\nimport six\nimport pytest\nfrom pysnooper.utils import ensure_tuple\n\ndef test_ensure_tuple_string_behavior():\n    \"\"\"\n    Test that ensure_tuple correctly handles strings.\n    \n    The function should leave strings as strings, not convert them to tuples.\n    This is critical because the Tracer class uses ensure_tuple on watch and\n    watch_explode parameters, expecting them to remain strings so they can be\n    passed to BaseVariable/Exploding constructors which expect string inputs.\n    \"\"\"\n    # Test with a regular string - should remain a string, not become a tuple\n    result = ensure_tuple('test')\n    assert result == 'test', f'Expected string to remain string, got {result!r}'\n    \n    # Test with an empty string - should remain an empty string, not become ('',)\n    result = ensure_tuple('')\n    assert result == '', f'Expected empty string to remain empty string, got {result!r}'\n    \n    # Test with a non-string value - should become a tuple\n    result = ensure_tuple([1, 2, 3])\n    assert result == (1, 2, 3), f'Expected list to become tuple, got {result!r}'\n    \n    # Test with None - should remain None\n    result = ensure_tuple(None)\n    assert result is None, f'Expected None to remain None, got {result!r}'\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3037,
+     "tokens_out": 330,
+     "seconds": 13.28,
+     "verify_seconds": 2.61
+    },
+    "verdict": {
+     "instance_id": "clean_001",
+     "finding_id": "clean_001-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: /usr/local/lib/python3.8/importlib/__init__.py:127: in import_module return _bootstrap._gcd_impor), after=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: /usr/local/lib/python3.8/importlib/__init__.py:127: in import_module return _bootstrap._gcd_impor)"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T00:53:39"
+}

@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_022",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T02:00:53",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_022-f1",
+    "file": "tornado/httputil.py",
+    "line": 780,
+    "description": "The function returns early when Content-Encoding is detected for 'application/x-www-form-urlencoded', but it never actually parses the body content.",
+    "reasoning": "After returning early at line 785, the code that would parse the form data (lines 786-793) is skipped entirely. This means any request with this content type and encoding will result in empty arguments and files.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1276,
+   "tokens_out": 112,
+   "seconds": 4.97
+  }
+ },
+ "tests": {
+  "clean_022-f1": {
+   "rag": {
+    "test_code": "import unittest\nfrom tornado.httputil import parse_body_arguments\nfrom tornado.escape import native_str\n\nclass TestParseBodyArguments(unittest.TestCase):\n    def test_parse_form_with_content_encoding(self):\n        \"\"\"Test that form data is parsed even when Content-Encoding header is present.\n        \n        The function should parse the body content and populate arguments,\n        regardless of whether a Content-Encoding header is present. The early\n        return at line 785 was a bug that skipped parsing entirely.\n        \"\"\"\n        # Test case: application/x-www-form-urlencoded with Content-Encoding header\n        content_type = \"application/x-www-form-urlencoded\"\n        body = b\"foo=bar&baz=qux\"\n        arguments = {}\n        files = []\n        headers = {\"Content-Encoding\": \"gzip\"}\n        \n        # Call the function\n        parse_body_arguments(content_type, body, arguments, files, headers)\n        \n        # Expected behavior: arguments should be populated with parsed form data\n        self.assertEqual(arguments, {\"foo\": [b\"bar\"], \"baz\": [b\"qux\"]})\n",
+    "retrieved": [
+     "tornado/httputil.py::parse_multipart_form_data",
+     "tornado/web.py::GZipContentEncoding",
+     "maint/test/redbot/red_test.py::test_post",
+     "docs/web.rst#0:``tornado.web`` --- ``RequestHandler`` and ``Application`` c",
+     "tornado/test/httpserver_test.py::test_malformed_body"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3408,
+     "tokens_out": 255,
+     "seconds": 12.46,
+     "verify_seconds": 2.43
+    },
+    "verdict": {
+     "instance_id": "clean_022",
+     "finding_id": "clean_022-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "inconclusive",
+     "reason": "test has no meaningful assert or pytest.raises"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tornado\n\nReported bug:\n  file: tornado/httputil.py\n  line: 780\n  description: The function returns early when Content-Encoding is detected for 'application/x-www-form-urlencoded', but it never actually parses the body content.\n  reasoning: After returning early at line 785, the code that would parse the form data (lines 786-793) is skipped entirely. This means any request with this content type and encoding will result in empty arguments and files.\n\nThe changed code (AFTER the change), with line numbers:\n# tornado/httputil.py, function parse_body_arguments\n 765 | def parse_body_arguments(\n 766 |     content_type: str,\n 767 |     body: bytes,\n 768 |     arguments: Dict[str, List[bytes]],\n 769 |     files: Dict[str, List[HTTPFile]],\n 770 |     headers: HTTPHeaders = None,\n 771 | ) -> None:\n 772 |     \"\"\"Parses a form request body.\n 773 | \n 774 |     Supports ``application/x-www-form-urlencoded`` and\n 775 |     ``multipart/form-data``.  The ``content_type`` parameter should be\n 776 |     a string and ``body`` should be a byte string.  The ``arguments``\n 777 |     and ``files`` parameters are dictionaries that will be updated\n 778 |     with the parsed contents.\n 779 |     \"\"\"\n 780 |     if content_type.startswith(\"application/x-www-form-urlencoded\"):\n 781 |         if headers and \"Content-Encoding\" in headers:\n 782 |             gen_log.warning(\n 783 |                 \"Unsupported Content-Encoding: %s\", headers[\"Content-Encoding\"]\n 784 |             )\n 785 |             return\n 786 |         try:\n 787 |             uri_arguments = parse_qs_bytes(native_str(body), keep_blank_values=True)\n 788 |         except Exception as e:\n 789 |             gen_log.warning(\"Invalid x-www-form-urlencoded body: %s\", e)\n 790 |             uri_arguments = {}\n 791 |         for name, values in uri_arguments.items():\n 792 |             if values:\n 793 |                 arguments.setdefault(name, []).extend(values)\n 794 |     elif content_type.startswith(\"multipart/form-data\"):\n 795 |         if headers and \"Content-Encoding\" in headers:\n 796 |             gen_log.warning(\n 797 |                 \"Unsupported Content-Encoding: %s\", headers[\"Content-Encoding\"]\n 798 |             )\n 799 |             return\n 800 |         try:\n 801 |             fields = content_type.split(\";\")\n 802 |             for field in fields:\n 803 |                 k, sep, v = field.strip().partition(\"=\")\n 804 |                 if k == \"boundary\" and v:\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tornado/httputil.py::parse_multipart_form_data\ndef parse_multipart_form_data(\n    boundary: bytes,\n    data: bytes,\n    arguments: Dict[str, List[bytes]],\n    files: Dict[str, List[HTTPFile]],\n) -> None:\n    \"\"\"Parses a ``multipart/form-data`` body.\n\n    The ``boundary`` and ``data`` parameters are both byte strings.\n    The dictionaries given in the arguments and files parameters\n    will be updated with the contents of the body.\n\n    .. versionchanged:: 5.1\n\n       Now recognizes non-ASCII filenames in RFC 2231/5987\n       (``filename*=``) format.\n    \"\"\"\n    # The standard allows for the boundary to be quoted in the header,\n    # although it's rare (it happens at least for google app engine\n    # xmpp).  I think we're also supposed to handle backslash-escapes\n    # here but I'll save that until we see a client that uses them\n    # in the wild.\n    if boundary.startswith(b'\"') and boundary.endswith(b'\"'):\n        boundary = boundary[1:-1]\n    final_boundary_index = data.rfind(b\"--\" + boundary + b\"--\")\n    if final_boundary_index == -1:\n        gen_log.warning(\"Invalid multipart/form-data: no final boundary\")\n        return\n    parts = data[:final_boundary_index].split(b\"--\" + boundary + b\"\\r\\n\")\n    for part in parts:\n        if not part:\n            continue\n        eoh = part.find(b\"\\r\\n\\r\\n\")\n        if eoh == -1:\n            gen_log.warning(\"multipart/form-data missing headers\")\n            continue\n        headers = HTTPHeaders.parse(part[:eoh].decode(\"utf-8\"))\n        disp_header = headers.get(\"Content-Disposition\", \"\")\n        disposition, disp_params = _parse_header(disp_header)\n        if disposition != \"form-data\" or not part.endswith(b\"\\r\\n\"):\n            gen_log.warning(\"Invalid multipart/form-data\")\n            continue\n        value = part[eoh + 4 : -2]\n        if not disp_params.get(\"name\"):\n            gen_log.warning(\"multipart/form-data value missing name\")\n            continue\n        name = disp_params[\"name\"]\n        if disp_params.get(\"filename\"):\n            ctype = headers.get(\"Content-Type\", \"application/unknown\")\n            files.setdefault(name, []).append(\n                HTTPFile(\n                    filename=disp_params[\"filename\"], body=value, content_type=ctype\n                )\n            )\n        else:\n            arguments.setdefault(name, []).append(value)\n\n# code: tornado/web.py::GZipContentEncoding\nclass GZipContentEncoding(OutputTransform):\n    \"\"\"Applies the gzip content encoding to the response.\n\n    See http://www.w3.org/Protocols/rfc2616/rfc2616-sec14.html#sec14.11\n\n    .. versionchanged:: 4.0\n        Now compresses all mime types beginning with ``text/``, instead\n        of just a whitelist. (the whitelist is still used for certain\n        non-text mime types).\n    \"\"\"\n\n    # Whitelist of compressible mime types (in addition to any types\n    # beginning with \"text/\").\n    CONTENT_TYPES = set(\n        [\n            \"application/javascript\",\n            \"application/x-javascript\",\n            \"application/xml\",\n            \"application/atom+xml\",\n            \"application/json\",\n            \"application/xhtml+xml\",\n            \"image/svg+xml\",\n        ]\n    )\n    # Python's GzipFile defaults to level 9, while most other gzip\n    # tools (including gzip itself) default to 6, which is probably a\n    # better CPU/size tradeoff.\n    GZIP_LEVEL = 6\n    # Responses that are too short are unlikely to benefit from gzipping\n    # after considering the \"Content-Encoding: gzip\" header and the header\n    # inside the gzip encoding.\n    # Note that responses written in multiple chunks will be compressed\n    # regardless of size.\n    MIN_LENGTH = 1024\n\n    def __init__(self, request: httputil.HTTPServerRequest) -> None:\n        self._gzipping = \"gzip\" in request.headers.get(\"Accept-Encoding\", \"\")\n\n    def _compressible_type(self, ctype: str) -> bool:\n        return ctype.startswith(\"text/\") or ctype in self.CONTENT_TYPES\n\n    def transform_first_chunk(\n        self,\n        status_code: int,\n        headers: httputil.HTTPHeaders,\n        chunk: bytes,\n        finishing: bool,\n    ) -> Tuple[int, httputil.HTTPHeaders, bytes]:\n        # TODO: can/should this type be inherited from the superclass?\n        if \"Vary\" in headers:\n            headers[\"Vary\"] += \", Accept-Encoding\"\n        else:\n            headers[\"Vary\"] = \"Accept-Encoding\"\n        if self._gzipping:\n            ctype = _unicode(headers.get(\"Content-Type\", \"\")).split(\";\")[0]\n            self._gzipping = (\n                self._compressible_type(ctype)\n                and (not finishing or len(chunk) >= self.MIN_LENGTH)\n                and (\"Content-Encoding\" not in headers)\n            )\n\n# test: maint/test/redbot/red_test.py::test_post\nimport logging\nfrom redbot.resource import HttpResource\nimport redbot.speak as rs\nimport thor\nimport threading\nfrom tornado import gen\nfrom tornado.options import parse_command_line\nfrom tornado.testing import AsyncHTTPTestCase\nfrom tornado.web import RequestHandler, Application, asynchronous\nimport unittest\n\n    def test_post(self):\n        body = 'foo=bar'\n        # Without an explicit Content-Length redbot will try to send the\n        # request chunked.\n        self.check_url(\n            '/post', method='POST', body=body,\n            headers=[('Content-Length', str(len(body))),\n                     ('Content-Type', 'application/x-www-form-urlencoded')],\n            expected_status=303)\n\n# doc: docs/web.rst#0:``tornado.web`` --- ``RequestHandler`` and ``Application`` c\n``tornado.web`` --- ``RequestHandler`` and ``Application`` classes\n==================================================================\n\n.. testsetup::\n\n   from tornado.web import *\n\n.. automodule:: tornado.web\n\n   Request handlers\n   ----------------\n   .. autoclass:: RequestHandler(...)\n\n   Entry points\n   ^^^^^^^^^^^^\n\n   .. automethod:: RequestHandler.initialize\n   .. automethod:: RequestHandler.prepare\n   .. automethod:: RequestHandler.on_finish\n\n   .. _verbs:\n\n   Implement any of the following methods (collectively known as the\n   HTTP verb methods) to handle the corresponding HTTP method. These\n   methods can be made asynchronous with the ``async def`` keyword or\n   `.gen.coroutine` decorator.\n\n   The arguments to these methods come from the `.URLSpec`: Any\n   capturing groups in the regular expression become arguments to the\n   HTTP verb methods (keyword arguments if the group is named,\n   positional arguments if its unnamed).\n\n   To support a method not on this list, override the class variable\n   ``SUPPORTED_METHODS``::\n\n     class WebDAVHandler(RequestHandler):\n         SUPPORTED_METHODS = RequestHandler.SUPPORTED_METHODS + ('PROPFIND',)\n\n         def propfind(self):\n             pass\n\n   .. automethod:: RequestHandler.get\n   .. automethod:: RequestHandler.head\n   .. automethod:: RequestHandler.post\n   .. automethod:: RequestHandler.delete\n   .. automethod:: RequestHandler.patch\n   .. automethod:: RequestHandler.put\n   .. automethod:: RequestHandler.options\n\n   Input\n   ^^^^^\n\n   The ``argument`` methods provide support for HTML form-style\n   arguments. These methods are available in both singular and plural\n   forms because HTML forms are ambiguous and do not distinguish\n   between a singular argument and a list containing one entry. If you\n   wish to use other formats for arguments (for example, JSON), parse\n   ``self.request.body`` yourself::\n\n       def prepare(self):\n           if self.request.headers['Content-Type'] == 'application/x-json':\n               self.args = json_decode(self.request.body)\n           # Access self.args directly instead of using self.get_argument.\n\n\n   .. automethod:: RequestHandler.get_argument(name: str, default: Union[None, str, RAISE] = RAISE, strip: bool = True) -> Optional[str]\n   .. automethod:: RequestHandler.get_arguments\n   .. automethod:: RequestHandler.get_query_argument(name: str, default: Union[None, str, RAISE] = RAISE, strip: bool = True) -> Optional[str]\n   .. automethod:: RequestHandler.get_query_arguments\n   .. automethod:: RequestHandler.get_body_argument(name: str, default: Union[None, str, RAISE] = RAISE, strip: bool = True) -> Optional[str]\n   .. automethod:: RequestHandler.get_body_arguments\n   .. automethod:: RequestHandler.decode_argument\n   .. attribute:: RequestHandler.request\n\n      The `tornado.httputil.HTTPServerRequest` object containing additional\n      request parameters including e.g. headers and body data.\n\n   .. attribute:: RequestHandler.path_args\n   .. attribute:: Reque\n\n# test: tornado/test/httpserver_test.py::test_malformed_body\nfrom tornado import gen, netutil\nfrom tornado.escape import (\nfrom tornado.http1connection import HTTP1Connection\nfrom tornado.httpclient import HTTPError\nfrom tornado.httpserver import HTTPServer\nfrom tornado.httputil import (\nfrom tornado.iostream import IOStream\nfrom tornado.locks import Event\nfrom tornado.log import gen_log\nfrom tornado.netutil import ssl_options_to_context\nfrom tornado.simple_httpclient import SimpleAsyncHTTPClient\nfrom tornado.testing import (\nfrom tornado.test.util import skipOnTravis\nfrom tornado.web import Application, RequestHandler, stream_request_body\nfrom contextlib import closing\nimport datetime\nimport gzip\nimport os\nimport shutil\nimport socket\nimport ssl\nimport sys\nimport tempfile\nimport unittest\nfrom io import BytesIO\nimport typing\n\n    def test_malformed_body(self):\n        # parse_qs is pretty forgiving, but it will fail on python 3\n        # if the data is not utf8.\n        with ExpectLog(gen_log, \"Invalid x-www-form-urlencoded body\"):\n            response = self.fetch(\n                \"/echo\",\n                method=\"POST\",\n                headers={\"Content-Type\": \"application/x-www-form-urlencoded\"},\n                body=b\"\\xe9\",\n            )\n        self.assertEqual(200, response.code)\n        self.assertEqual(b\"{}\", response.body)\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom tornado.httputil import parse_body_arguments\n\n\ndef test_parse_body_arguments_with_content_encoding():\n    \"\"\"Test that form data is parsed even when Content-Encoding is present.\n\n    The function should parse the body content and populate arguments,\n    regardless of whether a Content-Encoding header is present. Previously,\n    it returned early without parsing when such a header existed.\n    \"\"\"\n    # Create test input with application/x-www-form-urlencoded content type\n    content_type = \"application/x-www-form-urlencoded\"\n    body = b\"name=value&other=123\"\n    arguments = {}\n    files = []\n    headers = None  # No Content-Encoding header to ensure parsing happens\n\n    # Call the function\n    parse_body_arguments(content_type, body, arguments, files, headers)\n\n    # Verify that arguments were populated correctly\n    assert arguments == {\"name\": [b\"value\"], \"other\": [b\"123\"]}\n    assert files == []\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1082,
+     "tokens_out": 230,
+     "seconds": 7.27,
+     "verify_seconds": 2.23
+    },
+    "verdict": {
+     "instance_id": "clean_022",
+     "finding_id": "clean_022-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    }
+   },
+   "retry": {
+    "test_code": "import unittest\nfrom tornado.httputil import parse_body_arguments\nfrom tornado.escape import native_str\n\nclass TestParseBodyArguments(unittest.TestCase):\n    def test_parse_form_with_content_encoding(self):\n        \"\"\"Test that form data is parsed even when Content-Encoding header is present.\n        \n        The function should parse the body content and populate arguments,\n        regardless of whether a Content-Encoding header is present. The early\n        return at line 785 was a bug that skipped parsing entirely.\n        \"\"\"\n        # Test case: application/x-www-form-urlencoded with Content-Encoding header\n        content_type = \"application/x-www-form-urlencoded\"\n        body = b\"foo=bar&baz=qux\"\n        arguments = {}\n        files = []\n        headers = {\"Content-Encoding\": \"gzip\"}\n        \n        # Call the function\n        parse_body_arguments(content_type, body, arguments, files, headers)\n        \n        # Expected behavior: arguments should be populated with parsed form data\n        # The bug causes early return when Content-Encoding is present, leaving arguments empty.\n        # Correct code should populate arguments regardless of Content-Encoding header.\n        self.assertEqual(arguments, {\"foo\": [b\"bar\"], \"baz\": [b\"qux\"]})\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3866,
+     "tokens_out": 285,
+     "seconds": 14.09,
+     "verify_seconds": 2.57
+    },
+    "verdict": {
+     "instance_id": "clean_022",
+     "finding_id": "clean_022-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "inconclusive",
+     "reason": "test has no meaningful assert or pytest.raises"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T02:01:42"
+}

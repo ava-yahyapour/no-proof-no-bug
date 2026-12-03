@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_022",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:31:23",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_022-f1",
+    "file": "httpie/cli.py",
+    "line": 43,
+    "description": "The regex pattern '[^\\\\]' + sep fails to match a separator character if it is preceded by an escape character.",
+    "reasoning": "The original code correctly handled escaped separators (e.g., '\\\\a' where 'a' is the separator) by tracking all escape positions first. The new code uses re.search which stops at the first match, so if a separator appears after an escape character, it will not be found, causing incorrect parsing.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1023,
+   "tokens_out": 118,
+   "seconds": 4.62
+  }
+ },
+ "tests": {
+  "case_022-f1": {
+   "rag": {
+    "test_code": "import re\nfrom httpie.cli import KeyValueType\n\ndef test_escaped_separator_handling():\n    \"\"\"Test that escaped separators are handled correctly.\n    \n    The bug report states that the regex pattern '[^\\\\\\\\]' + sep fails to match a separator character if it is preceded by an escape character.\n    This test verifies that when a separator (e.g., ':') appears after an escape character ('\\'),\n    the parser correctly ignores the escaped version and finds the actual separator.\n    \"\"\"\n    # Create a KeyValueType with ':' as the only separator\n    kv_type = KeyValueType(':')\n    \n    # Test case: string with escaped colon followed by an unescaped colon\n    # Expected behavior: The parser should find the unescaped colon at index 6 (0-based)\n    # and split the string there, ignoring the escaped colon at index 2.\n    test_string = '\\\\a:b'\n    \n    result = kv_type(test_string)\n    \n    # Verify that the separator was found at the correct position\n    # The unescaped ':' is at index 6 in the original string\n    assert result.sep == ':', 'The separator should be colon (:)'\n    assert result.key == '\\\\a', 'The key should be the part before the unescaped separator, including the escape character'\n    assert result.value == 'b', 'The value should be the part after the unescaped separator'\n    assert result.orig == '\\\\a:b', 'The original string should be preserved'\n",
+    "retrieved": [
+     "httpie/cli.py::KeyValueType",
+     "README.rst#0:HTTPie: cURL for humans",
+     "httpie/cli.py::parse_items",
+     "httpie/__main__.py::main",
+     "httpie/pygson.py::JSONLexer"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3286,
+     "tokens_out": 340,
+     "seconds": 14.11,
+     "verify_seconds": 1.8
+    },
+    "verdict": {
+     "instance_id": "case_022",
+     "finding_id": "case_022-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: httpie\n\nReported bug:\n  file: httpie/cli.py\n  line: 43\n  description: The regex pattern '[^\\\\]' + sep fails to match a separator character if it is preceded by an escape character.\n  reasoning: The original code correctly handled escaped separators (e.g., '\\\\a' where 'a' is the separator) by tracking all escape positions first. The new code uses re.search which stops at the first match, so if a separator appears after an escape character, it will not be found, causing incorrect parsing.\n\nThe changed code (AFTER the change), with line numbers:\n# httpie/cli.py, class KeyValueType, method __call__\n  40 |     def __call__(self, string):\n  41 |         found = {}\n  42 |         for sep in self.separators:\n  43 |             regex = '[^\\\\\\\\]' + sep\n  44 |             match = re.search(regex, string)\n  45 |             if match:\n  46 |                 found[match.start() + 1] = sep\n  47 | \n  48 |         if not found:\n  49 |             #noinspection PyExceptionInherit\n  50 |             raise argparse.ArgumentTypeError(\n  51 |                 '\"%s\" is not a valid value' % string)\n  52 | \n  53 |         # split the string at the earliest non-escaped separator.\n  54 |         seploc = min(found.keys())\n  55 |         sep = found[seploc]\n  56 |         key = string[:seploc]\n  57 |         value = string[seploc + len(sep):]\n  58 | \n  59 |         # remove escape chars\n  60 |         for sepstr in self.separators:\n  61 |             key = key.replace('\\\\' + sepstr, sepstr)\n  62 |             value = value.replace('\\\\' + sepstr, sepstr)\n  63 |         return KeyValue(key=key, value=value, sep=sep, orig=string)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: httpie/cli.py::KeyValueType\nclass KeyValueType(object):\n    \"\"\"A type used with `argparse`.\"\"\"\n    def __init__(self, *separators):\n        self.separators = separators\n\n    def __call__(self, string):\n        found = {}\n        for sep in self.separators:\n            regex = '[^\\\\\\\\]' + sep\n            match = re.search(regex, string)\n            if match:\n                found[match.start() + 1] = sep\n\n        if not found:\n            #noinspection PyExceptionInherit\n            raise argparse.ArgumentTypeError(\n                '\"%s\" is not a valid value' % string)\n\n        # split the string at the earliest non-escaped separator.\n        seploc = min(found.keys())\n        sep = found[seploc]\n        key = string[:seploc]\n        value = string[seploc + len(sep):]\n\n        # remove escape chars\n        for sepstr in self.separators:\n            key = key.replace('\\\\' + sepstr, sepstr)\n            value = value.replace('\\\\' + sepstr, sepstr)\n        return KeyValue(key=key, value=value, sep=sep, orig=string)\n\n# doc: README.rst#0:HTTPie: cURL for humans\nHTTPie: cURL for humans\n=======================\n\n**HTTPie is a CLI HTTP utility** built out of frustration with existing tools. The goal is to make CLI interaction with HTTP-based services as human-friendly as possible.\n\nHTTPie does so by providing an ``http`` command that allows for issuing arbitrary HTTP requests using a **simple and natural syntax** and displaying **colorized responses**:\n\n.. image:: https://github.com/jkbr/httpie/raw/master/httpie.png\n    :alt: HTTPie compared to cURL\n\nUnder the hood, HTTPie uses the excellent `Requests <http://python-requests.org>`_ and `Pygments <http://pygments.org/>`_ Python libraries. Python 2.6+ is supported (including 3.x).\n\nInstallation\n------------\n\nThe latest **stable version** of HTTPie can always be installed (or updated to) via `pip <http://www.pip-installer.org/en/latest/index.html>`_::\n\n    pip install -U httpie\n\n\nOr, you can install the **development version** directly from GitHub:\n\n.. image:: https://secure.travis-ci.org/jkbr/httpie.png\n    :target: http://travis-ci.org/jkbr/httpie\n    :alt: Build Status of the master branch\n\n::\n\n    pip install -U https://github.com/jkbr/httpie/tarball/master\n\n\nUsage\n-----\n\nHello world::\n\n    http GET httpie.org\n\nSynopsis::\n\n    http [flags] METHOD URL [items]\n\nThere are four types of key-value pair items available:\n\nHeaders (``Name:Value``)\n   Arbitrary HTTP headers. The ``:`` character is used to separate a header's name from its value, e.g., ``X-API-Token:123``.\n\nSimple data fields (``field=value``)\n  Data items are included in the request body. Depending on the ``Content-Type``, they are automatically serialized as a JSON ``Object`` (default) or ``application/x-www-form-urlencoded`` (the ``-f`` flag). Data items use ``=`` as the separator, e.g., ``hello=world``.\n\nRaw JSON fields (``field:=value``)\n  This item type is needed when ``Content-Type`` is JSON and a field's value is a ``Boolean``, ``Number``,  nested ``Object`` or an ``Array``, because simple data items are always serialized as ``String``. E.g. ``pies:=[1,2,3]``.\n\nFile fields (``field@/path/to/file``)\n  Only available with ``-f`` / ``--form``. Use ``@`` as the separator, e.g., ``screenshot@/path/to/file.png``. The presence of a file field results into a ``multipart/form-data`` request.\n\n\nExamples\n^^^^^^^^\n::\n\n    http PATCH api.example.com/person/1 X-API-Token:123 name=John email=john@example.org age:=29\n\n\nThe following request is issued::\n\n    PATCH /person/1 HTTP/1.1\n    User-Agent: HTTPie/0.1\n    X-API-Token: 123\n    Content-Type: application/json; charset=utf-8\n\n    {\"name\": \"John\", \"email\": \"john@example.org\", \"age\": 29}\n\n\nIt can easily be changed to a 'form' request using the ``-f`` (or ``--form``) flag, which produces::\n\n    PATCH /person/1 HTTP/1.1\n    User-Agent: HTTPie/0.1\n    X-API-Token: 123\n    Content-Type: application/x-www-form-urlencoded; charset=utf-8\n\n    age=29&name=John&email=john%40example.org\n\nIt is also possible to send ``multipart/form-data`` requests, i.e., to simulate\n\n# code: httpie/cli.py::parse_items\ndef parse_items(items, data=None, headers=None, files=None):\n    \"\"\"Parse `KeyValueType` `items` into `data`, `headers` and `files`.\"\"\"\n    if headers is None:\n        headers = {}\n    if data is None:\n        data = {}\n    if files is None:\n        files = {}\n    for item in items:\n        value = item.value\n        key = item.key\n        if item.sep == SEP_HEADERS:\n            target = headers\n        elif item.sep == SEP_FILES:\n            try:\n                value = open(os.path.expanduser(item.value), 'r')\n            except IOError as e:\n                raise ParseError(\n                    'Invalid argument %r. %s' % (item.orig, e))\n            if not key:\n                key = os.path.basename(value.name)\n            target = files\n        elif item.sep in [SEP_DATA, SEP_DATA_RAW_JSON]:\n            if item.sep == SEP_DATA_RAW_JSON:\n                try:\n                    value = json.loads(item.value)\n                except ValueError:\n                    raise ParseError('%s is not valid JSON' % item.orig)\n            target = data\n        else:\n            raise ParseError('%s is not valid item' % item.orig)\n\n        if key in target:\n            ParseError('duplicate item %s (%s)' % (item.key, item.orig))\n\n        target[key] = value\n\n    return headers, data, files\n\n# code: httpie/__main__.py::main\ndef main(args=None,\n         stdin=sys.stdin,\n         stdin_isatty=sys.stdin.isatty(),\n         stdout=sys.stdout,\n         stdout_isatty=sys.stdout.isatty()):\n\n    parser = cli.parser\n\n    args = parser.parse_args(args if args is not None else sys.argv[1:])\n    do_prettify = (args.prettify is True or\n                   (args.prettify == cli.PRETTIFY_STDOUT_TTY_ONLY\n                    and stdout_isatty))\n\n    # Parse request headers and data from the command line.\n    headers = CaseInsensitiveDict()\n    headers['User-Agent'] = DEFAULT_UA\n    data = OrderedDict()\n    files = OrderedDict()\n    try:\n        cli.parse_items(items=args.items, headers=headers,\n                        data=data, files=files)\n    except cli.ParseError as e:\n        if args.traceback:\n            raise\n        parser.error(e.message)\n\n    if files and not args.form:\n        # We could just switch to --form automatically here,\n        # but I think it's better to make it explicit.\n        parser.error(\n            ' You need to set the --form / -f flag to'\n            ' to issue a multipart request. File fields: %s'\n            % ','.join(files.keys()))\n\n    if not stdin_isatty:\n        if data:\n            parser.error('Request body (stdin) and request '\n                                'data (key=value) cannot be mixed.')\n        data = stdin.read()\n\n    # JSON/Form content type.\n    if args.json or (not args.form and data):\n        if args.method.lower() == 'get' and 'Accept' not in headers:\n            headers['Accept'] = 'application/json'\n        if stdin_isatty:\n            data = json.dumps(data)\n        if not files and ('Content-Type' not in headers and (data or args.json)):\n            headers['Content-Type'] = TYPE_JSON\n    elif not files and 'Content-Type' not in headers:\n        headers['Content-Type'] = TYPE_FORM\n\n    # Fire the request.\n    try:\n        credentials = None\n        if args.auth:\n            auth_type = (requests.auth.HTTPDigestAuth\n                         if args.auth_type == 'digest'\n                         else requests.auth.HTTPBasicAuth)\n            credentials = auth_type(args.auth.key, args.auth.value)\n\n\n# code: httpie/pygson.py::JSONLexer\nclass JSONLexer(RegexLexer):\n    name = 'JSON Lexer'\n    aliases = ['json']\n    filenames = ['*.json']\n    mimetypes = []\n\n\n    flags = re.DOTALL\n    tokens = {\n        'whitespace': [\n            (r'\\s+', token.Text),\n        ],\n\n        # represents a simple terminal value\n        'simplevalue':[\n            (r'(true|false|null)\\b', token.Keyword.Constant),\n            (r'-?[0-9]+', token.Number.Integer),\n            (r'\"(\\\\\\\\|\\\\\"|[^\"])*\"', token.String.Double),\n        ],\n\n\n        # the right hand side of an object, after the attribute name\n        'objectattribute': [\n            include('value'),\n            (r':', token.Punctuation),\n            # comma terminates the attribute but expects more\n            (r',', token.Punctuation, '#pop'),\n            # a closing bracket terminates the entire object, so pop twice\n            (r'}', token.Punctuation, ('#pop', '#pop')),\n        ],\n\n        # a json object - { attr, attr, ... }\n        'objectvalue': [\n            include('whitespace'),\n            (r'\"(\\\\\\\\|\\\\\"|[^\"])*\"', token.Name.Tag, 'objectattribute'),\n            (r'}', token.Punctuation, '#pop'),\n        ],\n\n        # json array - [ value, value, ... }\n        'arrayvalue': [\n            include('whitespace'),\n            include('value'),\n            (r',', token.Punctuation),\n            (r']', token.Punctuation, '#pop'),\n        ],\n\n        # a json value - either a simple value or a complex value (object or array)\n        'value': [\n            include('whitespace'),\n            include('simplevalue'),\n            (r'{', token.Punctuation, 'objectvalue'),\n            (r'\\[', token.Punctuation, 'arrayvalue'),\n        ],\n\n\n        # the root of a json document would be a value\n        'root': [\n            include('value'),\n        ],\n\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import re\nfrom httpie.cli import KeyValueType\n\ndef test_escaped_separator_before_unescaped():\n    \"\"\"Test that a separator preceded by an escape char is ignored, and the next unescaped separator is found.\"\"\"\n    # Create a KeyValueType with 'a' as the only separator.\n    kv = KeyValueType('a')\n    \n    # Input string where 'a' is escaped (\\\\a) followed by another 'a' that should act as the separator.\n    # Expected behavior: The first 'a' (escaped) is ignored. The second 'a' is treated as the separator.\n    # Resulting key: \"\\\\a\" (the literal backslash-a), value: \"\" (empty string after the second 'a').\n    result = kv('\\\\a\\\\a')\n    \n    assert result.key == '\\\\a', f\"Expected key to be escaped separator, got {result.key!r}\"\n    assert result.value == '', f\"Expected empty value, got {result.value!r}\"\n    assert result.sep == 'a', f\"Expected separator 'a', got {result.sep!r}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 869,
+     "tokens_out": 261,
+     "seconds": 7.59,
+     "verify_seconds": 1.55
+    },
+    "verdict": {
+     "instance_id": "case_022",
+     "finding_id": "case_022-f1",
+     "before_result": "crashed",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=crashed (ArgumentTypeError: \"\\a\\a\" is not a valid value); after=crashed (ArgumentTypeError: \"\\a\\a\" is not a valid value)"
+    }
+   },
+   "retry": {
+    "test_code": "import re\nfrom httpie.cli import KeyValueType\n\ndef test_escaped_separator_handling():\n    \"\"\"Test that escaped separators are handled correctly.\n    \n    The bug report states that the regex pattern '[^\\\\\\\\]' + sep fails to match a separator character if it is preceded by an escape character.\n    This test verifies that when a separator (e.g., ':') appears after an escape character ('\\\\'),\n    the parser correctly ignores the escaped version and finds the actual separator.\n    \"\"\"\n    # Create a KeyValueType with ':' as the only separator\n    kv_type = KeyValueType(':')\n    \n    # Test case: string with escaped colon followed by an unescaped colon\n    # Expected behavior: The parser should find the unescaped colon at index 6 (0-based)\n    # and split the string there, ignoring the escaped colon at index 2.\n    test_string = '\\\\a:b'\n    \n    result = kv_type(test_string)\n    \n    # Verify that the separator was found at the correct position\n    # The unescaped ':' is at index 6 in the original string\n    assert result.sep == ':', 'The separator should be colon (:)'\n    assert result.key == '\\\\a', 'The key should be the part before the unescaped separator, including the escape character'\n    assert result.value == 'b', 'The value should be the part after the unescaped separator'\n    assert result.orig == '\\\\a:b', 'The original string should be preserved'\n",
+    "usage": {
+     "llm_calls": 2,
+     "tokens_in": 11854,
+     "tokens_out": 4436,
+     "seconds": 127.62,
+     "verify_seconds": 1.63
+    },
+    "verdict": {
+     "instance_id": "case_022",
+     "finding_id": "case_022-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:34:03"
+}

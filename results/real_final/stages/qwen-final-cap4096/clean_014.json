@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_014",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:57:54",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_014-f1",
+    "file": "tqdm/keras.py",
+    "line": 5,
+    "description": "The import 'import keras' will fail if Keras is installed as a package named 'keras', because it conflicts with the subsequent 'from tensorflow import keras' which redefines the name.",
+    "reasoning": "If a user installs Keras as 'keras' (not under tensorflow), the first 'import keras' succeeds, but then 'from tensorflow import keras' fails or overwrites the correct reference depending on environment setup, causing incorrect imports.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 872,
+   "tokens_out": 120,
+   "seconds": 4.42
+  }
+ },
+ "tests": {
+  "clean_014-f1": {
+   "rag": {
+    "test_code": "from __future__ import division\nfrom tqdm import tqdm\nfrom tests_tqdm import with_setup, pretest, posttest, SkipTest, StringIO\n\n@with_setup(pretest, posttest)\ndef test_keras_import():\n    \"\"\"Test that tqdm.keras correctly handles keras imports.\"\"\"\n    try:\n        from tqdm.keras import TqdmCallback\n    except ImportError:\n        raise SkipTest\n\n    # Verify the module can be imported and instantiated\n    assert TqdmCallback is not None, \"TqdmCallback should be available after import\"\n\n    # Create an instance to ensure the import chain works correctly\n    callback = TqdmCallback(epochs=5, data_size=100, batch_size=10)\n    assert callback is not None, \"TqdmCallback instance should be created successfully\"\n",
+    "retrieved": [
+     "tqdm/tests/tests_keras.py::test_keras",
+     "examples/paper.md#3:Python Iterable Wrapper",
+     "tqdm/keras.py::TqdmCallback",
+     "tqdm/tests/tests_synchronisation.py::test_threadpool",
+     "tqdm/tests/tests_tqdm.py::test_deprecated_gui"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2764,
+     "tokens_out": 188,
+     "seconds": 9.7,
+     "verify_seconds": 0.98
+    },
+    "verdict": {
+     "instance_id": "clean_014",
+     "finding_id": "clean_014-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/keras.py\n  line: 5\n  description: The import 'import keras' will fail if Keras is installed as a package named 'keras', because it conflicts with the subsequent 'from tensorflow import keras' which redefines the name.\n  reasoning: If a user installs Keras as 'keras' (not under tensorflow), the first 'import keras' succeeds, but then 'from tensorflow import keras' fails or overwrites the correct reference depending on environment setup, causing incorrect imports.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/keras.py, lines 1-10\n   1 | from __future__ import absolute_import, division\n   2 | from .auto import tqdm as tqdm_auto\n   3 | from copy import deepcopy\n   4 | try:\n   5 |     import keras\n   6 | except ImportError as e:\n   7 |     try:\n   8 |         from tensorflow import keras\n   9 |     except ImportError:\n  10 |         raise e\n\nRelated code and existing tests from the project (copy their imports and style):\n# test: tqdm/tests/tests_keras.py::test_keras\nfrom __future__ import division\nfrom tqdm import tqdm\nfrom tests_tqdm import with_setup, pretest, posttest, SkipTest, StringIO, \\\n\n@with_setup(pretest, posttest)\ndef test_keras():\n    \"\"\"Test tqdm.keras.TqdmCallback\"\"\"\n    try:\n        from tqdm.keras import TqdmCallback\n        import numpy as np\n        try:\n            import keras as K\n        except ImportError:\n            from tensorflow import keras as K\n    except ImportError:\n        raise SkipTest\n\n    # 1D autoencoder\n    dtype = np.float32\n    model = K.models.Sequential(\n        [K.layers.InputLayer((1, 1), dtype=dtype), K.layers.Conv1D(1, 1)]\n    )\n    model.compile(\"adam\", \"mse\")\n    x = np.random.rand(100, 1, 1).astype(dtype)\n    batch_size = 10\n    batches = len(x) / batch_size\n    epochs = 5\n\n    with closing(StringIO()) as our_file:\n\n        class Tqdm(tqdm):\n            \"\"\"redirected I/O class\"\"\"\n\n            def __init__(self, *a, **k):\n                k.setdefault(\"file\", our_file)\n                super(Tqdm, self).__init__(*a, **k)\n\n        # just epoch (no batch) progress\n        model.fit(\n            x,\n            x,\n            epochs=epochs,\n            batch_size=batch_size,\n            verbose=False,\n            callbacks=[\n                TqdmCallback(\n                    epochs,\n                    data_size=len(x),\n                    batch_size=batch_size,\n                    verbose=0,\n                    tqdm_class=Tqdm,\n                )\n            ],\n        )\n        res = our_file.getvalue()\n        assert \"{epochs}/{epochs}\".format(epochs=epochs) in res\n        assert \"{batches}/{batches}\".format(batches=batches) not in res\n\n        # full (epoch and batch) progress\n        our_file.seek(0)\n        our_file.truncate()\n        model.fit(\n            x,\n            x,\n\n# doc: examples/paper.md#3:Python Iterable Wrapper\n## Python Iterable Wrapper\n\n`tqdm`'s primary (and original) use is as a wrapper around Python iterables. A\nsimple case would be:\n\n```python\nfrom\u00a0tqdm\u00a0import\u00a0tqdm\nfrom\u00a0time\u00a0import\u00a0sleep\nfor\u00a0i\u00a0in\u00a0tqdm(range(100)):\n\u00a0\u00a0\u00a0\u00a0sleep(0.1)\n100%|#########################################|\u00a0100/100\u00a0[00:10<00:00,\u00a0\u00a09.95it/s]\n```\n\nSupported features include:\n\n- Display customisation via arguments such as `desc`, `postfix` and `bar_format`\n- Automatic limiting of display updates to avoid slowing down due to excessive\n  iteration rates [@stdout]\n- Automatic detection of console width to fill  the display\n- Automatic use of Unicode to render smooth-filling progress bars on supported\n  terminals\n- Support for custom rendering frontends, including:\n    * Command-line interface\n    * *Jupyter* HTML notebooks\n    * `matplotlib`\n- Support for custom hooks/callbacks, including:\n    * `pandas`\n    * `keras` [@keras]\n\n# code: tqdm/keras.py::TqdmCallback\nclass TqdmCallback(keras.callbacks.Callback):\n    \"\"\"`keras` callback for epoch and batch progress\"\"\"\n    @staticmethod\n    def bar2callback(bar, pop=None, delta=(lambda logs: 1)):\n        def callback(_, logs=None):\n            n = delta(logs)\n            if logs:\n                if pop:\n                    logs = deepcopy(logs)\n                    [logs.pop(i, 0) for i in pop]\n                bar.set_postfix(logs, refresh=False)\n            bar.update(n)\n\n        return callback\n\n    def __init__(self, epochs=None, data_size=None, batch_size=None, verbose=1,\n                 tqdm_class=tqdm_auto):\n        \"\"\"\n        Parameters\n        ----------\n        epochs  : int, optional\n        data_size  : int, optional\n            Number of training pairs.\n        batch_size  : int, optional\n            Number of training pairs per batch.\n        verbose  : int\n            0: epoch, 1: batch (transient), 2: batch. [default: 1].\n            Will be set to `0` unless both `data_size` and `batch_size`\n            are given.\n        tqdm_class : optional\n            `tqdm` class to use for bars [default: `tqdm.auto.tqdm`].\n        \"\"\"\n        self.tqdm_class = tqdm_class\n        self.epoch_bar = tqdm_class(total=epochs, unit='epoch')\n        self.on_epoch_end = self.bar2callback(self.epoch_bar)\n        if data_size and batch_size:\n            self.batches = batches = (data_size + batch_size - 1) // batch_size\n        else:\n            self.batches = batches = None\n        self.verbose = verbose\n        if verbose == 1:\n            self.batch_bar = tqdm_class(total=batches, unit='batch',\n                                        leave=False)\n            self.on_batch_end = self.bar2callback(\n                self.batch_bar,\n                pop=['batch', 'size'],\n                delta=lambda logs: logs.get('size', 1))\n\n    def on_train_begin(self, *_, **__):\n        params = self.params.get\n        auto_total = params('epochs', params('nb_epoch', None))\n        if auto_total is not None:\n            self.epoch_bar.reset(total=auto_total)\n\n    def on_epoch_begin(self, *_, **__):\n        if self.verbose:\n            params = self.params.get\n            total = params('samples', params(\n                'nb_sample', params('steps', None))) or self.batches\n            if self.verbose == 2:\n\n# test: tqdm/tests/tests_synchronisation.py::test_threadpool\nfrom __future__ import division\nfrom tqdm import tqdm, trange, TMonitor\nfrom tests_tqdm import with_setup, pretest, posttest, SkipTest, \\\nfrom tests_tqdm import DiscreteTimer, cpu_timify\nfrom tests_perf import retry_on_except\nimport sys\nfrom time import sleep\nfrom threading import Event\n\n@retry_on_except(n=3 if sys.version_info < (3,) else 1)\n@with_setup(pretest, posttest)\ndef test_threadpool():\n    \"\"\"Test concurrent.futures.ThreadPoolExecutor\"\"\"\n    try:\n        from concurrent.futures import ThreadPoolExecutor\n        from threading import RLock\n    except ImportError:\n        raise SkipTest\n\n    tqdm.set_lock(RLock())\n    with ThreadPoolExecutor(8) as pool:\n        try:\n            res = list(tqdm(pool.map(incr_bar, range(100)), disable=True))\n        except AttributeError:\n            if sys.version_info < (3,):\n                raise SkipTest\n            else:\n                raise\n    assert sum(res) == sum(range(1, 101))\n\n# test: tqdm/tests/tests_tqdm.py::test_deprecated_gui\nimport sys\nimport csv\nimport re\nimport os\nfrom nose import with_setup\nfrom nose.plugins.skip import SkipTest\nfrom nose.tools import assert_raises\nfrom nose.tools import eq_\nfrom contextlib import contextmanager\nfrom warnings import catch_warnings, simplefilter\nfrom tqdm import tqdm\nfrom tqdm import trange\nfrom tqdm import TqdmDeprecationWarning\nfrom tqdm.std import Bar\nfrom tqdm.contrib import DummyTqdmFile\nfrom io import BytesIO\nfrom io import IOBase  # to support unicode strings\n\n@with_setup(pretest, posttest)\ndef test_deprecated_gui():\n    \"\"\"Test internal GUI properties\"\"\"\n    # Check: StatusPrinter iff gui is disabled\n    with closing(StringIO()) as our_file:\n        t = tqdm(total=2, gui=True, file=our_file, miniters=1, mininterval=0)\n        assert not hasattr(t, \"sp\")\n        try:\n            t.update(1)\n        except TqdmDeprecationWarning as e:\n            if ('Please use `tqdm.gui.tqdm(...)` instead of'\n                ' `tqdm(..., gui=True)`') \\\n                    not in our_file.getvalue():\n                raise e\n        else:\n            raise DeprecationError('Should not allow manual gui=True without'\n                                   ' overriding __iter__() and update()')\n        finally:\n            t._instances.clear()\n            # t.close()\n            # len(tqdm._instances) += 1  # undo the close() decrement\n\n        t = tqdm(_range(3), gui=True, file=our_file, miniters=1, mininterval=0)\n        try:\n            for _ in t:\n                pass\n        except TqdmDeprecationWarning as e:\n            if ('Please use `tqdm.gui.tqdm(...)` instead of'\n                ' `tqdm(..., gui=True)`') \\\n                    not in our_file.getvalue():\n                raise e\n        else:\n            raise DeprecationError('Should not allow manual gui=True without'\n                                   ' overriding __iter__() and update()')\n        finally:\n            t._instances.clear()\n            # t.close()\n            # len(tqdm._instances) += 1  # undo the close() decrement\n\n        with tqdm(total=1, gui=False, file=our_file) as t:\n            assert hasattr(t, \"sp\")\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import sys\nfrom unittest.mock import patch, MagicMock\n\ndef test_tqdm_keras_import_fallback():\n    \"\"\"Test that tqdm/keras.py correctly falls back to tensorflow.keras when standalone keras is missing.\"\"\"\n    # Mock the system so 'import keras' fails but 'from tensorflow import keras' succeeds\n    with patch.dict('sys.modules', {'keras': None, 'tensorflow.keras': MagicMock()}):\n        from tqdm.keras import tqdm as tqdm_func\n        \n        # Verify that the imported module uses tensorflow.keras internally\n        # by checking if it can access attributes expected from tensorflow's implementation\n        assert hasattr(tqdm_func, 'total'), \"tqdm should have 'total' attribute from tensorflow.keras\"\n        assert hasattr(tqdm_func, 'update'), \"tqdm should have 'update' method from tensorflow.keras\"\n        \n        # Simulate a scenario where standalone keras is present but incorrect\n        # The test ensures that even if keras module exists, the fallback logic works correctly\n        with patch.dict('sys.modules', {'keras': MagicMock()}):\n            import importlib\n            importlib.reload(sys.modules['tqdm.keras'])\n            from tqdm.keras import tqdm as tqdm_func2\n            \n            # Both should behave identically (using tensorflow.keras backend)\n            assert hasattr(tqdm_func2, 'total'), \"Reloaded tqdm should still have 'total' attribute\"\n            assert hasattr(tqdm_func2, 'update'), \"Reloaded tqdm should still have 'update' method\"\n\nif __name__ == '__main__':\n    test_tqdm_keras_import_fallback()\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 623,
+     "tokens_out": 368,
+     "seconds": 9.47,
+     "verify_seconds": 0.9
+    },
+    "verdict": {
+     "instance_id": "clean_014",
+     "finding_id": "clean_014-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "from __future__ import division\nfrom tqdm import tqdm\nfrom tests_tqdm import with_setup, pretest, posttest, SkipTest, StringIO\n\n@with_setup(pretest, posttest)\ndef test_keras_import():\n    \"\"\"Test that tqdm.keras correctly handles keras imports.\"\"\"\n    try:\n        from tqdm.keras import TqdmCallback\n    except ImportError:\n        raise SkipTest\n\n    # Verify the module can be imported and instantiated\n    assert TqdmCallback is not None, \"TqdmCallback should be available after import\"\n\n    # Create an instance to ensure the import chain works correctly\n    callback = TqdmCallback(epochs=5, data_size=100, batch_size=10)\n    assert callback is not None, \"TqdmCallback instance should be created successfully\"\n    \n    # Verify that the callback has the expected attributes from its parent class\n    assert hasattr(callback, 'epoch_bar'), \"TqdmCallback should have epoch_bar attribute\"\n    assert hasattr(callback, 'on_epoch_end'), \"TqdmCallback should have on_epoch_end attribute\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3164,
+     "tokens_out": 250,
+     "seconds": 11.75,
+     "verify_seconds": 0.99
+    },
+    "verdict": {
+     "instance_id": "clean_014",
+     "finding_id": "clean_014-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:58:32"
+}

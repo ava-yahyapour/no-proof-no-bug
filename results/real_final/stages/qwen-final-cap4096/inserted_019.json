@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_019",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:49:17",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_019-f1",
+    "file": "tornado/httputil.py",
+    "line": 913,
+    "description": "The condition now raises an error when the version matches the expected pattern instead of when it does not match.",
+    "reasoning": "The original code checked `if not re.match(...)` to raise an error for invalid versions. The new code checks `if re.match(...)`, which causes a valid HTTP version like 'HTTP/1.1' to trigger an error, while invalid versions are silently accepted.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 846,
+   "tokens_out": 111,
+   "seconds": 4.21
+  }
+ },
+ "tests": {
+  "inserted_019-f1": {
+   "rag": {
+    "test_code": "from tornado.httputil import parse_request_start_line, HTTPInputError\n\ndef test_parse_request_start_line_valid_version():\n    \"\"\"Test that valid HTTP versions are accepted.\"\"\"\n    # Valid version 'HTTP/1.1' should be parsed successfully\n    result = parse_request_start_line(\"GET /foo HTTP/1.1\")\n    assert result == parse_request_start_line._make(('GET', '/foo', 'HTTP/1.1'))\n    assert result.version == 'HTTP/1.1'\n    # Valid version 'HTTP/1.0' should be parsed successfully\n    result = parse_request_start_line(\"POST /bar HTTP/1.0\")\n    assert result == parse_request_start_line._make(('POST', '/bar', 'HTTP/1.0'))\n    assert result.version == 'HTTP/1.0'\n",
+    "retrieved": [
+     "tornado/httputil.py::parse_response_start_line",
+     "tornado/httputil.py::HTTPConnection",
+     "tornado/test/httpserver_test.py::test_malformed_first_line_response",
+     "tornado/httputil.py::HTTPServerRequest",
+     "tornado/web.py::StaticFileHandler"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2721,
+     "tokens_out": 195,
+     "seconds": 9.67,
+     "verify_seconds": 2.39
+    },
+    "verdict": {
+     "instance_id": "inserted_019",
+     "finding_id": "inserted_019-f1",
+     "before_result": "broken_test",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (AttributeError: 'function' object has no attribute '_make'), after=crashed (HTTPInputError: Malformed HTTP version in HTTP Request-Line: 'HTTP/1.1')"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tornado\n\nReported bug:\n  file: tornado/httputil.py\n  line: 913\n  description: The condition now raises an error when the version matches the expected pattern instead of when it does not match.\n  reasoning: The original code checked `if not re.match(...)` to raise an error for invalid versions. The new code checks `if re.match(...)`, which causes a valid HTTP version like 'HTTP/1.1' to trigger an error, while invalid versions are silently accepted.\n\nThe changed code (AFTER the change), with line numbers:\n# tornado/httputil.py, function parse_request_start_line\n 899 | def parse_request_start_line(line: str) -> RequestStartLine:\n 900 |     \"\"\"Returns a (method, path, version) tuple for an HTTP 1.x request line.\n 901 | \n 902 |     The response is a `collections.namedtuple`.\n 903 | \n 904 |     >>> parse_request_start_line(\"GET /foo HTTP/1.1\")\n 905 |     RequestStartLine(method='GET', path='/foo', version='HTTP/1.1')\n 906 |     \"\"\"\n 907 |     try:\n 908 |         method, path, version = line.split(\" \")\n 909 |     except ValueError:\n 910 |         # https://tools.ietf.org/html/rfc7230#section-3.1.1\n 911 |         # invalid request-line SHOULD respond with a 400 (Bad Request)\n 912 |         raise HTTPInputError(\"Malformed HTTP request line\")\n 913 |     if re.match(r\"^HTTP/1\\.[0-9]$\", version):\n 914 |         raise HTTPInputError(\n 915 |             \"Malformed HTTP version in HTTP Request-Line: %r\" % version\n 916 |         )\n 917 |     return RequestStartLine(method, path, version)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tornado/httputil.py::parse_response_start_line\ndef parse_response_start_line(line: str) -> ResponseStartLine:\n    \"\"\"Returns a (version, code, reason) tuple for an HTTP 1.x response line.\n\n    The response is a `collections.namedtuple`.\n\n    >>> parse_response_start_line(\"HTTP/1.1 200 OK\")\n    ResponseStartLine(version='HTTP/1.1', code=200, reason='OK')\n    \"\"\"\n    line = native_str(line)\n    match = re.match(\"(HTTP/1.[0-9]) ([0-9]+) ([^\\r]*)\", line)\n    if not match:\n        raise HTTPInputError(\"Error parsing response start line\")\n    return ResponseStartLine(match.group(1), int(match.group(2)), match.group(3))\n\n# code: tornado/httputil.py::HTTPConnection\nclass HTTPConnection(object):\n    \"\"\"Applications use this interface to write their responses.\n\n    .. versionadded:: 4.0\n    \"\"\"\n\n    def write_headers(\n        self,\n        start_line: Union[\"RequestStartLine\", \"ResponseStartLine\"],\n        headers: HTTPHeaders,\n        chunk: bytes = None,\n    ) -> \"Future[None]\":\n        \"\"\"Write an HTTP header block.\n\n        :arg start_line: a `.RequestStartLine` or `.ResponseStartLine`.\n        :arg headers: a `.HTTPHeaders` instance.\n        :arg chunk: the first (optional) chunk of data.  This is an optimization\n            so that small responses can be written in the same call as their\n            headers.\n\n        The ``version`` field of ``start_line`` is ignored.\n\n        Returns a future for flow control.\n\n        .. versionchanged:: 6.0\n\n           The ``callback`` argument was removed.\n        \"\"\"\n        raise NotImplementedError()\n\n    def write(self, chunk: bytes) -> \"Future[None]\":\n        \"\"\"Writes a chunk of body data.\n\n        Returns a future for flow control.\n\n        .. versionchanged:: 6.0\n\n           The ``callback`` argument was removed.\n        \"\"\"\n        raise NotImplementedError()\n\n    def finish(self) -> None:\n        \"\"\"Indicates that the last body data has been written.\n        \"\"\"\n        raise NotImplementedError()\n\n# test: tornado/test/httpserver_test.py::test_malformed_first_line_response\nfrom tornado import gen, netutil\nfrom tornado.escape import (\nfrom tornado.http1connection import HTTP1Connection\nfrom tornado.httpclient import HTTPError\nfrom tornado.httpserver import HTTPServer\nfrom tornado.httputil import (\nfrom tornado.iostream import IOStream\nfrom tornado.locks import Event\nfrom tornado.log import gen_log\nfrom tornado.netutil import ssl_options_to_context\nfrom tornado.simple_httpclient import SimpleAsyncHTTPClient\nfrom tornado.testing import (\nfrom tornado.test.util import skipOnTravis\nfrom tornado.web import Application, RequestHandler, stream_request_body\nfrom contextlib import closing\nimport datetime\nimport gzip\nimport os\nimport shutil\nimport socket\nimport ssl\nimport sys\nimport tempfile\nimport unittest\nfrom io import BytesIO\nimport typing\n\n    def test_malformed_first_line_response(self):\n        with ExpectLog(gen_log, \".*Malformed HTTP request line\"):\n            self.stream.write(b\"asdf\\r\\n\\r\\n\")\n            start_line, headers, response = self.io_loop.run_sync(\n                lambda: read_stream_body(self.stream)\n            )\n            self.assertEqual(\"HTTP/1.1\", start_line.version)\n            self.assertEqual(400, start_line.code)\n            self.assertEqual(\"Bad Request\", start_line.reason)\n\n# code: tornado/httputil.py::HTTPServerRequest\nclass HTTPServerRequest(object):\n    \"\"\"A single HTTP request.\n\n    All attributes are type `str` unless otherwise noted.\n\n    .. attribute:: method\n\n       HTTP request method, e.g. \"GET\" or \"POST\"\n\n    .. attribute:: uri\n\n       The requested uri.\n\n    .. attribute:: path\n\n       The path portion of `uri`\n\n    .. attribute:: query\n\n       The query portion of `uri`\n\n    .. attribute:: version\n\n       HTTP version specified in request, e.g. \"HTTP/1.1\"\n\n    .. attribute:: headers\n\n       `.HTTPHeaders` dictionary-like object for request headers.  Acts like\n       a case-insensitive dictionary with additional methods for repeated\n       headers.\n\n    .. attribute:: body\n\n       Request body, if present, as a byte string.\n\n    .. attribute:: remote_ip\n\n       Client's IP address as a string.  If ``HTTPServer.xheaders`` is set,\n       will pass along the real IP address provided by a load balancer\n       in the ``X-Real-Ip`` or ``X-Forwarded-For`` header.\n\n    .. versionchanged:: 3.1\n       The list format of ``X-Forwarded-For`` is now supported.\n\n    .. attribute:: protocol\n\n       The protocol used, either \"http\" or \"https\".  If ``HTTPServer.xheaders``\n       is set, will pass along the protocol used by a load balancer if\n       reported via an ``X-Scheme`` header.\n\n    .. attribute:: host\n\n       The requested hostname, usually taken from the ``Host`` header.\n\n    .. attribute:: arguments\n\n       GET/POST arguments are available in the arguments property, which\n       maps arguments names to lists of values (to support multiple values\n       for individual names). Names are of type `str`, while arguments\n       are byte strings.  Note that this is different from\n\n# code: tornado/web.py::StaticFileHandler\nclass StaticFileHandler(RequestHandler):\n    \"\"\"A simple handler that can serve static content from a directory.\n\n    A `StaticFileHandler` is configured automatically if you pass the\n    ``static_path`` keyword argument to `Application`.  This handler\n    can be customized with the ``static_url_prefix``, ``static_handler_class``,\n    and ``static_handler_args`` settings.\n\n    To map an additional path to this handler for a static data directory\n    you would add a line to your application like::\n\n        application = web.Application([\n            (r\"/content/(.*)\", web.StaticFileHandler, {\"path\": \"/var/www\"}),\n        ])\n\n    The handler constructor requires a ``path`` argument, which specifies the\n    local root directory of the content to be served.\n\n    Note that a capture group in the regex is required to parse the value for\n    the ``path`` argument to the get() method (different than the constructor\n    argument above); see `URLSpec` for details.\n\n    To serve a file like ``index.html`` automatically when a directory is\n    requested, set ``static_handler_args=dict(default_filename=\"index.html\")``\n    in your application settings, or add ``default_filename`` as an initializer\n    argument for your ``StaticFileHandler``.\n\n    To maximize the effectiveness of browser caching, this class supports\n    versioned urls (by default using the argument ``?v=``).  If a version\n    is given, we instruct the browser to cache this file indefinitely.\n    `make_static_url` (also available as `RequestHandler.static_url`) can\n    be used to construct a versioned url.\n\n    This handler is intended primarily for use in development and light-duty\n    file serving; for heavy traffic it will be more efficient to use\n    a dedicated static file server (such as nginx or Apache).  We support\n    the HTTP ``Accept-Ranges`` mechanism to return partial content (because\n    some browsers require this functionality to be present to seek in\n    HTML5 audio or video).\n\n    **Subclassing notes**\n\n    This class is designed to be extensible by subclassing, but because\n    of the way static urls are generated with class methods rather than\n    instance methods, the inheritance patterns are somewhat unusual.\n    Be sure to use the ``@classmethod`` decorator when overriding a\n    class method.  Instance methods may use the attributes ``self.path``\n    ``self.absolute_path``, and ``self.modified``.\n\n    Subclasses should only override methods discussed in this section;\n    overriding other methods is error-prone.  Overriding\n    ``StaticFileHandler.get`` is particularly problematic due to the\n    tight coupling with ``compute_etag`` and other methods.\n\n    To change the way static urls are generated (e.g. to match the behavior\n    of another server or CDN), override `make_static_url`, `parse_url_path`,\n    `get_cache_time`, and/or `get_version`.\n\n    To replace all interaction with the filesystem (e.g. to serve\n    static content from a database), override `get_content`,\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import re\nfrom tornado.httputil import parse_request_start_line\n\ndef test_parse_request_start_line_valid_version():\n    \"\"\"Test that valid HTTP versions are accepted without raising an error.\"\"\"\n    # Valid version 'HTTP/1.1' should be parsed successfully.\n    result = parse_request_start_line(\"GET /foo HTTP/1.1\")\n    assert result == (\"GET\", \"/foo\", \"HTTP/1.1\")\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 2,
+     "tokens_in": 1850,
+     "tokens_out": 240,
+     "seconds": 7.57,
+     "verify_seconds": 2.25
+    },
+    "verdict": {
+     "instance_id": "inserted_019",
+     "finding_id": "inserted_019-f1",
+     "before_result": "passed",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, crashed after; tornado/httputil.py:913"
+    }
+   },
+   "retry": {
+    "test_code": "from tornado.httputil import parse_request_start_line, HTTPInputError\n\ndef test_parse_request_start_line_valid_version():\n    \"\"\"Test that valid HTTP versions are accepted.\"\"\"\n    # Valid version 'HTTP/1.1' should be parsed successfully\n    result = parse_request_start_line(\"GET /foo HTTP/1.1\")\n    assert result.version == 'HTTP/1.1'\n    # Valid version 'HTTP/1.0' should be parsed successfully\n    result = parse_request_start_line(\"POST /bar HTTP/1.0\")\n    assert result.version == 'HTTP/1.0'\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3160,
+     "tokens_out": 145,
+     "seconds": 7.92,
+     "verify_seconds": 2.31
+    },
+    "verdict": {
+     "instance_id": "inserted_019",
+     "finding_id": "inserted_019-f1",
+     "before_result": "passed",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, crashed after; tornado/httputil.py:913"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:49:56"
+}

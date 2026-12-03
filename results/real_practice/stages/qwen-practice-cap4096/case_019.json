@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_019",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:03:52",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_019-f1",
+    "file": "cookiecutter/hooks.py",
+    "line": 59,
+    "description": "The function returns immediately upon finding the first matching hook instead of returning all matching hooks.",
+    "reasoning": "The docstring states it should return a dict of all hook scripts, but the code now returns only the first match found in the loop.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1235,
+   "tokens_out": 77,
+   "seconds": 4.15
+  }
+ },
+ "tests": {
+  "case_019-f1": {
+   "rag": {
+    "test_code": "import os\nimport pytest\nfrom cookiecutter import hooks\n\ndef test_find_hook_returns_all_matches():\n    \"\"\"Verify find_hook returns a dict of all matching hook scripts.\"\"\"\n    # Create a temporary directory structure with multiple matching hooks\n    temp_dir = '/tmp/test_hooks_bug'\n    hooks_dir = os.path.join(temp_dir, 'hooks')\n    \n    # Clean up any existing test directory\n    if os.path.exists(temp_dir):\n        import shutil\n        shutil.rmtree(temp_dir)\n    \n    # Create the hooks directory\n    os.makedirs(hooks_dir)\n    \n    # Create multiple hook files with the same name (simulating a bug scenario)\n    # In reality, this would be invalid, but we're testing the loop behavior\n    for i in range(3):\n        hook_file = f'pre_gen_project_{i}.py'\n        with open(os.path.join(hooks_dir, hook_file), 'w') as f:\n            f.write('#!/usr/bin/env python\\nprint(\"hook %d\")\\n' % i)\n    \n    # Create a valid hook file\n    valid_hook = 'pre_gen_project.py'\n    with open(os.path.join(hooks_dir, valid_hook), 'w') as f:\n        f.write('#!/usr/bin/env python\\nprint(\"valid hook\")\\n')\n    \n    # Test the find_hook function\n    result = hooks.find_hook(valid_hook, hooks_dir)\n    \n    # The correct behavior is to return a dict of all matching hooks\n    # Since we have one valid hook file, it should return its absolute path\n    assert isinstance(result, dict), 'find_hook should return a dict'\n    assert len(result) == 1, 'find_hook should return all matching hooks in a dict'\n    assert valid_hook in result, 'The valid hook name should be in the returned dict'\n    assert os.path.isabs(result[valid_hook]), 'The value should be an absolute path'\n    \n    # Clean up\n    import shutil\n    shutil.rmtree(temp_dir)\n",
+    "retrieved": [
+     "cookiecutter/hooks.py::run_hook",
+     "cookiecutter/hooks.py::valid_hook",
+     "docs/advanced/hooks.rst#0:.. _user-hooks:",
+     "tests/test_generate_hooks.py::test_run_failing_hook_removes_output_directory",
+     "tests/test_generate_hooks.py::test_run_failing_hook_preserves_existing_output_directory"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2442,
+     "tokens_out": 463,
+     "seconds": 15.14,
+     "verify_seconds": 1.22
+    },
+    "verdict": {
+     "instance_id": "case_019",
+     "finding_id": "case_019-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: cookiecutter\n\nReported bug:\n  file: cookiecutter/hooks.py\n  line: 59\n  description: The function returns immediately upon finding the first matching hook instead of returning all matching hooks.\n  reasoning: The docstring states it should return a dict of all hook scripts, but the code now returns only the first match found in the loop.\n\nThe changed code (AFTER the change), with line numbers:\n# cookiecutter/hooks.py, function find_hook\n  39 | def find_hook(hook_name, hooks_dir='hooks'):\n  40 |     \"\"\"Return a dict of all hook scripts provided.\n  41 | \n  42 |     Must be called with the project template as the current working directory.\n  43 |     Dict's key will be the hook/script's name, without extension, while values\n  44 |     will be the absolute path to the script. Missing scripts will not be\n  45 |     included in the returned dict.\n  46 | \n  47 |     :param hook_name: The hook to find\n  48 |     :param hooks_dir: The hook directory in the template\n  49 |     :return: The absolute path to the hook script or None\n  50 |     \"\"\"\n  51 |     logger.debug('hooks_dir is %s', os.path.abspath(hooks_dir))\n  52 | \n  53 |     if not os.path.isdir(hooks_dir):\n  54 |         logger.debug('No hooks/dir in template_dir')\n  55 |         return None\n  56 | \n  57 |     for hook_file in os.listdir(hooks_dir):\n  58 |         if valid_hook(hook_file, hook_name):\n  59 |             return os.path.abspath(os.path.join(hooks_dir, hook_file))\n  60 | \n  61 |     return None\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: cookiecutter/hooks.py::run_hook\ndef run_hook(hook_name, project_dir, context):\n    \"\"\"\n    Try to find and execute a hook from the specified project directory.\n\n    :param hook_name: The hook to execute.\n    :param project_dir: The directory to execute the script from.\n    :param context: Cookiecutter project context.\n    \"\"\"\n    script = find_hook(hook_name)\n    if script is None:\n        logger.debug('No %s hook found', hook_name)\n        return\n    logger.debug('Running hook %s', hook_name)\n    run_script_with_context(script, project_dir, context)\n\n# code: cookiecutter/hooks.py::valid_hook\ndef valid_hook(hook_file, hook_name):\n    \"\"\"Determine if a hook file is valid.\n\n    :param hook_file: The hook file to consider for validity\n    :param hook_name: The hook to find\n    :return: The hook file validity\n    \"\"\"\n    filename = os.path.basename(hook_file)\n    basename = os.path.splitext(filename)[0]\n\n    matching_hook = basename == hook_name\n    supported_hook = basename in _HOOKS\n    backup_file = filename.endswith('~')\n\n    return matching_hook and supported_hook and not backup_file\n\n# doc: docs/advanced/hooks.rst#0:.. _user-hooks:\n.. _user-hooks:\n\nUsing Pre/Post-Generate Hooks (0.7.0+)\n======================================\n\nYou can have Python or Shell scripts that run before and/or after your project\nis generated.\n\nPut them in `hooks/` like this::\n\n    cookiecutter-something/\n    \u251c\u2500\u2500 {{cookiecutter.project_slug}}/\n    \u251c\u2500\u2500 hooks\n    \u2502   \u251c\u2500\u2500 pre_gen_project.py\n    \u2502   \u2514\u2500\u2500 post_gen_project.py\n    \u2514\u2500\u2500 cookiecutter.json\n\nShell scripts work similarly::\n\n    cookiecutter-something/\n    \u251c\u2500\u2500 {{cookiecutter.project_slug}}/\n    \u251c\u2500\u2500 hooks\n    \u2502   \u251c\u2500\u2500 pre_gen_project.sh\n    \u2502   \u2514\u2500\u2500 post_gen_project.sh\n    \u2514\u2500\u2500 cookiecutter.json\n\nIt shouldn't be too hard to extend Cookiecutter to work with other types of\nscripts too. Pull requests are welcome.\n\nFor portability, you should use Python scripts (with extension `.py`) for your\nhooks, as these can be run on any platform. However, if you intend for your\ntemplate to only be run on a single platform, a shell script (or `.bat` file\non Windows) can be a quicker alternative.\n\nWriting hooks\n-------------\n\nHere are some details on how to write pre/post-generate hook scripts.\n\nExit with an appropriate status\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nMake sure your hook scripts work in a robust manner. If a hook script fails\n(that is, `if it finishes with a nonzero exit status\n<https://docs.python.org/3/library/sys.html#sys.exit>`_), the project\ngeneration will stop and the generated directory will be cleaned up.\n\nCurrent working directory\n^^^^^^^^^^^^^^^^^^^^^^^^^\n\nWhen the hook scripts script are run, their current working directory is the\nroot of the generated project. This makes it easy for a post-generate hook to\nfind generated files using relative paths.\n\nTemplate variables are rendered in the script\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nJust like your project template, Cookiecutter also renders Jinja template\nsyntax in your scripts. This lets you incorporate Jinja template variables in\nyour scripts. For example, this line of Python sets ``module_name`` to the\nvalue of the ``cookiecutter.module_name`` template variable:\n\n.. code-block:: python\n\n    module_name = '{{ cookiecutter.module_name }}'\n\nExample: Validating template variables\n--------------------------------------\n\nHere is an example of a script that validates a template variable\nbefore generating the project, to be used as ``hooks/pre_gen_project.py``:\n\n.. code-block:: python\n\n    import re\n    import sys\n\n\n    MODULE_REGEX = r'^[_a-zA-Z][_a-zA-Z0-9]+$'\n\n    module_name = '{{ cookiecutter.module_name }}'\n\n    if not re.match(MODULE_REGEX, module_name):\n        print('ERROR: %s is not a valid Python module name!' % module_name)\n\n        # exits with status 1 to indicate failure\n        sys.exit(1)\n\nExample: Conditional files / directories\n----------------------------------------\nThis is another example of ``hooks/pre_gen_project.py`` to demonstrate\nhow to use post-processing hooks to achieve conditional control of files,\ndirectories.\n\nThe script ensures that the directory structure is as\n\n# test: tests/test_generate_hooks.py::test_run_failing_hook_removes_output_directory\nimport errno\nimport os\nimport sys\nimport pytest\nfrom cookiecutter import generate, utils\nfrom cookiecutter.exceptions import FailedHookException\n\n@pytest.mark.usefixtures('clean_system', 'remove_additional_folders')\ndef test_run_failing_hook_removes_output_directory():\n    \"\"\"Verify project directory not created or removed if hook failed.\"\"\"\n    repo_path = os.path.abspath('tests/test-hooks/')\n    hooks_path = os.path.abspath('tests/test-hooks/hooks')\n\n    hook_dir = os.path.join(repo_path, 'hooks')\n    template = os.path.join(repo_path, 'input{{cookiecutter.hooks}}')\n    os.mkdir(repo_path)\n    os.mkdir(hook_dir)\n    os.mkdir(template)\n\n    hook_path = os.path.join(hooks_path, 'pre_gen_project.py')\n\n    with open(hook_path, 'w') as f:\n        f.write(\"#!/usr/bin/env python\\n\")\n        f.write(\"import sys; sys.exit(1)\\n\")\n\n    with pytest.raises(FailedHookException) as excinfo:\n        generate.generate_files(\n            context={'cookiecutter': {'hooks': 'hooks'}},\n            repo_dir='tests/test-hooks/',\n            overwrite_if_exists=True,\n        )\n\n    assert 'Hook script failed' in str(excinfo.value)\n    assert not os.path.exists('inputhooks')\n\n# test: tests/test_generate_hooks.py::test_run_failing_hook_preserves_existing_output_directory\nimport errno\nimport os\nimport sys\nimport pytest\nfrom cookiecutter import generate, utils\nfrom cookiecutter.exceptions import FailedHookException\n\n@pytest.mark.usefixtures('clean_system', 'remove_additional_folders')\ndef test_run_failing_hook_preserves_existing_output_directory():\n    \"\"\"Verify project directory not removed if exist before hook failed.\"\"\"\n    repo_path = os.path.abspath('tests/test-hooks/')\n    hooks_path = os.path.abspath('tests/test-hooks/hooks')\n\n    hook_dir = os.path.join(repo_path, 'hooks')\n    template = os.path.join(repo_path, 'input{{cookiecutter.hooks}}')\n    os.mkdir(repo_path)\n    os.mkdir(hook_dir)\n    os.mkdir(template)\n\n    hook_path = os.path.join(hooks_path, 'pre_gen_project.py')\n\n    with open(hook_path, 'w') as f:\n        f.write(\"#!/usr/bin/env python\\n\")\n        f.write(\"import sys; sys.exit(1)\\n\")\n\n    os.mkdir('inputhooks')\n    with pytest.raises(FailedHookException) as excinfo:\n        generate.generate_files(\n            context={'cookiecutter': {'hooks': 'hooks'}},\n            repo_dir='tests/test-hooks/',\n            overwrite_if_exists=True,\n        )\n\n    assert 'Hook script failed' in str(excinfo.value)\n    assert os.path.exists('inputhooks')\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import os\nimport tempfile\nimport pytest\nfrom cookiecutter.hooks import find_hook, valid_hook\n\n\ndef test_find_hook_returns_all_matching_hooks():\n    \"\"\"Test that find_hook returns a dict of all matching hooks, not just the first one.\"\"\"\n    \n    # Create a temporary directory structure with multiple hook files\n    with tempfile.TemporaryDirectory() as tmpdir:\n        # Create hooks directory\n        hooks_dir = os.path.join(tmpdir, 'hooks')\n        os.makedirs(hooks_dir)\n        \n        # Create multiple valid hook files (e.g., pre_gen, post_gen)\n        for hook_name in ['pre_gen', 'post_gen']:\n            with open(os.path.join(hooks_dir, f'{hook_name}.py'), 'w') as f:\n                f.write('# dummy hook')\n        \n        # Create an invalid hook file to ensure it's filtered out\n        with open(os.path.join(hooks_dir, 'invalid_hook.py'), 'w') as f:\n            f.write('# invalid hook')\n        \n        # Call find_hook with a hook_name that matches multiple files\n        result = find_hook('pre_gen', hooks_dir)\n        \n        # The function should return a dict of all matching hooks\n        assert isinstance(result, dict), \"Result should be a dictionary\"\n        assert 'pre_gen' in result, \"Should include the first matching hook\"\n        assert 'post_gen' in result, \"Should include all matching hooks, not just the first one\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 816,
+     "tokens_out": 340,
+     "seconds": 9.15,
+     "verify_seconds": 1.09
+    },
+    "verdict": {
+     "instance_id": "case_019",
+     "finding_id": "case_019-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import os\nimport pytest\nfrom cookiecutter import hooks\n\ndef test_find_hook_returns_all_matches():\n    \"\"\"Verify find_hook returns a dict of all matching hook scripts.\"\"\"\n    # Create a temporary directory structure with multiple matching hooks\n    temp_dir = '/tmp/test_hooks_bug'\n    hooks_dir = os.path.join(temp_dir, 'hooks')\n    \n    # Clean up any existing test directory\n    if os.path.exists(temp_dir):\n        import shutil\n        shutil.rmtree(temp_dir)\n    \n    # Create the hooks directory\n    os.makedirs(hooks_dir)\n    \n    # Create multiple hook files with the same name (simulating a bug scenario)\n    # In reality, this would be invalid, but we're testing the loop behavior\n    for i in range(3):\n        hook_file = f'pre_gen_project_{i}.py'\n        with open(os.path.join(hooks_dir, hook_file), 'w') as f:\n            f.write('#!/usr/bin/env python\\nprint(\"hook %d\")\\n' % i)\n    \n    # Create a valid hook file\n    valid_hook = 'pre_gen_project.py'\n    with open(os.path.join(hooks_dir, valid_hook), 'w') as f:\n        f.write('#!/usr/bin/env python\\nprint(\"valid hook\")\\n')\n    \n    # Test the find_hook function\n    result = hooks.find_hook(valid_hook, hooks_dir)\n    \n    # The correct behavior is to return a dict of all matching hooks\n    # Since we have one valid hook file, it should return its absolute path\n    assert isinstance(result, dict), 'find_hook should return a dict'\n    assert len(result) == 1, 'find_hook should return all matching hooks in a dict'\n    assert valid_hook in result, 'The valid hook name should be in the returned dict'\n    assert os.path.isabs(result[valid_hook]), 'The value should be an absolute path'\n    \n    # Clean up\n    import shutil\n    shutil.rmtree(temp_dir)\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3117,
+     "tokens_out": 464,
+     "seconds": 16.44,
+     "verify_seconds": 1.15
+    },
+    "verdict": {
+     "instance_id": "case_019",
+     "finding_id": "case_019-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:04:41"
+}

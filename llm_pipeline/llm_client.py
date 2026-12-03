@@ -18,8 +18,8 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from typing import Callable, Optional
 
 import requests
 
@@ -29,7 +29,7 @@ from .config import resolve
 @dataclass
 class ChatResult:
     text: str
-    data: Optional[dict] = None          # parsed JSON when a schema was given
+    data: dict | None = None          # parsed JSON when a schema was given
     tool_calls: list = field(default_factory=list)
     tokens_in: int = 0
     tokens_out: int = 0
@@ -54,8 +54,8 @@ class LLMClient:
         self.use_cache = cfg.get("cache", True)
 
     # ---- public -----------------------------------------------------------
-    def chat(self, messages: list, json_schema: Optional[dict] = None,
-             tools: Optional[list] = None, meta: Optional[dict] = None) -> ChatResult:
+    def chat(self, messages: list, json_schema: dict | None = None,
+             tools: list | None = None, meta: dict | None = None) -> ChatResult:
         body = {
             "model": self.model,
             "messages": messages,
@@ -65,6 +65,7 @@ class LLMClient:
                 "temperature": self.cfg.get("temperature", 0.2),
                 "seed": self.cfg.get("seed", 7),
                 "num_ctx": self.cfg.get("num_ctx", 16384),
+                "num_predict": self.cfg.get("num_predict", 4096),
             },
         }
         if json_schema is not None:
@@ -113,7 +114,7 @@ class LLMClient:
             time.sleep(2 ** attempt)
         raise LLMError(f"Model call failed after {attempts} attempts: {last_error}")
 
-    def _log(self, result: ChatResult, meta: Optional[dict]) -> None:
+    def _log(self, result: ChatResult, meta: dict | None) -> None:
         line = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "model": self.model,
                 "tokens_in": result.tokens_in, "tokens_out": result.tokens_out,
                 "seconds": result.seconds, "cached": result.cached, **(meta or {})}
@@ -121,7 +122,7 @@ class LLMClient:
             f.write(json.dumps(line) + "\n")
 
 
-def _parse_json(text: str) -> Optional[dict]:
+def _parse_json(text: str) -> dict | None:
     """Read JSON from a reply, even if the model wrapped it in ``` fences."""
     text = text.strip()
     if text.startswith("```"):

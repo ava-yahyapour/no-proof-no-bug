@@ -1,0 +1,90 @@
+{
+ "instance_id": "clean_025",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T02:03:35",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_025-f1",
+    "file": "tornado/iostream.py",
+    "line": 234,
+    "description": "The docstring incorrectly uses 'Awaitable' instead of 'Future', which may mislead developers about the return type.",
+    "reasoning": "The code still uses Future-based async patterns (e.g., `add_done_callback`), so the documentation should refer to 'Future' rather than 'Awaitable'.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 785,
+   "tokens_out": 94,
+   "seconds": 3.7
+  }
+ },
+ "tests": {
+  "clean_025-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom tornado.iostream import BaseIOStream\n\ndef test_base_iostream_docstring_future():\n    \"\"\"Test that BaseIOStream docstring correctly references 'Future' instead of 'Awaitable'.\n\n    The docstring should describe the return type as 'Future' because the code uses Future-based\n    async patterns (e.g., add_done_callback). Using 'Awaitable' misleads developers about the\n    actual return type.\n    \"\"\"\n    docstring = BaseIOStream.__doc__\n    assert \"Future\" in docstring, \"Docstring should mention 'Future' as the return type.\"\n    assert \"Awaitable\" not in docstring or docstring.count(\"Awaitable\") == 0, \\\n        \"Docstring should not incorrectly use 'Awaitable' instead of 'Future'.\"\n",
+    "retrieved": [
+     "tornado/iostream.py::BaseIOStream",
+     "tornado/netutil.py::Resolver",
+     "tornado/iostream.py::PipeIOStream",
+     "tornado/http1connection.py::HTTP1Connection",
+     "tornado/httputil.py::HTTPMessageDelegate"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3299,
+     "tokens_out": 187,
+     "seconds": 10.63,
+     "verify_seconds": 2.45
+    },
+    "verdict": {
+     "instance_id": "clean_025",
+     "finding_id": "clean_025-f1",
+     "before_result": "passed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, failed after; tornado/iostream.py:234,236"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tornado\n\nReported bug:\n  file: tornado/iostream.py\n  line: 234\n  description: The docstring incorrectly uses 'Awaitable' instead of 'Future', which may mislead developers about the return type.\n  reasoning: The code still uses Future-based async patterns (e.g., `add_done_callback`), so the documentation should refer to 'Future' rather than 'Awaitable'.\n\nThe changed code (AFTER the change), with line numbers:\n# tornado/iostream.py, lines 229-239\n 229 | \n 230 | class BaseIOStream(object):\n 231 |     \"\"\"A utility class to write to and read from a non-blocking file or socket.\n 232 | \n 233 |     We support a non-blocking ``write()`` and a family of ``read_*()``\n 234 |     methods. When the operation completes, the ``Awaitable`` will resolve\n 235 |     with the data read (or ``None`` for ``write()``). All outstanding\n 236 |     ``Awaitables`` will resolve with a `StreamClosedError` when the\n 237 |     stream is closed; `.BaseIOStream.set_close_callback` can also be used\n 238 |     to be notified of a closed stream.\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tornado/iostream.py::BaseIOStream\nclass BaseIOStream(object):\n    \"\"\"A utility class to write to and read from a non-blocking file or socket.\n\n    We support a non-blocking ``write()`` and a family of ``read_*()``\n    methods. When the operation completes, the ``Awaitable`` will resolve\n    with the data read (or ``None`` for ``write()``). All outstanding\n    ``Awaitables`` will resolve with a `StreamClosedError` when the\n    stream is closed; `.BaseIOStream.set_close_callback` can also be used\n    to be notified of a closed stream.\n\n    When a stream is closed due to an error, the IOStream's ``error``\n    attribute contains the exception object.\n\n    Subclasses must implement `fileno`, `close_fd`, `write_to_fd`,\n    `read_from_fd`, and optionally `get_fd_error`.\n\n    \"\"\"\n\n    def __init__(\n        self,\n        max_buffer_size: int = None,\n        read_chunk_size: int = None,\n        max_write_buffer_size: int = None,\n    ) -> None:\n        \"\"\"`BaseIOStream` constructor.\n\n        :arg max_buffer_size: Maximum amount of incoming data to buffer;\n            defaults to 100MB.\n        :arg read_chunk_size: Amount of data to read at one time from the\n            underlying transport; defaults to 64KB.\n        :arg max_write_buffer_size: Amount of outgoing data to buffer;\n            defaults to unlimited.\n\n        .. versionchanged:: 4.0\n           Add the ``max_write_buffer_size`` parameter.  Changed default\n           ``read_chunk_size`` to 64KB.\n        .. versionchanged:: 5.0\n           The ``io_loop`` argument (deprecated since version 4.1) has been\n           removed.\n        \"\"\"\n        self.io_loop = ioloop.IOLoop.current()\n        self.max_buffer_size = max_buffer_size or 104857600\n        # A chunk size that is too close to max_buffer_size can cause\n        # spurious failures.\n        self.read_chunk_size = min(read_chunk_size or 65536, self.max_buffer_size // 2)\n        self.max_write_buffer_size = max_write_buffer_size\n        self.error = None  # type: Optional[BaseException]\n        self._read_buffer = bytearray()\n        self._read_buffer_pos = 0\n        self._read_buffer_size = 0\n        self._user_read_buffer = False\n        self._after_user_read_buffer = None  # type: Optional[bytearray]\n        self._write_buffer = _StreamBuffer()\n        self._total_write_index = 0\n        self._total_write_done_index = 0\n        self._read_delimiter = None  # type: Optional[bytes]\n        self._read_regex = None  # type: Optional[Pattern]\n        self._read_max_bytes = None  # type: Optional[int]\n        self._read_bytes = None  # type: Optional[int]\n        self._read_partial = False\n\n# code: tornado/netutil.py::Resolver\nclass Resolver(Configurable):\n    \"\"\"Configurable asynchronous DNS resolver interface.\n\n    By default, a blocking implementation is used (which simply calls\n    `socket.getaddrinfo`).  An alternative implementation can be\n    chosen with the `Resolver.configure <.Configurable.configure>`\n    class method::\n\n        Resolver.configure('tornado.netutil.ThreadedResolver')\n\n    The implementations of this interface included with Tornado are\n\n    * `tornado.netutil.DefaultExecutorResolver`\n    * `tornado.netutil.BlockingResolver` (deprecated)\n    * `tornado.netutil.ThreadedResolver` (deprecated)\n    * `tornado.netutil.OverrideResolver`\n    * `tornado.platform.twisted.TwistedResolver`\n    * `tornado.platform.caresresolver.CaresResolver`\n\n    .. versionchanged:: 5.0\n       The default implementation has changed from `BlockingResolver` to\n       `DefaultExecutorResolver`.\n    \"\"\"\n\n    @classmethod\n    def configurable_base(cls) -> Type[\"Resolver\"]:\n        return Resolver\n\n    @classmethod\n    def configurable_default(cls) -> Type[\"Resolver\"]:\n        return DefaultExecutorResolver\n\n    def resolve(\n        self, host: str, port: int, family: socket.AddressFamily = socket.AF_UNSPEC\n    ) -> Awaitable[List[Tuple[int, Any]]]:\n        \"\"\"Resolves an address.\n\n        The ``host`` argument is a string which may be a hostname or a\n        literal IP address.\n\n        Returns a `.Future` whose result is a list of (family,\n        address) pairs, where address is a tuple suitable to pass to\n        `socket.connect <socket.socket.connect>` (i.e. a ``(host,\n        port)`` pair for IPv4; additional fields may be present for\n        IPv6). If a ``callback`` is passed, it will be run with the\n        result as an argument when it is complete.\n\n        :raises IOError: if the address cannot be resolved.\n\n        .. versionchanged:: 4.4\n           Standardized all implementations to raise `IOError`.\n\n        .. versionchanged:: 6.0 The ``callback`` argument was removed.\n           Use the returned awaitable object instead.\n\n        \"\"\"\n        raise NotImplementedError()\n\n    def close(self) -> None:\n        \"\"\"Closes the `Resolver`, freeing any resources used.\n\n# code: tornado/iostream.py::PipeIOStream\nclass PipeIOStream(BaseIOStream):\n    \"\"\"Pipe-based `IOStream` implementation.\n\n    The constructor takes an integer file descriptor (such as one returned\n    by `os.pipe`) rather than an open file object.  Pipes are generally\n    one-way, so a `PipeIOStream` can be used for reading or writing but not\n    both.\n    \"\"\"\n\n    def __init__(self, fd: int, *args: Any, **kwargs: Any) -> None:\n        self.fd = fd\n        self._fio = io.FileIO(self.fd, \"r+\")\n        _set_nonblocking(fd)\n        super(PipeIOStream, self).__init__(*args, **kwargs)\n\n    def fileno(self) -> int:\n        return self.fd\n\n    def close_fd(self) -> None:\n        self._fio.close()\n\n    def write_to_fd(self, data: memoryview) -> int:\n        try:\n            return os.write(self.fd, data)  # type: ignore\n        finally:\n            # Avoid keeping to data, which can be a memoryview.\n            # See https://github.com/tornadoweb/tornado/pull/2008\n            del data\n\n    def read_from_fd(self, buf: Union[bytearray, memoryview]) -> Optional[int]:\n        try:\n            return self._fio.readinto(buf)  # type: ignore\n        except (IOError, OSError) as e:\n            if errno_from_exception(e) == errno.EBADF:\n                # If the writing half of a pipe is closed, select will\n                # report it as readable but reads will fail with EBADF.\n                self.close(exc_info=e)\n                return None\n            else:\n                raise\n        finally:\n            del buf\n\n# code: tornado/http1connection.py::HTTP1Connection\nclass HTTP1Connection(httputil.HTTPConnection):\n    \"\"\"Implements the HTTP/1.x protocol.\n\n    This class can be on its own for clients, or via `HTTP1ServerConnection`\n    for servers.\n    \"\"\"\n\n    def __init__(\n        self,\n        stream: iostream.IOStream,\n        is_client: bool,\n        params: HTTP1ConnectionParameters = None,\n        context: object = None,\n    ) -> None:\n        \"\"\"\n        :arg stream: an `.IOStream`\n        :arg bool is_client: client or server\n        :arg params: a `.HTTP1ConnectionParameters` instance or ``None``\n        :arg context: an opaque application-defined object that can be accessed\n            as ``connection.context``.\n        \"\"\"\n        self.is_client = is_client\n        self.stream = stream\n        if params is None:\n            params = HTTP1ConnectionParameters()\n        self.params = params\n        self.context = context\n        self.no_keep_alive = params.no_keep_alive\n        # The body limits can be altered by the delegate, so save them\n        # here instead of just referencing self.params later.\n        self._max_body_size = self.params.max_body_size or self.stream.max_buffer_size\n        self._body_timeout = self.params.body_timeout\n        # _write_finished is set to True when finish() has been called,\n        # i.e. there will be no more data sent.  Data may still be in the\n        # stream's write buffer.\n        self._write_finished = False\n        # True when we have read the entire incoming body.\n        self._read_finished = False\n        # _finish_future resolves when all data has been written and flushed\n        # to the IOStream.\n        self._finish_future = Future()  # type: Future[None]\n        # If true, the connection should be closed after this request\n        # (after the response has been written in the server side,\n        # and after it has been read in the client)\n        self._disconnect_on_finish = False\n        self._clear_callbacks()\n        # Save the start lines after we read or write them; they\n        # affect later processing (e.g. 304 responses and HEAD methods\n        # have content-length but no bodies)\n        self._request_start_line = None  # type: Optional[httputil.RequestStartLine]\n        self._response_start_line = None  # type: Optional[httputil.ResponseStartLine]\n        self._request_headers = None  # type: Optional[httputil.HTTPHeaders]\n        # True if we are writing output with chunked encoding.\n        self._chunking_output = False\n        # While reading a body with a content-length, this is the\n        # amount left to read.\n        self._expected_content_remaining = None  # type: Optional[int]\n        # A Future for our outgoing writes, returned by IOStream.write.\n        self._pending_write = None  # type: Optional[Future[None]]\n\n\n# code: tornado/httputil.py::HTTPMessageDelegate\nclass HTTPMessageDelegate(object):\n    \"\"\"Implement this interface to handle an HTTP request or response.\n\n    .. versionadded:: 4.0\n    \"\"\"\n\n    # TODO: genericize this class to avoid exposing the Union.\n    def headers_received(\n        self,\n        start_line: Union[\"RequestStartLine\", \"ResponseStartLine\"],\n        headers: HTTPHeaders,\n    ) -> Optional[Awaitable[None]]:\n        \"\"\"Called when the HTTP headers have been received and parsed.\n\n        :arg start_line: a `.RequestStartLine` or `.ResponseStartLine`\n            depending on whether this is a client or server message.\n        :arg headers: a `.HTTPHeaders` instance.\n\n        Some `.HTTPConnection` methods can only be called during\n        ``headers_received``.\n\n        May return a `.Future`; if it does the body will not be read\n        until it is done.\n        \"\"\"\n        pass\n\n    def data_received(self, chunk: bytes) -> Optional[Awaitable[None]]:\n        \"\"\"Called when a chunk of data has been received.\n\n        May return a `.Future` for flow control.\n        \"\"\"\n        pass\n\n    def finish(self) -> None:\n        \"\"\"Called after the last chunk of data has been received.\"\"\"\n        pass\n\n    def on_connection_close(self) -> None:\n        \"\"\"Called if the connection is closed without finishing the request.\n\n        If ``headers_received`` is called, either ``finish`` or\n        ``on_connection_close`` will be called, but not both.\n        \"\"\"\n        pass\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom tornado.iostream import BaseIOStream\n\ndef test_base_iostream_docstring():\n    \"\"\"Test that BaseIOStream docstring correctly references 'Future' instead of 'Awaitable'.\n\n    The docstring should describe the return type as 'Future' because the code uses Future-based\n    async patterns (e.g., add_done_callback). Using 'Awaitable' is misleading and inconsistent\n    with Tornado's actual implementation.\n    \"\"\"\n    docstring = BaseIOStream.__doc__\n    assert 'Future' in docstring, \"Docstring must mention 'Future' as the return type.\"\n    assert 'Awaitable' not in docstring, \"Docstring should not incorrectly use 'Awaitable'.\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 677,
+     "tokens_out": 168,
+     "seconds": 5.14,
+     "verify_seconds": 2.26
+    },
+    "verdict": {
+     "instance_id": "clean_025",
+     "finding_id": "clean_025-f1",
+     "before_result": "passed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, failed after; tornado/iostream.py:234,236"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T02:04:02"
+}

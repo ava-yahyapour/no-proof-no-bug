@@ -7,6 +7,7 @@ think: false                          # Qwen "thinking" mode: better but much sl
 temperature: 0.2
 seed: 7
 num_ctx: 16384                        # how much text the model can read at once
+num_predict: 4096                     # cap output; prevents runaway generations
 request_timeout_seconds: 900
 
 max_findings: 5                       # most suspected bugs per change

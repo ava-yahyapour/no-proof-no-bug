@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_016",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T02:10:14",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_016-f1",
+    "file": "tqdm/_tqdm.py",
+    "line": 271,
+    "description": "The comment 'by default rate = 1 / self.avg_time' is now misleading because it no longer explains the logic of the line above it.",
+    "reasoning": "The original comment explained that by default rate equals 1/self.avg_time, which was the reason for the multiplication. The new comment just restates this fact without explaining why the code multiplies rate by unit_scale in the first place.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1160,
+   "tokens_out": 113,
+   "seconds": 4.87
+  }
+ },
+ "tests": {
+  "clean_016-f1": {
+   "rag": {
+    "test_code": "from tqdm import tqdm\n\ndef test_format_meter_rate_logic():\n    \"\"\"\n    Test that format_meter correctly calculates rate when not provided.\n    \n    When rate is None, the function should calculate it as n / elapsed.\n    The bug report indicates a comment was misleading about this logic.\n    This test verifies the actual calculation behavior matches the documented\n    purpose: rate = n / elapsed (not 1/elapsed).\n    \"\"\"\n    # Use inputs that produce a clean, verifiable rate value\n    # n=100, elapsed=2.0 -> expected rate = 50.0\n    result = tqdm.format_meter(100, 1000, 2.0)\n    \n    # The output should contain the calculated rate (50.0) in it/s format\n    assert '50.0' in result, f\"Expected rate 50.0it/s in output, got: {result}\"\n",
+    "retrieved": [
+     "tqdm/_tqdm.py::tqdm",
+     "tqdm/tests/tests_tqdm.py::test_format_meter",
+     "examples/tqdm_wget.py::TqdmUpTo",
+     "tqdm/_tqdm_notebook.py::tqdm_notebook",
+     "examples/tqdm_wget.py::my_hook"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3760,
+     "tokens_out": 219,
+     "seconds": 12.29,
+     "verify_seconds": 1.04
+    },
+    "verdict": {
+     "instance_id": "clean_016",
+     "finding_id": "clean_016-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/_tqdm.py\n  line: 271\n  description: The comment 'by default rate = 1 / self.avg_time' is now misleading because it no longer explains the logic of the line above it.\n  reasoning: The original comment explained that by default rate equals 1/self.avg_time, which was the reason for the multiplication. The new comment just restates this fact without explaining why the code multiplies rate by unit_scale in the first place.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/_tqdm.py, class tqdm, method format_meter\n 198 |     @staticmethod\n 199 |     def format_meter(n, total, elapsed, ncols=None, prefix='', ascii=False,\n 200 |                      unit='it', unit_scale=False, rate=None, bar_format=None,\n 201 |                      postfix=None, unit_divisor=1000):\n 202 |         \"\"\"\n 203 |         Return a string-based progress bar given some parameters\n 204 | \n 205 |         Parameters\n 206 |         ----------\n 207 |         n  : int\n 208 |             Number of finished iterations.\n 209 |         total  : int\n 210 |             The expected total number of iterations. If meaningless (), only\n 211 |             basic progress statistics are displayed (no ETA).\n 212 |         elapsed  : float\n 213 |             Number of seconds passed since start.\n 214 |         ncols  : int, optional\n 215 |             The width of the entire output message. If specified,\n 216 |             dynamically resizes the progress meter to stay within this bound\n 217 |             [default: None]. The fallback meter width is 10 for the progress\n 218 |             bar + no limit for the iterations counter and statistics. If 0,\n 219 |             will not print any meter (only stats).\n 220 |         prefix  : str, optional\n 221 |             Prefix message (included in total width) [default: ''].\n 222 |             Use as {desc} in bar_format string.\n 223 |         ascii  : bool, optional\n 224 |             If not set, use unicode (smooth blocks) to fill the meter\n 225 |             [default: False]. The fallback is to use ASCII characters\n 226 |             (1-9 #).\n 227 |         unit  : str, optional\n 228 |             The iteration unit [default: 'it'].\n 229 |         unit_scale  : bool or int or float, optional\n 230 |             If 1 or True, the number of iterations will be printed with an\n 231 |             appropriate SI metric prefix (k = 10^3, M = 10^6, etc.)\n 232 |             [default: False]. If any other non-zero number, will scale\n 233 |             `total` and `n`.\n 234 |         rate  : float, optional\n 235 |             Manual override for iteration rate.\n 236 |             If [default: None], uses n/elapsed.\n 237 |         bar_format  : str, optional\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/_tqdm.py::tqdm\nclass tqdm(Comparable):\n    \"\"\"\n    Decorate an iterable object, returning an iterator which acts exactly\n    like the original iterable, but prints a dynamically updating\n    progressbar every time a value is requested.\n    \"\"\"\n\n    monitor_interval = 10  # set to 0 to disable the thread\n    monitor = None\n    _lock = TqdmDefaultWriteLock()\n\n    @staticmethod\n    def format_sizeof(num, suffix='', divisor=1000):\n        \"\"\"\n        Formats a number (greater than unity) with SI Order of Magnitude\n        prefixes.\n\n        Parameters\n        ----------\n        num  : float\n            Number ( >= 1) to format.\n        suffix  : str, optional\n            Post-postfix [default: ''].\n        divisor  : float, optionl\n            Divisor between prefixes [default: 1000].\n\n        Returns\n        -------\n        out  : str\n            Number with Order of Magnitude SI unit postfix.\n        \"\"\"\n        for unit in ['', 'k', 'M', 'G', 'T', 'P', 'E', 'Z']:\n            if abs(num) < 999.5:\n                if abs(num) < 99.95:\n                    if abs(num) < 9.995:\n                        return '{0:1.2f}'.format(num) + unit + suffix\n                    return '{0:2.1f}'.format(num) + unit + suffix\n                return '{0:3.0f}'.format(num) + unit + suffix\n            num /= divisor\n        return '{0:3.1f}Y'.format(num) + suffix\n\n    @staticmethod\n    def format_interval(t):\n        \"\"\"\n        Formats a number of seconds as a clock time, [H:]MM:SS\n\n        Parameters\n        ----------\n        t  : int\n            Number of seconds.\n\n        Returns\n        -------\n        out  : str\n            [H:]MM:SS\n        \"\"\"\n        mins, s = divmod(int(t), 60)\n        h, m = divmod(mins, 60)\n        if h:\n            return '{0:d}:{1:02d}:{2:02d}'.format(h, m, s)\n\n# test: tqdm/tests/tests_tqdm.py::test_format_meter\nfrom __future__ import unicode_literals\nimport sys\nimport csv\nimport re\nimport os\nfrom nose import with_setup\nfrom nose.plugins.skip import SkipTest\nfrom nose.tools import assert_raises\nfrom contextlib import contextmanager\nfrom tqdm import tqdm\nfrom tqdm import trange\nfrom tqdm import TqdmDeprecationWarning\nfrom io import IOBase  # to support unicode strings\n\ndef test_format_meter():\n    \"\"\"Test statistics and progress bar formatting\"\"\"\n    try:\n        unich = unichr\n    except NameError:\n        unich = chr\n\n    format_meter = tqdm.format_meter\n\n    assert format_meter(0, 1000, 13) == \\\n        \"  0%|          | 0/1000 [00:13<?, ?it/s]\"\n    # If not implementing any changes to _tqdm.py, set prefix='desc'\n    # or else \": : \" will be in output, so assertion should change\n    assert format_meter(0, 1000, 13, ncols=68, prefix='desc: ') == \\\n        \"desc:   0%|                                | 0/1000 [00:13<?, ?it/s]\"\n    assert format_meter(231, 1000, 392) == \\\n        \" 23%|\" + unich(0x2588) * 2 + unich(0x258e) + \\\n        \"       | 231/1000 [06:32<21:44,  1.70s/it]\"\n    assert format_meter(10000, 1000, 13) == \\\n        \"10000it [00:13, 769.23it/s]\"\n    assert format_meter(231, 1000, 392, ncols=56, ascii=True) == \\\n        \" 23%|\" + '#' * 3 + '6' + \\\n        \"            | 231/1000 [06:32<21:44,  1.70s/it]\"\n    assert format_meter(100000, 1000, 13, unit_scale=True, unit='iB') == \\\n        \"100kiB [00:13, 7.69kiB/s]\"\n    assert format_meter(100, 1000, 12, ncols=0, rate=7.33) == \\\n        \" 10% 100/1000 [00:12<02:02,  7.33it/s]\"\n    # Check that bar_format correctly adapts {bar} size to the rest\n    assert format_meter(20, 100, 12, ncols=13, rate=8.1,\n                        bar_format=r'{l_bar}{bar}|{n_fmt}/{total_fmt}') == \\\n        \" 20%|\" + unich(0x258f) + \"|20/100\"\n    assert format_meter(20, 100, 12, ncols=14, rate=8.1,\n                        bar_format=r'{l_bar}{bar}|{n_fmt}/{total_fmt}') == \\\n        \" 20%|\" + unich(0x258d) + \" |20/100\"\n    # Check that bar_format can print only {bar} or just one side\n    assert format_meter(20, 100, 12, ncols=2, rate=8.1,\n                        bar_format=r'{bar}') == \\\n        unich(0x258d) + \" \"\n    assert format_meter(20, 100, 12, ncols=7, rate=8.1,\n                        bar_format=r'{l_bar}{bar}') == \\\n        \" 20%|\" + unich(0x258d) + \" \"\n    assert format_meter(20, 100, 12, ncols=6, rate=8.1,\n                        bar_format=r'{bar}|test') == \\\n        unich(0x258f) + \"|test\"\n\n# code: examples/tqdm_wget.py::TqdmUpTo\nclass TqdmUpTo(tqdm):\n    \"\"\"Alternative Class-based version of the above.\n\n    Provides `update_to(n)` which uses `tqdm.update(delta_n)`.\n\n    Inspired by [twine#242](https://github.com/pypa/twine/pull/242),\n    [here](https://github.com/pypa/twine/commit/42e55e06).\n    \"\"\"\n\n    def update_to(self, b=1, bsize=1, tsize=None):\n        \"\"\"\n        b  : int, optional\n            Number of blocks transferred so far [default: 1].\n        bsize  : int, optional\n            Size of each block (in tqdm units) [default: 1].\n        tsize  : int, optional\n            Total size (in tqdm units). If [default: None] remains unchanged.\n        \"\"\"\n        if tsize is not None:\n            self.total = tsize\n        self.update(b * bsize - self.n)  # will also set self.n = b * bsize\n\n# code: tqdm/_tqdm_notebook.py::tqdm_notebook\nclass tqdm_notebook(tqdm):\n    \"\"\"\n    Experimental IPython/Jupyter Notebook widget using tqdm!\n    \"\"\"\n\n    @staticmethod\n    def status_printer(_, total=None, desc=None, ncols=None):\n        \"\"\"\n        Manage the printing of an IPython/Jupyter Notebook progress bar widget.\n        \"\"\"\n        # Fallback to text bar if there's no total\n        # DEPRECATED: replaced with an 'info' style bar\n        # if not total:\n        #    return super(tqdm_notebook, tqdm_notebook).status_printer(file)\n\n        # fp = file\n\n        # Prepare IPython progress bar\n        try:\n            if total:\n                pbar = IntProgress(min=0, max=total)\n            else:  # No total? Show info style bar with no progress tqdm status\n                pbar = IntProgress(min=0, max=1)\n                pbar.value = 1\n                pbar.bar_style = 'info'\n        except NameError:\n            # #187 #451 #558\n            raise ImportError(\n                \"IntProgress not found. Please update jupyter and ipywidgets.\"\n                \" See https://ipywidgets.readthedocs.io/en/stable\"\n                \"/user_install.html\")\n\n        if desc:\n            pbar.description = desc\n            if IPYW >= 7:\n                pbar.style.description_width = 'initial'\n        # Prepare status text\n        ptext = HTML()\n        # Only way to place text to the right of the bar is to use a container\n        container = HBox(children=[pbar, ptext])\n        # Prepare layout\n        if ncols is not None:  # use default style of ipywidgets\n            # ncols could be 100, \"100px\", \"100%\"\n            ncols = str(ncols)  # ipywidgets only accepts string\n            try:\n                if int(ncols) > 0:  # isnumeric and positive\n                    ncols += 'px'\n            except ValueError:\n                pass\n            pbar.layout.flex = '2'\n            container.layout.width = ncols\n            container.layout.display = 'inline-flex'\n            container.layout.flex_flow = 'row wrap'\n        display(container)\n\n        def print_status(s='', close=False, bar_style=None, desc=None):\n            # Note: contrary to native tqdm, s='' does NOT clear bar\n            # goal is to keep all infos if error happens so user knows\n            # at which iteration the loop failed.\n\n\n# code: examples/tqdm_wget.py::my_hook\ndef my_hook(t):\n    \"\"\"Wraps tqdm instance.\n\n    Don't forget to close() or __exit__()\n    the tqdm instance once you're done with it (easiest using `with` syntax).\n\n    Example\n    -------\n\n    >>> with tqdm(...) as t:\n    ...     reporthook = my_hook(t)\n    ...     urllib.urlretrieve(..., reporthook=reporthook)\n\n    \"\"\"\n    last_b = [0]\n\n    def update_to(b=1, bsize=1, tsize=None):\n        \"\"\"\n        b  : int, optional\n            Number of blocks transferred so far [default: 1].\n        bsize  : int, optional\n            Size of each block (in tqdm units) [default: 1].\n        tsize  : int, optional\n            Total size (in tqdm units). If [default: None] remains unchanged.\n        \"\"\"\n        if tsize is not None:\n            t.total = tsize\n        t.update((b - last_b[0]) * bsize)\n        last_b[0] = b\n\n    return update_to\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "from tqdm._tqdm import format_meter\n\ndef test_format_meter_rate_calculation():\n    \"\"\"\n    Test that rate is calculated correctly when not manually provided.\n    \n    Expected behavior:\n    - When rate=None, the function should calculate rate as n / elapsed.\n    - The unit_scale parameter should NOT affect the raw rate calculation\n      (it only affects how the number is formatted in the string output).\n    - The returned string should contain the calculated rate value.\n    \"\"\"\n    # Test case 1: Basic rate calculation with default unit_scale\n    n = 100\n    elapsed = 5.0\n    expected_rate = n / elapsed  # 20.0\n    \n    result = format_meter(\n        n=n,\n        total=200,\n        elapsed=elapsed,\n        unit='it',\n        unit_scale=False,  # Disable scaling to see raw calculation\n        rate=None,         # Let function calculate rate\n        bar_format='{rate:.1f} it/s'\n    )\n    \n    assert float(result) == expected_rate, f\"Expected {expected_rate}, got {result}\"\n    \n    # Test case 2: Verify unit_scale does not change the underlying rate value\n    n = 1000\n    elapsed = 5.0\n    expected_rate = n / elapsed  # 200.0\n    \n    result_scaled = format_meter(\n        n=n,\n        total=2000,\n        elapsed=elapsed,\n        unit='it',\n        unit_scale=True,   # Enable scaling\n        rate=None,         # Let function calculate rate\n        bar_format='{rate:.1f} it/s'\n    )\n    \n    assert float(result_scaled) == expected_rate, f\"Expected {expected_rate} even with scaling, got {result_scaled}\"\n    \n    # Test case 3: Manual rate override should be used instead of calculation\n    n = 100\n    elapsed = 5.0\n    manual_rate = 25.0\n    \n    result_overridden = format_meter(\n        n=n,\n        total=200,\n        elapsed=elapsed,\n        unit='it',\n        unit_scale=False,\n        rate=manual_rate,  # Manual override\n        bar_format='{rate:.1f} it/s'\n    )\n    \n    assert float(result_overridden) == manual_rate, f\"Expected {manual_rate}, got {result_overridden}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1151,
+     "tokens_out": 573,
+     "seconds": 15.1,
+     "verify_seconds": 0.87
+    },
+    "verdict": {
+     "instance_id": "clean_016",
+     "finding_id": "clean_016-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "from tqdm import tqdm\n\ndef test_format_meter_rate_logic():\n    \"\"\"\n    Test that format_meter correctly calculates rate when not provided.\n    \n    When rate is None, the function should calculate it as n / elapsed.\n    The bug report indicates a comment was misleading about this logic.\n    This test verifies the actual calculation behavior matches the documented\n    purpose: rate = n / elapsed (not 1/elapsed).\n    \"\"\"\n    # Use inputs that produce a clean, verifiable rate value\n    # n=100, elapsed=2.0 -> expected rate = 50.0\n    result = tqdm.format_meter(100, 1000, 2.0)\n    \n    # The output should contain the calculated rate (50.0) in it/s format\n    assert '50.0' in result, f\"Expected rate 50.0it/s in output, got: {result}\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 4192,
+     "tokens_out": 226,
+     "seconds": 11.3,
+     "verify_seconds": 0.96
+    },
+    "verdict": {
+     "instance_id": "clean_016",
+     "finding_id": "clean_016-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T02:11:01"
+}

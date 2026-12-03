@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_015",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:58:32",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_015-f1",
+    "file": "tqdm/keras.py",
+    "line": 6,
+    "description": "The __author__ dictionary uses a string key 'github.com/' instead of the actual URL.",
+    "reasoning": "The key 'github.com/' is not a valid GitHub username or repository path; it should be something like 'casperdcl' or 'tqdm/tqdm'.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 646,
+   "tokens_out": 88,
+   "seconds": 3.34
+  }
+ },
+ "tests": {
+  "clean_015-f1": {
+   "rag": {
+    "test_code": "from __future__ import division\nfrom tqdm.keras import __author__\n\ndef test_keras_author():\n    \"\"\"Test that __author__ uses a valid GitHub username key.\"\"\"\n    # The bug report states the key 'github.com/' is invalid and should be something like 'casperdcl' or 'tqdm/tqdm'.\n    # We assert that the key is a valid GitHub path (username or repo) rather than just 'github.com/'.\n    assert isinstance(__author__, dict)\n    assert len(__author__) == 1\n    key = list(__author__.keys())[0]\n    # The reported bug says the key is 'github.com/' which is not a valid username or repo path.\n    # We expect it to be either a username (e.g., 'casperdcl') or a repo path (e.g., 'tqdm/tqdm').\n    assert '/' in key, f\"Expected a valid GitHub path like 'username' or 'repo/repo', but got '{key}' which is not a valid GitHub identifier.\"\n    # Ensure it's not the invalid placeholder\n    assert key != 'github.com/', f\"The key should be a valid GitHub username or repo, not the placeholder 'github.com/'. Got: {key}\"\n",
+    "retrieved": [
+     "tqdm/tests/tests_keras.py::test_keras",
+     "tqdm/keras.py::TqdmCallback",
+     "CONTRIBUTING.md#23:QUICK DEV SUMMARY",
+     "CONTRIBUTING.md#1:HOW TO COMMIT CONTRIBUTIONS",
+     "CONTRIBUTING.md#22:Updating Websites"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2751,
+     "tokens_out": 288,
+     "seconds": 11.83,
+     "verify_seconds": 0.98
+    },
+    "verdict": {
+     "instance_id": "clean_015",
+     "finding_id": "clean_015-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/keras.py\n  line: 6\n  description: The __author__ dictionary uses a string key 'github.com/' instead of the actual URL.\n  reasoning: The key 'github.com/' is not a valid GitHub username or repository path; it should be something like 'casperdcl' or 'tqdm/tqdm'.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/keras.py, lines 1-11\n   1 | from __future__ import absolute_import, division\n   2 | from .auto import tqdm as tqdm_auto\n   3 | from copy import deepcopy\n   4 | from keras.callbacks import Callback\n   5 | \n   6 | __author__ = {\"github.com/\": [\"casperdcl\"]}\n   7 | __all__ = ['TqdmCallback']\n   8 | \n   9 | \n  10 | class TqdmCallback(Callback):\n  11 |     \"\"\"`keras` callback for epoch and batch progress\"\"\"\n\nRelated code and existing tests from the project (copy their imports and style):\n# test: tqdm/tests/tests_keras.py::test_keras\nfrom __future__ import division\nfrom tqdm import tqdm\nfrom tests_tqdm import with_setup, pretest, posttest, SkipTest, StringIO, \\\n\n@with_setup(pretest, posttest)\ndef test_keras():\n    \"\"\"Test tqdm.keras.TqdmCallback\"\"\"\n    try:\n        from tqdm.keras import TqdmCallback\n        import numpy as np\n        import keras as K\n    except ImportError:\n        raise SkipTest\n\n    # 1D autoencoder\n    dtype = np.float32\n    model = K.models.Sequential(\n        [K.layers.InputLayer((1, 1), dtype=dtype), K.layers.Conv1D(1, 1)]\n    )\n    model.compile(\"adam\", \"mse\")\n    x = np.random.rand(100, 1, 1).astype(dtype)\n    batch_size = 10\n    batches = len(x) / batch_size\n    epochs = 5\n\n    with closing(StringIO()) as our_file:\n\n        class Tqdm(tqdm):\n            \"\"\"redirected I/O class\"\"\"\n\n            def __init__(self, *a, **k):\n                k.setdefault(\"file\", our_file)\n                super(Tqdm, self).__init__(*a, **k)\n\n        # just epoch (no batch) progress\n        model.fit(\n            x,\n            x,\n            epochs=epochs,\n            batch_size=batch_size,\n            verbose=False,\n            callbacks=[\n                TqdmCallback(\n                    epochs,\n                    data_size=len(x),\n                    batch_size=batch_size,\n                    verbose=0,\n                    tqdm_class=Tqdm,\n                )\n            ],\n        )\n        res = our_file.getvalue()\n        assert \"{epochs}/{epochs}\".format(epochs=epochs) in res\n        assert \"{batches}/{batches}\".format(batches=batches) not in res\n\n        # full (epoch and batch) progress\n        our_file.seek(0)\n        our_file.truncate()\n        model.fit(\n            x,\n            x,\n            epochs=epochs,\n            batch_size=batch_size,\n            verbose=False,\n\n# code: tqdm/keras.py::TqdmCallback\nclass TqdmCallback(Callback):\n    \"\"\"`keras` callback for epoch and batch progress\"\"\"\n    @staticmethod\n    def bar2callback(bar, pop=None, delta=(lambda logs: 1)):\n        def callback(_, logs=None):\n            n = delta(logs)\n            if logs:\n                if pop:\n                    logs = deepcopy(logs)\n                    [logs.pop(i, 0) for i in pop]\n                bar.set_postfix(logs, refresh=False)\n            bar.update(n)\n\n        return callback\n\n    def __init__(self, epochs=None, data_size=None, batch_size=None, verbose=1,\n                 tqdm_class=tqdm_auto):\n        \"\"\"\n        Parameters\n        ----------\n        epochs  : int, optional\n        data_size  : int, optional\n            Number of training pairs.\n        batch_size  : int, optional\n            Number of training pairs per batch.\n        verbose  : int\n            0: epoch, 1: batch (transient), 2: batch. [default: 1].\n            Will be set to `0` unless both `data_size` and `batch_size`\n            are given.\n        tqdm_class : optional\n            `tqdm` class to use for bars [default: `tqdm.auto.tqdm`].\n        \"\"\"\n        self.tqdm_class = tqdm_class\n        self.epoch_bar = tqdm_class(total=epochs, unit='epoch')\n        self.on_epoch_end = self.bar2callback(self.epoch_bar)\n        if data_size and batch_size:\n            self.batches = batches = (data_size + batch_size - 1) // batch_size\n        else:\n            self.batches = batches = None\n        self.verbose = verbose\n        if verbose == 1:\n            self.batch_bar = tqdm_class(total=batches, unit='batch',\n                                        leave=False)\n            self.on_batch_end = self.bar2callback(\n                self.batch_bar,\n                pop=['batch', 'size'],\n                delta=lambda logs: logs.get('size', 1))\n\n    def on_train_begin(self, *_, **__):\n        params = self.params.get\n        auto_total = params('epochs', params('nb_epoch', None))\n        if auto_total is not None:\n            self.epoch_bar.reset(total=auto_total)\n\n    def on_epoch_begin(self, *_, **__):\n        if self.verbose:\n            params = self.params.get\n            total = params('samples', params(\n                'nb_sample', params('steps', None))) or self.batches\n            if self.verbose == 2:\n\n# doc: CONTRIBUTING.md#23:QUICK DEV SUMMARY\n## QUICK DEV SUMMARY\n\nFor experienced devs, once happy with local master:\n\n1. bump version in `tqdm/_version.py`\n2. test (`[python setup.py] make alltests`)\n3. `git commit [--amend]  # -m \"bump version\"`\n4. `git push`\n5. wait for tests to pass\n    a) in case of failure, fix and go back to (2)\n6. `git tag vM.m.p && git push --tags`\n7. **`[AUTO:TravisCI]`** `[python setup.py] make distclean`\n8. **`[AUTO:TravisCI]`** `[python setup.py] make build`\n9. **`[AUTO:TravisCI]`** upload to PyPI. either:\n    a) `[python setup.py] make pypi`, or\n    b) `twine upload -s -i $(git config user.signingkey) dist/tqdm-*`\n10. **`[AUTO:TravisCI]`** upload to docker hub:\n    a) `make -B docker`\n    b) `docker push tqdm/tqdm:latest`\n    c) `docker push tqdm/tqdm:$(docker run -i --rm tqdm/tqdm -v)`\n11. **`[AUTO:TravisCI]`** upload to snapcraft:\n    a) `make snap`, and\n    b) `snapcraft push tqdm*.snap --release stable`\n12. Wait for travis to draft a new release on <https://github.com/tqdm/tqdm/releases>\n    a) add helpful release notes\n    b) **`[AUTO:TravisCI]`** attach `dist/tqdm-*` binaries\n       (usually only `*.whl*`)\n13. **`[SUB]`** run `make` in the `wiki` submodule to update release notes\n14. **`[SUB]`** run `make deploy` in the `docs` submodule to update website\n15. **`[SUB]`** accept the automated PR in the `feedstock` submodule to update conda\n\nKey:\n\n- **`[AUTO:TravisCI]`**: Travis CI should automatically do this after\n  `git push --tags` (6)\n- **`[SUB]`**:  Requires one-time `make submodules` to clone\n  `docs`, `wiki`, and `feedstock`\n\n# doc: CONTRIBUTING.md#1:HOW TO COMMIT CONTRIBUTIONS\n## HOW TO COMMIT CONTRIBUTIONS\n\nContributions to the project are made using the \"Fork & Pull\" model. The\ntypical steps would be:\n\n1. create an account on [github](https://github.com)\n2. fork [tqdm](https://github.com/tqdm/tqdm)\n3. make a local clone: `git clone https://github.com/your_account/tqdm.git`\n4. make changes on the local copy\n5. test (see below) and commit changes `git commit -a -m \"my message\"`\n6. `push` to your GitHub account: `git push origin`\n7. create a Pull Request (PR) from your GitHub fork\n(go to your fork's webpage and click on \"Pull Request.\"\nYou can then add a message to describe your proposal.)\n\n# doc: CONTRIBUTING.md#22:Updating Websites\n## Updating Websites\n\nThe most important file is `.readme.rst`, which should always be kept up-to-date\nand in sync with the in-line source documentation. This will affect all of the\nfollowing:\n\n- `README.rst` (generated by `mkdocs.py` during `make build`)\n- The [main repository site](https://github.com/tqdm/tqdm) which automatically\n  serves the latest `README.rst` as well as links to all of GitHub's features.\n  This is the preferred online referral link for `tqdm`.\n- The [PyPI mirror](https://pypi.org/project/tqdm) which automatically\n  serves the latest release built from `README.rst` as well as links to past\n  releases.\n- Many external web crawlers.\n\nAdditionally (less maintained), there exists:\n\n- A [wiki] which is publicly editable.\n- The [gh-pages project](https://tqdm.github.io/tqdm/) which is built from the\n  [gh-pages branch](https://github.com/tqdm/tqdm/tree/gh-pages), which is\n  built using [asv](https://github.com/spacetelescope/asv/).\n- The [gh-pages root](https://tqdm.github.io/) which is built from a separate\n  [github.io repo](https://github.com/tqdm/tqdm.github.io).\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_tqdm_keras_author():\n    \"\"\"Test that __author__ uses a valid GitHub username key.\"\"\"\n    from tqdm.keras import __author__\n    \n    # The correct behavior is that the key should be a valid GitHub username or repo path\n    # 'casperdcl' is a valid GitHub username, while 'github.com/' is not.\n    assert \"casperdcl\" in __author__, \"The __author__ dictionary should contain a valid GitHub username as a key.\"\n    assert \"github.com/\" not in __author__, \"The __author__ dictionary should not use 'github.com/' as a key.\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 623,
+     "tokens_out": 157,
+     "seconds": 4.78,
+     "verify_seconds": 0.9
+    },
+    "verdict": {
+     "instance_id": "clean_015",
+     "finding_id": "clean_015-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "from __future__ import division\nfrom tqdm.keras import __author__\n\ndef test_keras_author():\n    \"\"\"Test that __author__ uses a valid GitHub username key.\"\"\"\n    # The bug report states the key 'github.com/' is invalid and should be something like 'casperdcl' or 'tqdm/tqdm'.\n    # We assert that the key is a valid GitHub path (username or repo) rather than just 'github.com/'.\n    assert isinstance(__author__, dict)\n    assert len(__author__) == 1\n    key = list(__author__.keys())[0]\n    # The reported bug says the key is 'github.com/' which is not a valid username or repo path.\n    # We expect it to be either a username (e.g., 'casperdcl') or a repo path (e.g., 'tqdm/tqdm').\n    assert '/' in key, f\"Expected a valid GitHub path like 'username' or 'repo/repo', but got '{key}' which is not a valid GitHub identifier.\"\n    # Ensure it's not the invalid placeholder\n    assert key != 'github.com/', f\"The key should be a valid GitHub username or repo, not the placeholder 'github.com/'. Got: {key}\"\n    # Verify the value is a list of strings as per the dictionary structure\n    assert isinstance(__author__[key], list)\n    assert len(__author__[key]) == 1\n    assert isinstance(__author__[key][0], str)\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3250,
+     "tokens_out": 340,
+     "seconds": 8.89,
+     "verify_seconds": 0.9
+    },
+    "verdict": {
+     "instance_id": "clean_015",
+     "finding_id": "clean_015-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:59:05"
+}

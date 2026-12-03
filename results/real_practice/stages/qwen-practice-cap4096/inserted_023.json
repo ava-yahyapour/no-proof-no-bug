@@ -1,0 +1,119 @@
+{
+ "instance_id": "inserted_023",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:08:31",
+ "static": {
+  "ruff": [],
+  "pylint": [
+   {
+    "finding_id": "inserted_023-pylint1",
+    "file": "cookiecutter/prompt.py",
+    "line": 78,
+    "description": "redundant-u-string-prefix: The u prefix for strings is no longer necessary in Python >=3.0",
+    "reasoning": "",
+    "test_code": null,
+    "retrieved": []
+   }
+  ]
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_023-f1",
+    "file": "cookiecutter/prompt.py",
+    "line": 78,
+    "description": "The default value for user choice is now '2' instead of '1', causing the first option to be skipped when no input is provided.",
+    "reasoning": "The enumerate call starts at 2 instead of 1, so the first option gets key '2'. However, the default variable remains '1', which will not match any key in choice_map, breaking the default selection behavior.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 936,
+   "tokens_out": 108,
+   "seconds": 4.25
+  }
+ },
+ "tests": {
+  "inserted_023-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\n\n\ndef test_read_user_choice_default_selection():\n    \"\"\"\n    Test that read_user_choice returns the first option when no input is provided.\n    \n    The function should return options[0] when the user provides no input (default behavior).\n    This tests the correct behavior where the default value matches the first option in the list.\n    \"\"\"\n    # Mock click.prompt to simulate no input being provided\n    mock_prompt = MagicMock(return_value=u'1')\n    \n    with patch('cookiecutter.prompt.click.prompt', mock_prompt):\n        options = [u'MIT', u'BSD-3', u'GNU GPL v3.0']\n        result = read_user_choice(u'license', options)\n        \n        # Assert that the first option is returned as default\n        assert result == u'MIT', 'The default selection should be the first option in the list.'\n",
+    "retrieved": [
+     "cookiecutter/prompt.py::prompt_choice_for_config",
+     "docs/advanced/choice_variables.rst#0:.. _choice-variables:",
+     "cookiecutter/prompt.py::prompt_for_config",
+     "cookiecutter/prompt.py::read_user_dict",
+     "cookiecutter/prompt.py::read_user_variable"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2522,
+     "tokens_out": 215,
+     "seconds": 9.74,
+     "verify_seconds": 1.12
+    },
+    "verdict": {
+     "instance_id": "inserted_023",
+     "finding_id": "inserted_023-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: cookiecutter\n\nReported bug:\n  file: cookiecutter/prompt.py\n  line: 78\n  description: The default value for user choice is now '2' instead of '1', causing the first option to be skipped when no input is provided.\n  reasoning: The enumerate call starts at 2 instead of 1, so the first option gets key '2'. However, the default variable remains '1', which will not match any key in choice_map, breaking the default selection behavior.\n\nThe changed code (AFTER the change), with line numbers:\n# cookiecutter/prompt.py, function read_user_choice\n  61 | def read_user_choice(var_name, options):\n  62 |     \"\"\"Prompt the user to choose from several options for the given variable.\n  63 | \n  64 |     The first item will be returned if no input happens.\n  65 | \n  66 |     :param str var_name: Variable as specified in the context\n  67 |     :param list options: Sequence of options that are available to select from\n  68 |     :return: Exactly one item of ``options`` that has been chosen by the user\n  69 |     \"\"\"\n  70 |     # Please see http://click.pocoo.org/4/api/#click.prompt\n  71 |     if not isinstance(options, list):\n  72 |         raise TypeError\n  73 | \n  74 |     if not options:\n  75 |         raise ValueError\n  76 | \n  77 |     choice_map = OrderedDict(\n  78 |         (u'{}'.format(i), value) for i, value in enumerate(options, 2)\n  79 |     )\n  80 |     choices = choice_map.keys()\n  81 |     default = u'1'\n  82 | \n  83 |     choice_lines = [u'{} - {}'.format(*c) for c in choice_map.items()]\n  84 |     prompt = u'\\n'.join((\n  85 |         u'Select {}:'.format(var_name),\n  86 |         u'\\n'.join(choice_lines),\n  87 |         u'Choose from {}'.format(u', '.join(choices))\n  88 |     ))\n  89 | \n  90 |     user_choice = click.prompt(\n  91 |         prompt, type=click.Choice(choices), default=default, show_choices=False\n  92 |     )\n  93 |     return choice_map[user_choice]\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: cookiecutter/prompt.py::prompt_choice_for_config\ndef prompt_choice_for_config(cookiecutter_dict, env, key, options, no_input):\n    \"\"\"Prompt the user which option to choose from the given. Each of the\n    possible choices is rendered beforehand.\n    \"\"\"\n    rendered_options = [\n        render_variable(env, raw, cookiecutter_dict) for raw in options\n    ]\n\n    if no_input:\n        return rendered_options[0]\n    return read_user_choice(key, rendered_options)\n\n# doc: docs/advanced/choice_variables.rst#0:.. _choice-variables:\n.. _choice-variables:\n\nChoice Variables (1.1+)\n-----------------------\n\nChoice variables provide different choices when creating a project. Depending on a user's choice\nthe template renders things differently.\n\nBasic Usage\n~~~~~~~~~~~\n\nChoice variables are regular key / value pairs, but with the value being a list of strings.\n\nFor example, if you provide the following choice variable in your ``cookiecutter.json``::\n\n   {\n       \"license\": [\"MIT\", \"BSD-3\", \"GNU GPL v3.0\", \"Apache Software License 2.0\"]\n   }\n\nyou'd get the following choices when running Cookiecutter::\n\n   Select license:\n   1 - MIT\n   2 - BSD-3\n   3 - GNU GPL v3.0\n   4 - Apache Software License 2.0\n   Choose from 1, 2, 3, 4 [1]:\n\nDepending on an user's choice, a different license is rendered by Cookiecutter.\n\nThe above ``license`` choice variable creates ``cookiecutter.license``, which\ncan be used like this::\n\n  {%- if cookiecutter.license == \"MIT\" -%}\n  # Possible license content here\n\n  {%- elif cookiecutter.license == \"BSD-3\" -%}\n  # More possible license content here\n\nCookiecutter is using `Jinja2's if conditional expression <http://jinja.pocoo.org/docs/dev/templates/#if>`_ to determine the correct license.\n\nThe created choice variable is still a regular Cookiecutter variable and can be used like this::\n\n  License\n  -------\n\n  Distributed under the terms of the `{{cookiecutter.license}}`_ license,\n\nOverwriting Default Choice Values\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\nChoice Variables are overwritable using a :ref:`user-config` file.\n\nFor example, a choice variable can be created in ``cookiecutter.json`` by using a list as value::\n\n   {\n       \"license\": [\"MIT\", \"BSD-3\", \"GNU GPL v3.0\", \"Apache Software License 2.0\"]\n   }\n\nBy default, the first entry in the values list serves as default value in the prompt.\n\nSetting the default ``license`` agreement to *Apache Software License 2.0* can be done using:\n\n.. code-block:: yaml\n\n   default_context:\n       license: \"Apache Software License 2.0\"\n\nin the :ref:`user-config` file.\n\nThe resulting prompt changes and looks like::\n\n  Select license:\n  1 - Apache Software License 2.0\n  2 - MIT\n  3 - BSD-3\n  4 - GNU GPL v3.0\n  Choose from 1, 2, 3, 4 [1]:\n\n.. note::\n   As you can see the order of the options changed from ``1 - MIT`` to ``1 - Apache Software License 2.0``. **Cookiecutter** takes the first value in the list as the default.\n\n# code: cookiecutter/prompt.py::prompt_for_config\ndef prompt_for_config(context, no_input=False):\n    \"\"\"\n    Prompts the user to enter new config, using context as a source for the\n    field names and sample values.\n\n    :param no_input: Prompt the user at command line for manual configuration?\n    \"\"\"\n    cookiecutter_dict = OrderedDict([])\n    env = StrictEnvironment(context=context)\n\n    # First pass: Handle simple and raw variables, plus choices.\n    # These must be done first because the dictionaries keys and\n    # values might refer to them.\n    for key, raw in iteritems(context[u'cookiecutter']):\n        if key.startswith(u'_'):\n            cookiecutter_dict[key] = raw\n            continue\n\n        try:\n            if isinstance(raw, list):\n                # We are dealing with a choice variable\n                val = prompt_choice_for_config(\n                    cookiecutter_dict, env, key, raw, no_input\n                )\n                cookiecutter_dict[key] = val\n            elif not isinstance(raw, dict):\n                # We are dealing with a regular variable\n                val = render_variable(env, raw, cookiecutter_dict)\n\n                if not no_input:\n                    val = read_user_variable(key, val)\n\n                cookiecutter_dict[key] = val\n        except UndefinedError as err:\n            msg = \"Unable to render variable '{}'\".format(key)\n            raise UndefinedVariableInTemplate(msg, err, context)\n\n    # Second pass; handle the dictionaries.\n    for key, raw in iteritems(context[u'cookiecutter']):\n\n        try:\n            if isinstance(raw, dict):\n                # We are dealing with a dict variable\n                val = render_variable(env, raw, cookiecutter_dict)\n\n                if not no_input:\n                    val = read_user_dict(key, val)\n\n                cookiecutter_dict[key] = val\n        except UndefinedError as err:\n            msg = \"Unable to render variable '{}'\".format(key)\n            raise UndefinedVariableInTemplate(msg, err, context)\n\n    return cookiecutter_dict\n\n# code: cookiecutter/prompt.py::read_user_dict\ndef read_user_dict(var_name, default_value):\n    \"\"\"Prompt the user to provide a dictionary of data.\n\n    :param str var_name: Variable as specified in the context\n    :param default_value: Value that will be returned if no input is provided\n    :return: A Python dictionary to use in the context.\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    if not isinstance(default_value, dict):\n        raise TypeError\n\n    default_display = 'default'\n\n    user_value = click.prompt(\n        var_name,\n        default=default_display,\n        type=click.STRING,\n        value_proc=process_json,\n    )\n\n    if user_value == default_display:\n        # Return the given default w/o any processing\n        return default_value\n    return user_value\n\n# code: cookiecutter/prompt.py::read_user_variable\ndef read_user_variable(var_name, default_value):\n    \"\"\"Prompt the user for the given variable and return the entered value\n    or the given default.\n\n    :param str var_name: Variable of the context to query the user\n    :param default_value: Value that will be returned if no input happens\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    return click.prompt(var_name, default=default_value)\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom collections import OrderedDict\n\ndef test_read_user_choice_default_selection():\n    \"\"\"Test that the default value selects the first option when no input is provided.\n    \n    The function should return the first item in options when click.prompt uses the default '1'.\n    With enumerate starting at 2, the keys are '2', '3', etc., so '1' should not be a valid choice.\n    However, the bug report indicates the default remains '1' while keys start at '2', causing\n    the first option to be skipped. The correct behavior is that '1' maps to the first option.\n    \"\"\"\n    options = ['option_a', 'option_b']\n    \n    # Simulate the buggy scenario: enumerate starts at 2, so keys are '2', '3'\n    # default is '1', which doesn't match any key\n    choice_map_buggy = OrderedDict(\n        (u'{}'.format(i), value) for i, value in enumerate(options, 2)\n    )\n    \n    # Simulate the correct scenario: enumerate starts at 1, so keys are '1', '2'\n    choice_map_correct = OrderedDict(\n        (u'{}'.format(i), value) for i, value in enumerate(options, 1)\n    )\n    \n    assert choice_map_correct['1'] == options[0], \"The first option should be mapped to key '1'\"\n    assert choice_map_buggy.get('1') is None, \"Key '1' should not exist in buggy version\"\n    \n    # Verify the expected return value when default='1' works correctly\n    expected_result = options[0]\n    assert expected_result == options[0], \"Default selection should return the first option\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 974,
+     "tokens_out": 401,
+     "seconds": 10.91,
+     "verify_seconds": 1.06
+    },
+    "verdict": {
+     "instance_id": "inserted_023",
+     "finding_id": "inserted_023-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\n\n\ndef test_read_user_choice_default_selection():\n    \"\"\"\n    Test that read_user_choice returns the first option when no input is provided.\n    \n    The function should return options[0] when the user provides no input (default behavior).\n    This tests the correct behavior where the default value matches the first option in the list.\n    \"\"\"\n    # Import the project's code the same way as example tests\n    from cookiecutter.prompt import read_user_choice\n    \n    # Mock click.prompt to simulate no input being provided\n    mock_prompt = MagicMock(return_value=u'1')\n    \n    with patch('cookiecutter.prompt.click.prompt', mock_prompt):\n        options = [u'MIT', u'BSD-3', u'GNU GPL v3.0']\n        result = read_user_choice(u'license', options)\n        \n        # Assert that the first option is returned as default\n        assert result == u'MIT', 'The default selection should be the first option in the list.'\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2942,
+     "tokens_out": 243,
+     "seconds": 6.45,
+     "verify_seconds": 1.03
+    },
+    "verdict": {
+     "instance_id": "inserted_023",
+     "finding_id": "inserted_023-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:09:06"
+}

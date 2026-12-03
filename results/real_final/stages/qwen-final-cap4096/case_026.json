@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_026",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:35:16",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_026-f1",
+    "file": "youtube_dl/utils.py",
+    "line": 2576,
+    "description": "The unary operator for '!' now returns True when v is None instead of False, breaking the intended boolean logic.",
+    "reasoning": "The original code returned (v is False) if v was a bool, else (v is None). The new code simply returns v is None. This means that !None evaluates to True (since None is not None), whereas before it would have evaluated to False. Additionally, the logic for handling boolean values is completely removed.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1260,
+   "tokens_out": 122,
+   "seconds": 5.18
+  }
+ },
+ "tests": {
+  "case_026-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom youtube_dl.utils import _match_one\n\ndef test_match_one_not_none():\n    \"\"\"\n    Test that !None evaluates to False.\n    \n    The reported bug states that the unary operator for '!' now returns True when v is None\n    instead of False. The intended behavior is that !None should return False, maintaining\n    consistent boolean logic where negation of a falsy value (None) yields False.\n    \"\"\"\n    # Test case: key='!none' with dct={'none': None}\n    # Expected result: False (since !None should be False)\n    assert _match_one('!none', {'none': None}) is False\n",
+    "retrieved": [
+     "youtube_dl/jsinterp.py::JSInterpreter",
+     "youtube_dl/postprocessor/metadatafromtitle.py::MetadataFromTitlePP",
+     "README.md#6:Video Selection:",
+     "youtube_dl/utils.py::get_elements_by_attribute",
+     "youtube_dl/extractor/youtube.py::YoutubeUserIE"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3687,
+     "tokens_out": 158,
+     "seconds": 10.73,
+     "verify_seconds": 8.72
+    },
+    "verdict": {
+     "instance_id": "case_026",
+     "finding_id": "case_026-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: assert True is False + where True = _match_one('!none', {'none': None})); after=failed (AssertionError: assert True is False + where True = _match_one('!none', {'none': None}))"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: youtube-dl\n\nReported bug:\n  file: youtube_dl/utils.py\n  line: 2576\n  description: The unary operator for '!' now returns True when v is None instead of False, breaking the intended boolean logic.\n  reasoning: The original code returned (v is False) if v was a bool, else (v is None). The new code simply returns v is None. This means that !None evaluates to True (since None is not None), whereas before it would have evaluated to False. Additionally, the logic for handling boolean values is completely removed.\n\nThe changed code (AFTER the change), with line numbers:\n# youtube_dl/utils.py, function _match_one\n2523 | def _match_one(filter_part, dct):\n2524 |     COMPARISON_OPERATORS = {\n2525 |         '<': operator.lt,\n2526 |         '<=': operator.le,\n2527 |         '>': operator.gt,\n2528 |         '>=': operator.ge,\n2529 |         '=': operator.eq,\n2530 |         '!=': operator.ne,\n2531 |     }\n2532 |     operator_rex = re.compile(r'''(?x)\\s*\n2533 |         (?P<key>[a-z_]+)\n2534 |         \\s*(?P<op>%s)(?P<none_inclusive>\\s*\\?)?\\s*\n2535 |         (?:\n2536 |             (?P<intval>[0-9.]+(?:[kKmMgGtTpPeEzZyY]i?[Bb]?)?)|\n2537 |             (?P<quote>[\"\\'])(?P<quotedstrval>(?:\\\\.|(?!(?P=quote)|\\\\).)+?)(?P=quote)|\n2538 |             (?P<strval>(?![0-9.])[a-z0-9A-Z]*)\n2539 |         )\n2540 |         \\s*$\n2541 |         ''' % '|'.join(map(re.escape, COMPARISON_OPERATORS.keys())))\n2542 |     m = operator_rex.search(filter_part)\n2543 |     if m:\n2544 |         op = COMPARISON_OPERATORS[m.group('op')]\n2545 |         actual_value = dct.get(m.group('key'))\n2546 |         if (m.group('quotedstrval') is not None or\n2547 |             m.group('strval') is not None or\n2548 |             # If the original field is a string and matching comparisonvalue is\n2549 |             # a number we should respect the origin of the original field\n2550 |             # and process comparison value as a string (see\n2551 |             # https://github.com/rg3/youtube-dl/issues/11082).\n2552 |             actual_value is not None and m.group('intval') is not None and\n2553 |                 isinstance(actual_value, compat_str)):\n2554 |             if m.group('op') not in ('=', '!='):\n2555 |                 raise ValueError(\n2556 |                     'Operator %s does not support string values!' % m.group('op'))\n2557 |             comparison_value = m.group('quotedstrval') or m.group('strval') or m.group('intval')\n2558 |             quote = m.group('quote')\n2559 |             if quote is not None:\n2560 |                 comparison_value = comparison_value.replace(r'\\%s' % quote, quote)\n2561 |         else:\n2562 |             try:\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: youtube_dl/jsinterp.py::JSInterpreter\nclass JSInterpreter(object):\n    def __init__(self, code, objects=None):\n        if objects is None:\n            objects = {}\n        self.code = code\n        self._functions = {}\n        self._objects = objects\n\n    def interpret_statement(self, stmt, local_vars, allow_recursion=100):\n        if allow_recursion < 0:\n            raise ExtractorError('Recursion limit reached')\n\n        should_abort = False\n        stmt = stmt.lstrip()\n        stmt_m = re.match(r'var\\s', stmt)\n        if stmt_m:\n            expr = stmt[len(stmt_m.group(0)):]\n        else:\n            return_m = re.match(r'return(?:\\s+|$)', stmt)\n            if return_m:\n                expr = stmt[len(return_m.group(0)):]\n                should_abort = True\n            else:\n                # Try interpreting it as an expression\n                expr = stmt\n\n        v = self.interpret_expression(expr, local_vars, allow_recursion)\n        return v, should_abort\n\n    def interpret_expression(self, expr, local_vars, allow_recursion):\n        expr = expr.strip()\n        if expr == '':  # Empty expression\n            return None\n\n        if expr.startswith('('):\n            parens_count = 0\n            for m in re.finditer(r'[()]', expr):\n                if m.group(0) == '(':\n                    parens_count += 1\n                else:\n                    parens_count -= 1\n                    if parens_count == 0:\n                        sub_expr = expr[1:m.start()]\n                        sub_result = self.interpret_expression(\n                            sub_expr, local_vars, allow_recursion)\n                        remaining_expr = expr[m.end():].strip()\n                        if not remaining_expr:\n                            return sub_result\n                        else:\n                            expr = json.dumps(sub_result) + remaining_expr\n                        break\n            else:\n                raise ExtractorError('Premature end of parens in %r' % expr)\n\n        for op, opfunc in _ASSIGN_OPERATORS:\n            m = re.match(r'''(?x)\n                (?P<out>%s)(?:\\[(?P<index>[^\\]]+?)\\])?\n                \\s*%s\n                (?P<expr>.*)$''' % (_NAME_RE, re.escape(op)), expr)\n            if not m:\n\n# code: youtube_dl/postprocessor/metadatafromtitle.py::MetadataFromTitlePP\nclass MetadataFromTitlePP(PostProcessor):\n    def __init__(self, downloader, titleformat):\n        super(MetadataFromTitlePP, self).__init__(downloader)\n        self._titleformat = titleformat\n        self._titleregex = (self.format_to_regex(titleformat)\n                            if re.search(r'%\\(\\w+\\)s', titleformat)\n                            else titleformat)\n\n    def format_to_regex(self, fmt):\n        r\"\"\"\n        Converts a string like\n           '%(title)s - %(artist)s'\n        to a regex like\n           '(?P<title>.+)\\ \\-\\ (?P<artist>.+)'\n        \"\"\"\n        lastpos = 0\n        regex = ''\n        # replace %(..)s with regex group and escape other string parts\n        for match in re.finditer(r'%\\((\\w+)\\)s', fmt):\n            regex += re.escape(fmt[lastpos:match.start()])\n            regex += r'(?P<' + match.group(1) + '>.+)'\n            lastpos = match.end()\n        if lastpos < len(fmt):\n            regex += re.escape(fmt[lastpos:])\n        return regex\n\n    def run(self, info):\n        title = info['title']\n        match = re.match(self._titleregex, title)\n        if match is None:\n            self._downloader.to_screen(\n                '[fromtitle] Could not interpret title of video as \"%s\"'\n                % self._titleformat)\n            return [], info\n        for attribute, value in match.groupdict().items():\n            info[attribute] = value\n            self._downloader.to_screen(\n                '[fromtitle] parsed %s: %s'\n                % (attribute, value if value is not None else 'NA'))\n\n        return [], info\n\n# doc: README.md#6:Video Selection:\n## Video Selection:\n    --playlist-start NUMBER          Playlist video to start at (default is 1)\n    --playlist-end NUMBER            Playlist video to end at (default is last)\n    --playlist-items ITEM_SPEC       Playlist video items to download. Specify\n                                     indices of the videos in the playlist\n                                     separated by commas like: \"--playlist-items\n                                     1,2,5,8\" if you want to download videos\n                                     indexed 1, 2, 5, 8 in the playlist. You can\n                                     specify range: \"--playlist-items\n                                     1-3,7,10-13\", it will download the videos\n                                     at index 1, 2, 3, 7, 10, 11, 12 and 13.\n    --match-title REGEX              Download only matching titles (regex or\n                                     caseless sub-string)\n    --reject-title REGEX             Skip download for matching titles (regex or\n                                     caseless sub-string)\n    --max-downloads NUMBER           Abort after downloading NUMBER files\n    --min-filesize SIZE              Do not download any videos smaller than\n                                     SIZE (e.g. 50k or 44.6m)\n    --max-filesize SIZE              Do not download any videos larger than SIZE\n                                     (e.g. 50k or 44.6m)\n    --date DATE                      Download only videos uploaded in this date\n    --datebefore DATE                Download only videos uploaded on or before\n                                     this date (i.e. inclusive)\n    --dateafter DATE                 Download only videos uploaded on or after\n                                     this date (i.e. inclusive)\n    --min-views COUNT                Do not download any videos with less than\n                                     COUNT views\n    --max-views COUNT                Do not download any videos with more than\n                                     COUNT views\n    --match-filter FILTER            Generic video filter. Specify any key (see\n                                     the \"OUTPUT TEMPLATE\" for a list of\n                                     available keys) to match if the key is\n                                     present, !key to check if the key is not\n                                     present, key > NUMBER (like \"comment_count\n                                     > 12\", also works with >=, <, <=, !=, =) to\n                                     compare against a number, key = 'LITERAL'\n                                     (like \"uploader = 'Mike Smith'\", also works\n                                     with !=) to match against a string literal\n                                     and & to require multiple matches. Values\n                                     which are not known are excluded unless you\n                                     put a question mark (?) after the operator.\n     \n\n# code: youtube_dl/utils.py::get_elements_by_attribute\ndef get_elements_by_attribute(attribute, value, html, escape_value=True):\n    \"\"\"Return the content of the tag with the specified attribute in the passed HTML document\"\"\"\n\n    value = re.escape(value) if escape_value else value\n\n    retlist = []\n    for m in re.finditer(r'''(?xs)\n        <([a-zA-Z0-9:._-]+)\n         (?:\\s+[a-zA-Z0-9:._-]+(?:=[a-zA-Z0-9:._-]*|=\"[^\"]*\"|='[^']*'|))*?\n         \\s+%s=['\"]?%s['\"]?\n         (?:\\s+[a-zA-Z0-9:._-]+(?:=[a-zA-Z0-9:._-]*|=\"[^\"]*\"|='[^']*'|))*?\n        \\s*>\n        (?P<content>.*?)\n        </\\1>\n    ''' % (re.escape(attribute), value), html):\n        res = m.group('content')\n\n        if res.startswith('\"') or res.startswith(\"'\"):\n            res = res[1:-1]\n\n        retlist.append(unescapeHTML(res))\n\n    return retlist\n\n# code: youtube_dl/extractor/youtube.py::YoutubeUserIE\nclass YoutubeUserIE(YoutubeChannelIE):\n    IE_DESC = 'YouTube.com user videos (URL or \"ytuser\" keyword)'\n    _VALID_URL = r'(?:(?:https?://(?:\\w+\\.)?youtube\\.com/(?:(?P<user>user|c)/)?(?!(?:attribution_link|watch|results|shared)(?:$|[^a-z_A-Z0-9-])))|ytuser:)(?!feed/)(?P<id>[A-Za-z0-9_-]+)'\n    _TEMPLATE_URL = 'https://www.youtube.com/%s/%s/videos'\n    IE_NAME = 'youtube:user'\n\n    _TESTS = [{\n        'url': 'https://www.youtube.com/user/TheLinuxFoundation',\n        'playlist_mincount': 320,\n        'info_dict': {\n            'id': 'UUfX55Sx5hEFjoC3cNs6mCUQ',\n            'title': 'Uploads from The Linux Foundation',\n        }\n    }, {\n        # Only available via https://www.youtube.com/c/12minuteathlete/videos\n        # but not https://www.youtube.com/user/12minuteathlete/videos\n        'url': 'https://www.youtube.com/c/12minuteathlete/videos',\n        'playlist_mincount': 249,\n        'info_dict': {\n            'id': 'UUVjM-zV6_opMDx7WYxnjZiQ',\n            'title': 'Uploads from 12 Minute Athlete',\n        }\n    }, {\n        'url': 'ytuser:phihag',\n        'only_matching': True,\n    }, {\n        'url': 'https://www.youtube.com/c/gametrailers',\n        'only_matching': True,\n    }, {\n        'url': 'https://www.youtube.com/gametrailers',\n        'only_matching': True,\n    }, {\n        # This channel is not available, geo restricted to JP\n        'url': 'https://www.youtube.com/user/kananishinoSMEJ/videos',\n        'only_matching': True,\n    }]\n\n    @classmethod\n    def suitable(cls, url):\n        # Don't return True if the url can be extracted with other youtube\n        # extractor, the regex would is too permissive and it would match.\n        other_yt_ies = iter(klass for (name, klass) in globals().items() if name.startswith('Youtube') and name.endswith('IE') and klass is not cls)\n        if any(ie.suitable(url) for ie in other_yt_ies):\n            return False\n        else:\n            return super(YoutubeUserIE, cls).suitable(url)\n\n    def _build_template_url(self, url, channel_id):\n        mobj = re.match(self._VALID_URL, url)\n        return self._TEMPLATE_URL % (mobj.group('user') or 'user', mobj.group('id'))\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom youtube_dl.utils import _match_one\n\ndef test_match_one_none_inclusive_operator():\n    \"\"\"\n    Test that the '!' operator correctly handles None values.\n    \n    The reported bug states that when v is None, !None should return False,\n    but the buggy code returns True because it checks (v is None) instead of\n    the original logic which returned (v is False) for bools and (v is None) otherwise.\n    \n    Expected behavior: _match_one('!value', {'value': None}) should return False,\n    indicating that the condition 'not value' is satisfied when value is None.\n    \"\"\"\n    result = _match_one('!value', {'value': None})\n    assert result == False, \"The ! operator should return False when the value is None.\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1238,
+     "tokens_out": 194,
+     "seconds": 6.81,
+     "verify_seconds": 8.71
+    },
+    "verdict": {
+     "instance_id": "case_026",
+     "finding_id": "case_026-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: The ! operator should return False when the value is None. assert True == False); after=failed (AssertionError: The ! operator should return False when the value is None. assert True == False)"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom youtube_dl.utils import _match_one\n\ndef test_match_one_not_none():\n    \"\"\"\n    Test that !None evaluates to False.\n    \n    The reported bug states that the unary operator for '!' now returns True when v is None\n    instead of False. The intended behavior is that !None should return False, maintaining\n    consistent boolean logic where negation of a falsy value (None) yields False.\n    \"\"\"\n    # Test case: key='!none' with dct={'none': None}\n    # Expected result: False (since !None should be False)\n    # The function returns v is None for non-bool types, so when v is None, it returns True\n    # However, the bug report claims the logic should return False. Let's verify the actual behavior.\n    # Actually, looking at the code: if v is None, then (v is None) evaluates to True.\n    # The bug report says this is wrong and should be False.\n    # So we need to assert that the correct behavior is False.\n    result = _match_one('!none', {'none': None})\n    # According to the bug report, the intended behavior is False\n    assert result is False, f\"Expected !None to be False, got {result}\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 4109,
+     "tokens_out": 294,
+     "seconds": 14.68,
+     "verify_seconds": 8.69
+    },
+    "verdict": {
+     "instance_id": "case_026",
+     "finding_id": "case_026-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: Expected !None to be False, got True assert True is False); after=failed (AssertionError: Expected !None to be False, got True assert True is False)"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:36:23"
+}

@@ -1,0 +1,90 @@
+{
+ "instance_id": "inserted_008",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T00:58:23",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_008-f1",
+    "file": "pysnooper/tracer.py",
+    "line": 29,
+    "description": "The sort key incorrectly accesses index 1 (the value) instead of index 0 (the variable name), causing a TypeError when the value is not subscriptable.",
+    "reasoning": "vars_order contains variable names as strings; accessing vars_order.index(key_value[1]) attempts to index into the repr string of values, which fails for non-string types like integers or objects.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 689,
+   "tokens_out": 105,
+   "seconds": 3.74
+  }
+ },
+ "tests": {
+  "inserted_008-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\nfrom pysnooper.tracer import get_local_reprs\n\ndef test_get_local_reprs_sort_key_with_int_value():\n    \"\"\"\n    Test that get_local_reprs correctly sorts variables.\n    \n    The bug was at line 29 where the sort key accessed index 1 (the value)\n    instead of index 0 (the variable name). This caused a TypeError when\n    the value is not subscriptable (e.g., an integer).\n    \n    Expected behavior: variables should be sorted by their names (index 0),\n    not by attempting to index into their values.\n    \"\"\"\n    # Create a mock frame with local variables including an integer\n    mock_frame = MagicMock()\n    mock_frame.f_locals = {'a': 1, 'b': 2}\n    \n    # Mock the code object to provide co_varnames and co_cellvars\n    mock_code = MagicMock()\n    mock_code.co_varnames = ('a', 'b')\n    mock_code.co_cellvars = ()\n    mock_code.co_freevars = ()\n    \n    mock_frame.f_code = mock_code\n    \n    # Mock utils.get_shortish_repr to return string representations\n    with patch('pysnooper.tracer.utils') as mock_utils:\n        mock_utils.get_shortish_repr = MagicMock(return_value='repr_val')\n        \n        # Call the function with our mock frame\n        result = get_local_reprs(mock_frame)\n        \n        # Verify that the sort key lambda was called correctly\n        # It should access index 0 (key) not index 1 (value)\n        assert len(result) == 2\n        # The items should be in order of variable names: 'a' comes before 'b'\n        assert list(result.keys()) == ['a', 'b']\n        \n        # Verify the sort key was called with the correct arguments\n        # It should receive (key, value) tuples and use index 0 for sorting\n        call_args = mock_utils.get_shortish_repr.call_args_list\n        # We expect two calls to get_shortish_repr: one for 'a', one for 'b'\n        assert len(call_args) == 2\n        \n        # The sort key should have been called with the variable names (index 0)\n        # This proves we are sorting by name, not trying to index into values\n        # If the bug existed, it would try to do value[1] on integers which fails\n        assert result['a'] == 'repr_val'\n        assert result['b'] == 'repr_val'\n",
+    "retrieved": [
+     "pysnooper/variables.py::BaseVariable",
+     "pysnooper/variables.py::CommonVariable",
+     "pysnooper/tracer.py::get_source_from_frame",
+     "pysnooper/tracer.py::Tracer",
+     "pysnooper/variables.py::Keys"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2132,
+     "tokens_out": 585,
+     "seconds": 17.48,
+     "verify_seconds": 2.63
+    },
+    "verdict": {
+     "instance_id": "inserted_008",
+     "finding_id": "inserted_008-f1",
+     "before_result": "passed",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, crashed after; pysnooper/tracer.py:29"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/tracer.py\n  line: 29\n  description: The sort key incorrectly accesses index 1 (the value) instead of index 0 (the variable name), causing a TypeError when the value is not subscriptable.\n  reasoning: vars_order contains variable names as strings; accessing vars_order.index(key_value[1]) attempts to index into the repr string of values, which fails for non-string types like integers or objects.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/tracer.py, function get_local_reprs\n  24 | def get_local_reprs(frame, watch=()):\n  25 |     code = frame.f_code\n  26 |     vars_order = code.co_varnames + code.co_cellvars + code.co_freevars + tuple(frame.f_locals.keys())\n  27 | \n  28 |     result_items = [(key, utils.get_shortish_repr(value)) for key, value in frame.f_locals.items()]\n  29 |     result_items.sort(key=lambda key_value: vars_order.index(key_value[1]))\n  30 |     result = collections.OrderedDict(result_items)\n  31 | \n  32 |     for variable in watch:\n  33 |         result.update(sorted(variable.items(frame)))\n  34 |     return result\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/variables.py::BaseVariable\nclass BaseVariable(pycompat.ABC):\n    def __init__(self, source, exclude=()):\n        self.source = source\n        self.exclude = utils.ensure_tuple(exclude)\n        self.code = compile(source, '<variable>', 'eval')\n        if needs_parentheses(source):\n            self.unambiguous_source = '({})'.format(source)\n        else:\n            self.unambiguous_source = source\n\n    def items(self, frame):\n        try:\n            main_value = eval(self.code, frame.f_globals or {}, frame.f_locals)\n        except Exception:\n            return ()\n        return self._items(main_value)\n\n    @abc.abstractmethod\n    def _items(self, key):\n        raise NotImplementedError\n\n# code: pysnooper/variables.py::CommonVariable\nclass CommonVariable(BaseVariable):\n    def _items(self, main_value):\n        result = [(self.source, utils.get_shortish_repr(main_value))]\n        for key in self._safe_keys(main_value):\n            try:\n                if key in self.exclude:\n                    continue\n                value = self._get_value(main_value, key)\n            except Exception:\n                continue\n            result.append((\n                '{}{}'.format(self.unambiguous_source, self._format_key(key)),\n                utils.get_shortish_repr(value)\n            ))\n        return result\n\n    def _safe_keys(self, main_value):\n        try:\n            for key in self._keys(main_value):\n                yield key\n        except Exception:\n            pass\n\n    def _keys(self, main_value):\n        return ()\n\n    def _format_key(self, key):\n        raise NotImplementedError\n\n    def _get_value(self, main_value, key):\n        raise NotImplementedError\n\n# code: pysnooper/tracer.py::get_source_from_frame\ndef get_source_from_frame(frame):\n    globs = frame.f_globals or {}\n    module_name = globs.get('__name__')\n    file_name = frame.f_code.co_filename\n    cache_key = (module_name, file_name)\n    try:\n        return source_cache[cache_key]\n    except KeyError:\n        pass\n    loader = globs.get('__loader__')\n\n    source = None\n    if hasattr(loader, 'get_source'):\n        try:\n            source = loader.get_source(module_name)\n        except ImportError:\n            pass\n        if source is not None:\n            source = source.splitlines()\n    if source is None:\n        ipython_filename_match = ipython_filename_pattern.match(file_name)\n        if ipython_filename_match:\n            entry_number = int(ipython_filename_match.group(1))\n            try:\n                import IPython\n                ipython_shell = IPython.get_ipython()\n                ((_, _, source_chunk),) = ipython_shell.history_manager. \\\n                                  get_range(0, entry_number, entry_number + 1)\n                source = source_chunk.splitlines()\n            except Exception:\n                pass\n        else:\n            try:\n                with open(file_name, 'rb') as fp:\n                    source = fp.read().splitlines()\n            except utils.file_reading_errors:\n                pass\n    if source is None:\n        source = UnavailableSource()\n\n    # If we just read the source from a file, or if the loader did not\n    # apply tokenize.detect_encoding to decode the source into a\n    # string, then we should do that ourselves.\n    if isinstance(source[0], bytes):\n        encoding = 'utf-8'\n        for line in source[:2]:\n            # File coding may be specified. Match pattern from PEP-263\n            # (https://www.python.org/dev/peps/pep-0263/)\n            match = re.search(br'coding[:=]\\s*([-\\w.]+)', line)\n            if match:\n                encoding = match.group(1).decode('ascii')\n                break\n        source = [pycompat.text_type(sline, encoding, 'replace') for sline in\n                  source]\n\n    source_cache[cache_key] = source\n    return source\n\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    '''\n    Snoop on the function, writing everything it's doing to stderr.\n\n    This is useful for debugging.\n\n    When you decorate a function with `@pysnooper.snoop()`\n    or wrap a block of code in `with pysnooper.snoop():`, you'll get a log of\n    every line that ran in the function and a play-by-play of every local\n    variable that changed.\n\n    If stderr is not easily accessible for you, you can redirect the output to\n    a file::\n\n        @pysnooper.snoop('/my/log/file.log')\n\n    See values of some expressions that aren't local variables::\n\n        @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n\n    Expand values to see all their attributes or items of lists/dictionaries:\n\n        @pysnooper.snoop(watch_explode=('foo', 'self'))\n\n    (see Advanced Usage in the README for more control)\n\n    Show snoop lines for functions that your function calls::\n\n        @pysnooper.snoop(depth=2)\n\n    Start all snoop lines with a prefix, to grep for them easily::\n\n        @pysnooper.snoop(prefix='ZZZ ')\n\n    On multi-threaded apps identify which thread are snooped in output::\n\n        @pysnooper.snoop(thread_info=True)\n\n    '''\n    def __init__(\n            self,\n            output=None,\n            watch=(),\n            watch_explode=(),\n            depth=1,\n            prefix='',\n            overwrite=False,\n            thread_info=False,\n    ):\n        self._write = get_write_function(output, overwrite)\n\n        self.watch = [\n            v if isinstance(v, BaseVariable) else CommonVariable(v)\n            for v in utils.ensure_tuple(watch)\n         ] + [\n             v if isinstance(v, BaseVariable) else Exploding(v)\n             for v in utils.ensure_tuple(watch_explode)\n        ]\n        self.frame_to_local_reprs = {}\n        self.depth = depth\n\n# code: pysnooper/variables.py::Keys\nclass Keys(CommonVariable):\n    def _keys(self, main_value):\n        return main_value.keys()\n\n    def _format_key(self, key):\n        return '[{}]'.format(utils.get_shortish_repr(key))\n\n    def _get_value(self, main_value, key):\n        return main_value[key]\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import MagicMock, patch\nfrom pysnooper.tracer import get_local_reprs\n\ndef test_get_local_reprs_sort_key_uses_variable_name():\n    \"\"\"\n    Test that get_local_reprs correctly sorts by variable name (index 0)\n    instead of value repr (index 1), which would fail for non-string values.\n    \n    Expected behavior: Variables should be sorted alphabetically by their names\n    regardless of whether their values are strings, integers, or other types.\n    \"\"\"\n    # Create a mock frame with locals containing variables of different types\n    mock_frame = MagicMock()\n    mock_frame.f_code = MagicMock()\n    \n    # Set up co_varnames to simulate variable names\n    mock_frame.f_code.co_varnames = ('a', 'b', 'c')\n    mock_frame.f_code.co_cellvars = ()\n    mock_frame.f_code.co_freevars = ()\n    \n    # Set up f_locals with values of different types\n    # Variable 'a' has an integer value (not subscriptable)\n    # Variable 'b' has a string value (subscriptable)\n    # Variable 'c' has another integer value\n    mock_frame.f_locals = {'a': 1, 'b': 'hello', 'c': 2}\n    \n    # Call the function\n    result = get_local_reprs(mock_frame)\n    \n    # Expected order: a (alphabetically first), b, c\n    # The sort key should use index 0 (variable name), not index 1 (value repr)\n    assert list(result.keys()) == ['a', 'b', 'c'], \"Variables should be sorted alphabetically by their names.\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 690,
+     "tokens_out": 387,
+     "seconds": 10.07,
+     "verify_seconds": 2.5
+    },
+    "verdict": {
+     "instance_id": "inserted_008",
+     "finding_id": "inserted_008-f1",
+     "before_result": "passed",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, crashed after; pysnooper/tracer.py:29"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T00:59:01"
+}

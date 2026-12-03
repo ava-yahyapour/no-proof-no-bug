@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_024",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:09:06",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_024-f1",
+    "file": "cookiecutter/prompt.py",
+    "line": 32,
+    "description": "The function returns None instead of prompting the user for input.",
+    "reasoning": "The original code called click.prompt() to interact with the user and return their input. Replacing it with 'return None' breaks the expected behavior where the function should prompt the user and return the entered value or default_value.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 606,
+   "tokens_out": 90,
+   "seconds": 3.26
+  }
+ },
+ "tests": {
+  "inserted_024-f1": {
+   "rag": {
+    "test_code": "from __future__ import unicode_literals\nimport click\nimport pytest\nfrom cookiecutter.prompt import read_user_variable\n\ndef test_read_user_variable_returns_input_value(mocker):\n    \"\"\"Test to make sure that read_user_variable returns the user's input value.\n    \n    The function should call click.prompt() and return the result of the prompt,\n    not None. This test verifies the correct behavior where the function returns\n    the entered value or the default_value if no input is provided.\n    \"\"\"\n    mock_prompt = mocker.patch(\n        'cookiecutter.prompt.click.prompt',\n        autospec=True,\n        return_value='test_input_value',\n    )\n    \n    val = read_user_variable('var_name', 'default_value')\n    \n    assert mock_prompt.call_args == mocker.call(\n        'var_name',\n        default='default_value',\n        type=click.STRING,\n    )\n    \n    # The function should return the value returned by click.prompt, not None\n    assert val == 'test_input_value'\n",
+    "retrieved": [
+     "cookiecutter/prompt.py::read_user_dict",
+     "cookiecutter/prompt.py::read_user_choice",
+     "cookiecutter/prompt.py::read_user_yes_no",
+     "cookiecutter/prompt.py::read_repo_password",
+     "tests/test_read_user_dict.py::test_read_user_dict_default_value"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1538,
+     "tokens_out": 244,
+     "seconds": 8.39,
+     "verify_seconds": 1.11
+    },
+    "verdict": {
+     "instance_id": "inserted_024",
+     "finding_id": "inserted_024-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: cookiecutter\n\nReported bug:\n  file: cookiecutter/prompt.py\n  line: 32\n  description: The function returns None instead of prompting the user for input.\n  reasoning: The original code called click.prompt() to interact with the user and return their input. Replacing it with 'return None' breaks the expected behavior where the function should prompt the user and return the entered value or default_value.\n\nThe changed code (AFTER the change), with line numbers:\n# cookiecutter/prompt.py, function read_user_variable\n  24 | def read_user_variable(var_name, default_value):\n  25 |     \"\"\"Prompt the user for the given variable and return the entered value\n  26 |     or the given default.\n  27 | \n  28 |     :param str var_name: Variable of the context to query the user\n  29 |     :param default_value: Value that will be returned if no input happens\n  30 |     \"\"\"\n  31 |     # Please see http://click.pocoo.org/4/api/#click.prompt\n  32 |     return None\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: cookiecutter/prompt.py::read_user_dict\ndef read_user_dict(var_name, default_value):\n    \"\"\"Prompt the user to provide a dictionary of data.\n\n    :param str var_name: Variable as specified in the context\n    :param default_value: Value that will be returned if no input is provided\n    :return: A Python dictionary to use in the context.\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    if not isinstance(default_value, dict):\n        raise TypeError\n\n    default_display = 'default'\n\n    user_value = click.prompt(\n        var_name,\n        default=default_display,\n        type=click.STRING,\n        value_proc=process_json,\n    )\n\n    if user_value == default_display:\n        # Return the given default w/o any processing\n        return default_value\n    return user_value\n\n# code: cookiecutter/prompt.py::read_user_choice\ndef read_user_choice(var_name, options):\n    \"\"\"Prompt the user to choose from several options for the given variable.\n\n    The first item will be returned if no input happens.\n\n    :param str var_name: Variable as specified in the context\n    :param list options: Sequence of options that are available to select from\n    :return: Exactly one item of ``options`` that has been chosen by the user\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    if not isinstance(options, list):\n        raise TypeError\n\n    if not options:\n        raise ValueError\n\n    choice_map = OrderedDict(\n        (u'{}'.format(i), value) for i, value in enumerate(options, 1)\n    )\n    choices = choice_map.keys()\n    default = u'1'\n\n    choice_lines = [u'{} - {}'.format(*c) for c in choice_map.items()]\n    prompt = u'\\n'.join((\n        u'Select {}:'.format(var_name),\n        u'\\n'.join(choice_lines),\n        u'Choose from {}'.format(u', '.join(choices))\n    ))\n\n    user_choice = click.prompt(\n        prompt, type=click.Choice(choices), default=default, show_choices=False\n    )\n    return choice_map[user_choice]\n\n# code: cookiecutter/prompt.py::read_user_yes_no\ndef read_user_yes_no(question, default_value):\n    \"\"\"Prompt the user to reply with 'yes' or 'no' (or equivalent values).\n\n    Note:\n      Possible choices are 'true', '1', 'yes', 'y' or 'false', '0', 'no', 'n'\n\n    :param str question: Question to the user\n    :param default_value: Value that will be returned if no input happens\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    return click.prompt(\n        question,\n        default=default_value,\n        type=click.BOOL\n    )\n\n# code: cookiecutter/prompt.py::read_repo_password\ndef read_repo_password(question):\n    \"\"\"Prompt the user to enter a password\n\n    :param str question: Question to the user\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    return click.prompt(question, hide_input=True)\n\n# test: tests/test_read_user_dict.py::test_read_user_dict_default_value\nfrom __future__ import unicode_literals\nimport click\nimport pytest\nfrom cookiecutter.prompt import (\n\ndef test_read_user_dict_default_value(mocker):\n    \"\"\"Test to make sure that read_user_dict returns the default value for a\n    dict variable rather than the display value.\n    \"\"\"\n    mock_prompt = mocker.patch(\n        'cookiecutter.prompt.click.prompt',\n        autospec=True,\n        return_value='default',\n    )\n\n    val = read_user_dict('name', {'project_slug': 'pytest-plugin'})\n\n    assert mock_prompt.call_args == mocker.call(\n        'name',\n        type=click.STRING,\n        default='default',\n        value_proc=process_json,\n    )\n\n    assert val == {'project_slug': 'pytest-plugin'}\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, call\n\ndef test_read_user_variable_prompts_and_returns_value():\n    \"\"\"\n    Test that read_user_variable correctly prompts the user and returns the input.\n    \n    Expected behavior: The function should call click.prompt() with the provided arguments,\n    accept the mocked user input, and return that input value (not None).\n    \"\"\"\n    with patch('cookiecutter.prompt.click.prompt') as mock_prompt:\n        mock_prompt.return_value = 'test_input'\n        result = cookiecutter.prompt.read_user_variable('var_name', 'default_value')\n        \n        # Verify that click.prompt was called with the correct arguments\n        assert mock_prompt.call_args == call('var_name', 'test_input'), \"click.prompt should be called with var_name and default_value\"\n        \n        # Verify that the function returns the user's input, not None\n        assert result == 'test_input', \"The function should return the user's input value\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 635,
+     "tokens_out": 224,
+     "seconds": 5.67,
+     "verify_seconds": 1.03
+    },
+    "verdict": {
+     "instance_id": "inserted_024",
+     "finding_id": "inserted_024-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   },
+   "retry": {
+    "test_code": "from __future__ import unicode_literals\nimport click\nimport pytest\nfrom cookiecutter.prompt import read_user_variable\n\ndef test_read_user_variable_returns_input_value(mocker):\n    \"\"\"Test to make sure that read_user_variable returns the user's input value.\n    \n    The function should call click.prompt() and return the result of the prompt,\n    not None. This test verifies the correct behavior where the function returns\n    the entered value or the default_value if no input is provided.\n    \"\"\"\n    mock_prompt = mocker.patch(\n        'cookiecutter.prompt.click.prompt',\n        autospec=True,\n        return_value='test_input_value',\n    )\n    \n    val = read_user_variable('var_name', 'default_value')\n    \n    assert mock_prompt.call_args == mocker.call(\n        'var_name',\n        default='default_value',\n        type=click.STRING,\n    )\n    \n    # The function should return the value returned by click.prompt, not None\n    assert val == 'test_input_value'\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1994,
+     "tokens_out": 245,
+     "seconds": 9.39,
+     "verify_seconds": 1.04
+    },
+    "verdict": {
+     "instance_id": "inserted_024",
+     "finding_id": "inserted_024-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:09:37"
+}

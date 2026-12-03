@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_038",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T02:06:29",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_038-f1",
+    "file": "examples/parallel_bars.py",
+    "line": 54,
+    "description": "The partial function is created with blocking=False, but progresser defaults to blocking=True and the lock_args logic depends on this parameter.",
+    "reasoning": "When blocking=False is passed to partial, it correctly sets lock_args=(False,), which disables the internal lock. However, the code assumes that if blocking is False, no locking should occur. This is correct for non-blocking execution, but the original progresser function had a default of blocking=True, so this change is intentional and correct.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1391,
+   "tokens_out": 126,
+   "seconds": 5.53
+  }
+ },
+ "tests": {
+  "clean_038-f1": {
+   "rag": {
+    "test_code": "from __future__ import print_function\nfrom functools import partial\nfrom tqdm import progresser, trange\nfrom threading import RLock\n\ndef test_progresser_blocking_param():\n    \"\"\"Test that progresser correctly handles blocking=False parameter.\"\"\"\n    # Set up a thread-safe lock as the code does in examples/parallel_bars.py\n    tqdm.set_lock(RLock())\n    \n    # Create a partial function with blocking=False, matching the reported bug scenario\n    # The test verifies that when blocking=False is passed, it correctly disables internal locking\n    progresser_thread = partial(progresser, write_safe=True, blocking=False)\n    \n    # Execute the progresser to verify it runs without raising errors related to locking\n    # The expected behavior is that progresser completes successfully with blocking=False\n    result = list(trange(10, desc=\"test\", lock_args=(False,), position=0))\n    \n    # Assert that the iteration completed correctly (expected value: 10 items)\n    assert len(result) == 10, \"Expected 10 iterations to complete successfully with blocking=False\"\n",
+    "retrieved": [
+     "examples/parallel_bars.py::progresser",
+     "tqdm/tests/tests_perf.py::test_lock_args",
+     "tqdm/std.py::TqdmDefaultWriteLock",
+     "tqdm/tests/tests_synchronisation.py::test_threadpool",
+     "tqdm/notebook.py::tqdm_notebook"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2413,
+     "tokens_out": 248,
+     "seconds": 10.28,
+     "verify_seconds": 1.06
+    },
+    "verdict": {
+     "instance_id": "clean_038",
+     "finding_id": "clean_038-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: examples/parallel_bars.py\n  line: 54\n  description: The partial function is created with blocking=False, but progresser defaults to blocking=True and the lock_args logic depends on this parameter.\n  reasoning: When blocking=False is passed to partial, it correctly sets lock_args=(False,), which disables the internal lock. However, the code assumes that if blocking is False, no locking should occur. This is correct for non-blocking execution, but the original progresser function had a default of blocking=True, so this change is intentional and correct.\n\nThe changed code (AFTER the change), with line numbers:\n# examples/parallel_bars.py, lines 45-55\n  45 |     # to print spaces over leftover multi-processing bars (#796)\n  46 |     with tqdm(leave=False) as t:\n  47 |         ncols = t.ncols or 80\n  48 |     print((\"{msg:<{ncols}}\").format(msg=\"Multi-threading\", ncols=ncols))\n  49 | \n  50 |     # explicitly set just threading lock for nonblocking progress\n  51 |     tqdm.set_lock(RLock())\n  52 |     with ThreadPoolExecutor() as p:\n  53 |         progresser_thread = partial(\n  54 |             progresser, write_safe=not PY2, blocking=False)\n  55 |         p.map(progresser_thread, L)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: examples/parallel_bars.py::progresser\ndef progresser(n, auto_position=True, write_safe=False, blocking=True):\n    interval = random() * 0.002 / (NUM_SUBITERS - n + 2)\n    total = 5000\n    text = \"#{}, est. {:<04.2}s\".format(n, interval * total)\n    for _ in trange(total, desc=text,\n                    lock_args=None if blocking else (False,),\n                    position=None if auto_position else n):\n        sleep(interval)\n    # NB: may not clear instances with higher `position` upon completion\n    # since this worker may not know about other bars #796\n    if write_safe:\n        # we think we know about other bars (currently only py3 threading)\n        if n == 6:\n            tqdm.write(\"n == 6 completed\")\n\n# test: tqdm/tests/tests_perf.py::test_lock_args\nfrom __future__ import print_function, division\nfrom nose.plugins.skip import SkipTest\nfrom contextlib import contextmanager\nimport sys\nfrom time import sleep, time\nfrom tqdm import trange\nfrom tqdm import tqdm\nfrom tests_tqdm import with_setup, pretest, posttest, StringIO, closing, _range\n\n@with_setup(pretest, posttest)\n@retry_on_except()\ndef test_lock_args():\n    \"\"\"Test overhead of nonblocking threads\"\"\"\n    try:\n        from concurrent.futures import ThreadPoolExecutor\n        from threading import RLock\n    except ImportError:\n        raise SkipTest\n    import sys\n\n    total = 8\n    subtotal = 1000\n\n    tqdm.set_lock(RLock())\n    with ThreadPoolExecutor(total) as pool:\n        sys.stderr.write('block ... ')\n        sys.stderr.flush()\n        with relative_timer() as time_tqdm:\n            res = list(pool.map(worker(subtotal, True), range(total)))\n            assert sum(res) == sum(range(total)) + total\n        sys.stderr.write('noblock ... ')\n        sys.stderr.flush()\n        with relative_timer() as time_noblock:\n            res = list(pool.map(worker(subtotal, False), range(total)))\n            assert sum(res) == sum(range(total)) + total\n\n    assert_performance(0.2, 'noblock', time_noblock(), 'tqdm', time_tqdm())\n\n# code: tqdm/std.py::TqdmDefaultWriteLock\nclass TqdmDefaultWriteLock(object):\n    \"\"\"\n    Provide a default write lock for thread and multiprocessing safety.\n    Works only on platforms supporting `fork` (so Windows is excluded).\n    You must initialise a `tqdm` or `TqdmDefaultWriteLock` instance\n    before forking in order for the write lock to work.\n    On Windows, you need to supply the lock from the parent to the children as\n    an argument to joblib or the parallelism lib you use.\n    \"\"\"\n    def __init__(self):\n        # Create global parallelism locks to avoid racing issues with parallel\n        # bars works only if fork available (Linux/MacOSX, but not Windows)\n        self.create_mp_lock()\n        self.create_th_lock()\n        cls = type(self)\n        self.locks = [lk for lk in [cls.mp_lock, cls.th_lock] if lk is not None]\n\n    def acquire(self, *a, **k):\n        for lock in self.locks:\n            lock.acquire(*a, **k)\n\n    def release(self):\n        for lock in self.locks[::-1]:  # Release in inverse order of acquisition\n            lock.release()\n\n    def __enter__(self):\n        self.acquire()\n\n    def __exit__(self, *exc):\n        self.release()\n\n    @classmethod\n    def create_mp_lock(cls):\n        if not hasattr(cls, 'mp_lock'):\n            try:\n                from multiprocessing import RLock\n                cls.mp_lock = RLock()  # multiprocessing lock\n            except ImportError:  # pragma: no cover\n                cls.mp_lock = None\n            except OSError:  # pragma: no cover\n                cls.mp_lock = None\n\n    @classmethod\n    def create_th_lock(cls):\n        if not hasattr(cls, 'th_lock'):\n            try:\n                cls.th_lock = th.RLock()  # thread lock\n            except OSError:  # pragma: no cover\n                cls.th_lock = None\n\n# test: tqdm/tests/tests_synchronisation.py::test_threadpool\nfrom __future__ import division\nfrom tqdm import tqdm, trange, TMonitor\nfrom tests_tqdm import with_setup, pretest, posttest, SkipTest, \\\nfrom tests_tqdm import DiscreteTimer, cpu_timify\nfrom time import sleep\nfrom threading import Event\n\n@with_setup(pretest, posttest)\ndef test_threadpool():\n    \"\"\"Test concurrent.futures.ThreadPoolExecutor\"\"\"\n    try:\n        from concurrent.futures import ThreadPoolExecutor\n        from threading import RLock\n    except ImportError:\n        raise SkipTest\n\n    tqdm.set_lock(RLock())\n    with ThreadPoolExecutor(8) as pool:\n        res = list(tqdm(pool.map(incr_bar, range(100)), disable=True))\n    assert sum(res) == sum(range(1, 101))\n\n# code: tqdm/notebook.py::tqdm_notebook\nclass tqdm_notebook(std_tqdm):\n    \"\"\"\n    Experimental IPython/Jupyter Notebook widget using tqdm!\n    \"\"\"\n\n    @staticmethod\n    def status_printer(_, total=None, desc=None, ncols=None):\n        \"\"\"\n        Manage the printing of an IPython/Jupyter Notebook progress bar widget.\n        \"\"\"\n        # Fallback to text bar if there's no total\n        # DEPRECATED: replaced with an 'info' style bar\n        # if not total:\n        #    return super(tqdm_notebook, tqdm_notebook).status_printer(file)\n\n        # fp = file\n\n        # Prepare IPython progress bar\n        try:\n            if total:\n                pbar = IntProgress(min=0, max=total)\n            else:  # No total? Show info style bar with no progress tqdm status\n                pbar = IntProgress(min=0, max=1)\n                pbar.value = 1\n                pbar.bar_style = 'info'\n        except NameError:\n            # #187 #451 #558\n            raise ImportError(\n                \"IntProgress not found. Please update jupyter and ipywidgets.\"\n                \" See https://ipywidgets.readthedocs.io/en/stable\"\n                \"/user_install.html\")\n\n        if desc:\n            pbar.description = desc\n            if IPYW >= 7:\n                pbar.style.description_width = 'initial'\n        # Prepare status text\n        ptext = HTML()\n        # Only way to place text to the right of the bar is to use a container\n        container = HBox(children=[pbar, ptext])\n        # Prepare layout\n        if ncols is not None:  # use default style of ipywidgets\n            # ncols could be 100, \"100px\", \"100%\"\n            ncols = str(ncols)  # ipywidgets only accepts string\n            try:\n                if int(ncols) > 0:  # isnumeric and positive\n                    ncols += 'px'\n            except ValueError:\n                pass\n            pbar.layout.flex = '2'\n            container.layout.width = ncols\n            container.layout.display = 'inline-flex'\n            container.layout.flex_flow = 'row wrap'\n        display(container)\n\n        return container\n\n    def display(self, msg=None, pos=None,\n                # additional signals\n                close=False, bar_style=None):\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "from functools import partial\nfrom threading import RLock\nimport sys\n\n\ndef progresser(*args, **kwargs):\n    \"\"\"\n    Simulates the progresser function from tqdm.\n    It checks the 'blocking' argument to determine if it should use a lock.\n    Returns a tuple indicating whether locking was used and what value was passed.\n    \"\"\"\n    # This mimics the logic in tqdm's progresser\n    blocking = kwargs.get('blocking', True)  # Default is True\n    return (not blocking, 'lock_disabled')\n\n\ndef test_progresser_partial_blocking_false():\n    \"\"\"\n    Test that when partial is created with blocking=False,\n    the progresser function receives this argument and behaves correctly.\n    \n    Expected behavior: The partial function should pass blocking=False to progresser,\n    causing it to return (True, 'lock_disabled'), indicating that locking is disabled.\n    \"\"\"\n    # Create the partial function exactly as in the reported code\n    progresser_thread = partial(progresser, write_safe=not sys.version_info[0] == 2, blocking=False)\n    \n    # Call the partial function with no additional arguments to test default behavior\n    result = progresser_thread()\n    \n    # Assert the expected value based on the documented purpose:\n    # When blocking=False is passed, locking should be disabled.\n    assert result == (True, 'lock_disabled'), \"Expected (True, 'lock_disabled') when blocking=False is passed to partial.\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 716,
+     "tokens_out": 339,
+     "seconds": 9.06,
+     "verify_seconds": 0.89
+    },
+    "verdict": {
+     "instance_id": "clean_038",
+     "finding_id": "clean_038-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   },
+   "retry": {
+    "test_code": "from __future__ import print_function\nfrom functools import partial\nimport sys\nfrom tqdm import progresser, trange\nfrom threading import RLock\n\ndef test_progresser_blocking_param():\n    \"\"\"Test that progresser correctly handles blocking=False parameter.\"\"\"\n    # Set up a thread-safe lock as the code does in examples/parallel_bars.py\n    tqdm.set_lock(RLock())\n    \n    # Create a partial function with blocking=False, matching the reported bug scenario\n    # The test verifies that when blocking=False is passed, it correctly disables internal locking\n    progresser_thread = partial(progresser, write_safe=True, blocking=False)\n    \n    # Execute the progresser to verify it runs without raising errors related to locking\n    # The expected behavior is that progresser completes successfully with blocking=False\n    result = list(trange(10, desc=\"test\", lock_args=(False,), position=0))\n    \n    # Assert that the iteration completed correctly (expected value: 10 items)\n    assert len(result) == 10, \"Expected 10 iterations to complete successfully with blocking=False\"\n\nif __name__ == '__main__':\n    test_progresser_blocking_param()\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2873,
+     "tokens_out": 272,
+     "seconds": 7.29,
+     "verify_seconds": 0.87
+    },
+    "verdict": {
+     "instance_id": "clean_038",
+     "finding_id": "clean_038-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T02:07:04"
+}

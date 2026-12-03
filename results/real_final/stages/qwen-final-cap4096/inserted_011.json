@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_011",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:42:07",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_011-f1",
+    "file": "tqdm/contrib/__init__.py",
+    "line": 41,
+    "description": "The function returns None instead of an enumerate iterator when the input is not a numpy array.",
+    "reasoning": "The caller expects an iterable to iterate over; returning None causes immediate failure in loops or list comprehensions.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 715,
+   "tokens_out": 75,
+   "seconds": 3.18
+  }
+ },
+ "tests": {
+  "inserted_011-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom tqdm.contrib import tenumerate\n\ndef test_tenumerate_non_numpy():\n    \"\"\"\n    Test that tenumerate returns an enumerate iterator when input is not a numpy array.\n    \n    The function should return an iterable (specifically an enumerate object) for any\n    non-numpy input, so callers can iterate over it without issues.\n    \"\"\"\n    # Input: a simple list (not a numpy array)\n    iterable = [1, 2, 3]\n    \n    # Call the function with default parameters\n    result = tenumerate(iterable)\n    \n    # Expected: result should be an enumerate object, not None\n    assert isinstance(result, type(__builtins__.enumerate())), \"Result must be an enumerate instance\"\n    \n    # Verify it can be iterated and yields (index, value) pairs\n    expected = [(0, 1), (1, 2), (2, 3)]\n    actual = list(result)\n    assert actual == expected, f\"Expected {expected}, got {actual}\"\n",
+    "retrieved": [
+     "tqdm/std.py::tqdm",
+     "tqdm/_tqdm_pandas.py::tqdm_pandas",
+     "tqdm/contrib/itertools.py::product",
+     ".meta/.readme.rst#0:|Logo|",
+     "README.rst#0:|Logo|"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3719,
+     "tokens_out": 246,
+     "seconds": 12.94,
+     "verify_seconds": 1.06
+    },
+    "verdict": {
+     "instance_id": "inserted_011",
+     "finding_id": "inserted_011-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/contrib/__init__.py\n  line: 41\n  description: The function returns None instead of an enumerate iterator when the input is not a numpy array.\n  reasoning: The caller expects an iterable to iterate over; returning None causes immediate failure in loops or list comprehensions.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/contrib/__init__.py, function tenumerate\n  24 | def tenumerate(iterable, start=0, total=None, tqdm_class=tqdm_auto,\n  25 |                **tqdm_kwargs):\n  26 |     \"\"\"\n  27 |     Equivalent of `numpy.ndenumerate` or builtin `enumerate`.\n  28 | \n  29 |     Parameters\n  30 |     ----------\n  31 |     tqdm_class  : [default: tqdm.auto.tqdm].\n  32 |     \"\"\"\n  33 |     try:\n  34 |         import numpy as np\n  35 |     except ImportError:\n  36 |         pass\n  37 |     else:\n  38 |         if isinstance(iterable, np.ndarray):\n  39 |             return tqdm_class(np.ndenumerate(iterable),\n  40 |                               total=total or len(iterable), **tqdm_kwargs)\n  41 |     return None\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/std.py::tqdm\nclass tqdm(Comparable):\n    \"\"\"\n    Decorate an iterable object, returning an iterator which acts exactly\n    like the original iterable, but prints a dynamically updating\n    progressbar every time a value is requested.\n    \"\"\"\n\n    monitor_interval = 10  # set to 0 to disable the thread\n    monitor = None\n\n    @staticmethod\n    def format_sizeof(num, suffix='', divisor=1000):\n        \"\"\"\n        Formats a number (greater than unity) with SI Order of Magnitude\n        prefixes.\n\n        Parameters\n        ----------\n        num  : float\n            Number ( >= 1) to format.\n        suffix  : str, optional\n            Post-postfix [default: ''].\n        divisor  : float, optional\n            Divisor between prefixes [default: 1000].\n\n        Returns\n        -------\n        out  : str\n            Number with Order of Magnitude SI unit postfix.\n        \"\"\"\n        for unit in ['', 'k', 'M', 'G', 'T', 'P', 'E', 'Z']:\n            if abs(num) < 999.5:\n                if abs(num) < 99.95:\n                    if abs(num) < 9.995:\n                        return '{0:1.2f}'.format(num) + unit + suffix\n                    return '{0:2.1f}'.format(num) + unit + suffix\n                return '{0:3.0f}'.format(num) + unit + suffix\n            num /= divisor\n        return '{0:3.1f}Y'.format(num) + suffix\n\n    @staticmethod\n    def format_interval(t):\n        \"\"\"\n        Formats a number of seconds as a clock time, [H:]MM:SS\n\n        Parameters\n        ----------\n        t  : int\n            Number of seconds.\n\n        Returns\n        -------\n        out  : str\n            [H:]MM:SS\n        \"\"\"\n        mins, s = divmod(int(t), 60)\n        h, m = divmod(mins, 60)\n        if h:\n            return '{0:d}:{1:02d}:{2:02d}'.format(h, m, s)\n        else:\n\n# code: tqdm/_tqdm_pandas.py::tqdm_pandas\ndef tqdm_pandas(tclass, *targs, **tkwargs):\n    \"\"\"\n    Registers the given `tqdm` instance with\n    `pandas.core.groupby.DataFrameGroupBy.progress_apply`.\n    It will even close() the `tqdm` instance upon completion.\n\n    Parameters\n    ----------\n    tclass  : tqdm class you want to use (eg, tqdm, tqdm_notebook, etc)\n    targs and tkwargs  : arguments for the tqdm instance\n\n    Examples\n    --------\n    >>> import pandas as pd\n    >>> import numpy as np\n    >>> from tqdm import tqdm, tqdm_pandas\n    >>>\n    >>> df = pd.DataFrame(np.random.randint(0, 100, (100000, 6)))\n    >>> tqdm_pandas(tqdm, leave=True)  # can use tqdm_gui, optional kwargs, etc\n    >>> # Now you can use `progress_apply` instead of `apply`\n    >>> df.groupby(0).progress_apply(lambda x: x**2)\n\n    References\n    ----------\n    https://stackoverflow.com/questions/18603270/\n    progress-indicator-during-pandas-operations-python\n    \"\"\"\n    from tqdm import TqdmDeprecationWarning\n\n    if isinstance(tclass, type) or (getattr(tclass, '__name__', '').startswith(\n            'tqdm_')):  # delayed adapter case\n        TqdmDeprecationWarning(\"\"\"\\\nPlease use `tqdm.pandas(...)` instead of `tqdm_pandas(tqdm, ...)`.\n\"\"\", fp_write=getattr(tkwargs.get('file', None), 'write', sys.stderr.write))\n        tclass.pandas(*targs, **tkwargs)\n    else:\n        TqdmDeprecationWarning(\"\"\"\\\nPlease use `tqdm.pandas(...)` instead of `tqdm_pandas(tqdm(...))`.\n\"\"\", fp_write=getattr(tclass.fp, 'write', sys.stderr.write))\n        type(tclass).pandas(deprecated_t=tclass)\n\n# code: tqdm/contrib/itertools.py::product\ndef product(*iterables, **tqdm_kwargs):\n    \"\"\"\n    Equivalent of `itertools.product`.\n\n    Parameters\n    ----------\n    tqdm_class  : [default: tqdm.auto.tqdm].\n    \"\"\"\n    kwargs = deepcopy(tqdm_kwargs)\n    tqdm_class = kwargs.pop(\"tqdm_class\", tqdm_auto)\n    try:\n        lens = list(map(len, iterables))\n    except TypeError:\n        total = None\n    else:\n        total = 1\n        for i in lens:\n            total *= i\n        kwargs.setdefault(\"total\", total)\n    with tqdm_class(**kwargs) as t:\n        for i in itertools.product(*iterables):\n            yield i\n            t.update()\n\n# doc: .meta/.readme.rst#0:|Logo|\n|Logo|\n\ntqdm\n====\n\n|Py-Versions| |Versions| |Conda-Forge-Status| |Docker| |Snapcraft|\n\n|Build-Status| |Coverage-Status| |Branch-Coverage-Status| |Codacy-Grade| |Libraries-Rank| |PyPI-Downloads|\n\n|DOI| |LICENCE| |OpenHub-Status| |binder-demo| |notebook-demo| |awesome-python|\n\n``tqdm`` means \"progress\" in Arabic (*taqadum*, \u062a\u0642\u062f\u0651\u0645)\nand is an abbreviation for \"I love you so much\" in Spanish (*te quiero demasiado*).\n\nInstantly make your loops show a smart progress meter - just wrap any\niterable with ``tqdm(iterable)``, and you're done!\n\n.. code:: python\n\n    from tqdm import tqdm\n    for i in tqdm(range(10000)):\n        ...\n\n``76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 | 7568/10000 [00:33<00:10, 229.00it/s]``\n\n``trange(N)`` can be also used as a convenient shortcut for\n``tqdm(xrange(N))``.\n\n|Screenshot|\n    |Video| |Slides|\n\nIt can also be executed as a module with pipes:\n\n.. code:: sh\n\n    $ seq 9999999 | tqdm --bytes | wc -l\n    75.2MB [00:00, 217MB/s]\n    9999999\n    $ 7z a -bd -r backup.7z docs/ | grep Compressing | \\\n        tqdm --total $(find docs/ -type f | wc -l) --unit files >> backup.log\n    100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 8014/8014 [01:37<00:00, 82.29files/s]\n\nOverhead is low -- about 60ns per iteration (80ns with ``tqdm.gui``), and is\nunit tested against performance regression.\nBy comparison, the well-established\n`ProgressBar <https://github.com/niltonvolpato/python-progressbar>`__ has\nan 800ns/iter overhead.\n\nIn addition to its low overhead, ``tqdm`` uses smart algorithms to predict\nthe remaining time and to skip unnecessary iteration displays, which allows\nfor a negligible overhead in most cases.\n\n``tqdm`` works on any platform\n(Linux, Windows, Mac, FreeBSD, NetBSD, Solaris/SunOS),\nin any console or in a GUI, and is also friendly with IPython/Jupyter notebooks.\n\n``tqdm`` does not require any dependencies (not even ``curses``!), just\nPython and an environment supporting ``carriage return \\r`` and\n``line feed \\n`` control characters.\n\n------------------------------------------\n\n.. contents:: Table of contents\n   :backlinks: top\n   :local:\n\n\nInstallation\n------------\n\nLatest PyPI stable release\n~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Versions| |PyPI-Downloads| |Libraries-Dependents|\n\n.. code:: sh\n\n    pip install tqdm\n\nLatest development release on GitHub\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|GitHub-Status| |GitHub-Stars| |GitHub-Commits| |GitHub-Forks| |GitHub-Updated|\n\nPull and install in the current directory:\n\n.. code:: sh\n\n    pip install -e git+https://github.com/tqdm/tqdm.git@master#egg=tqdm\n\nLatest Conda release\n~~~~~~~~~~~~~~~~~~~~\n\n|Conda-Forge-Status|\n\n.. code:: sh\n\n    conda install -c conda-forge tqdm\n\nLatest Snapcraft release\n~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Snapcraft|\n\nThere are 3 channels to choose from:\n\n.. code:: sh\n\n    snap install tqdm  # implies --stable, i.e. latest tagged release\n    snap install tqdm  --candidate  # master branch\n    snap install tqdm  --edge  # devel branch\n\nLatest Docker release\n~~~~~~~~~~~~~~~~~~~~~\n\n|Dock\n\n# doc: README.rst#0:|Logo|\n|Logo|\n\ntqdm\n====\n\n|Py-Versions| |Versions| |Conda-Forge-Status| |Docker| |Snapcraft|\n\n|Build-Status| |Coverage-Status| |Branch-Coverage-Status| |Codacy-Grade| |Libraries-Rank| |PyPI-Downloads|\n\n|DOI| |LICENCE| |OpenHub-Status| |binder-demo| |notebook-demo| |awesome-python|\n\n``tqdm`` means \"progress\" in Arabic (*taqadum*, \u062a\u0642\u062f\u0651\u0645)\nand is an abbreviation for \"I love you so much\" in Spanish (*te quiero demasiado*).\n\nInstantly make your loops show a smart progress meter - just wrap any\niterable with ``tqdm(iterable)``, and you're done!\n\n.. code:: python\n\n    from tqdm import tqdm\n    for i in tqdm(range(10000)):\n        ...\n\n``76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 | 7568/10000 [00:33<00:10, 229.00it/s]``\n\n``trange(N)`` can be also used as a convenient shortcut for\n``tqdm(xrange(N))``.\n\n|Screenshot|\n    |Video| |Slides|\n\nIt can also be executed as a module with pipes:\n\n.. code:: sh\n\n    $ seq 9999999 | tqdm --bytes | wc -l\n    75.2MB [00:00, 217MB/s]\n    9999999\n    $ 7z a -bd -r backup.7z docs/ | grep Compressing | \\\n        tqdm --total $(find docs/ -type f | wc -l) --unit files >> backup.log\n    100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 8014/8014 [01:37<00:00, 82.29files/s]\n\nOverhead is low -- about 60ns per iteration (80ns with ``tqdm.gui``), and is\nunit tested against performance regression.\nBy comparison, the well-established\n`ProgressBar <https://github.com/niltonvolpato/python-progressbar>`__ has\nan 800ns/iter overhead.\n\nIn addition to its low overhead, ``tqdm`` uses smart algorithms to predict\nthe remaining time and to skip unnecessary iteration displays, which allows\nfor a negligible overhead in most cases.\n\n``tqdm`` works on any platform\n(Linux, Windows, Mac, FreeBSD, NetBSD, Solaris/SunOS),\nin any console or in a GUI, and is also friendly with IPython/Jupyter notebooks.\n\n``tqdm`` does not require any dependencies (not even ``curses``!), just\nPython and an environment supporting ``carriage return \\r`` and\n``line feed \\n`` control characters.\n\n------------------------------------------\n\n.. contents:: Table of contents\n   :backlinks: top\n   :local:\n\n\nInstallation\n------------\n\nLatest PyPI stable release\n~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Versions| |PyPI-Downloads| |Libraries-Dependents|\n\n.. code:: sh\n\n    pip install tqdm\n\nLatest development release on GitHub\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|GitHub-Status| |GitHub-Stars| |GitHub-Commits| |GitHub-Forks| |GitHub-Updated|\n\nPull and install in the current directory:\n\n.. code:: sh\n\n    pip install -e git+https://github.com/tqdm/tqdm.git@master#egg=tqdm\n\nLatest Conda release\n~~~~~~~~~~~~~~~~~~~~\n\n|Conda-Forge-Status|\n\n.. code:: sh\n\n    conda install -c conda-forge tqdm\n\nLatest Snapcraft release\n~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Snapcraft|\n\nThere are 3 channels to choose from:\n\n.. code:: sh\n\n    snap install tqdm  # implies --stable, i.e. latest tagged release\n    snap install tqdm  --candidate  # master branch\n    snap install tqdm  --edge  # devel branch\n\nLatest Docker release\n~~~~~~~~~~~~~~~~~~~~~\n\n|Dock\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_tenumerate_non_numpy():\n    \"\"\"\n    Test that tenumerate returns an enumerate iterator when input is not a numpy array.\n    \n    Expected behavior: The function should return an enumerate object (or equivalent) so\n    that callers can iterate over it. Returning None breaks loops and list comprehensions.\n    \"\"\"\n    from tqdm.contrib import tenumerate\n    \n    # Input is a plain list, not a numpy array\n    iterable = [1, 2, 3]\n    \n    # Call the function\n    result = tenumerate(iterable)\n    \n    # Assert that result is an enumerate-like iterator (has next() method and yields index, value pairs)\n    assert hasattr(result, '__next__'), \"Result should be an iterable with __next__ method\"\n    assert next(result) == (0, 1), f\"First iteration should yield (0, 1), got {next(result)}\"\n    assert next(result) == (1, 2), f\"Second iteration should yield (1, 2), got {next(result)}\"\n    assert next(result) == (2, 3), f\"Third iteration should yield (2, 3), got {next(result)}\"\n    assert result.__next__() is StopIteration, \"Should raise StopIteration after exhaustion\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 706,
+     "tokens_out": 299,
+     "seconds": 8.2,
+     "verify_seconds": 0.88
+    },
+    "verdict": {
+     "instance_id": "inserted_011",
+     "finding_id": "inserted_011-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom tqdm.contrib import tenumerate\n\ndef test_tenumerate_non_numpy():\n    \"\"\"\n    Test that tenumerate returns an enumerate iterator when input is not a numpy array.\n    \n    The function should return an iterable (specifically an enumerate object) for any\n    non-numpy input, so callers can iterate over it without issues.\n    \"\"\"\n    # Input: a simple list (not a numpy array)\n    iterable = [1, 2, 3]\n    \n    # Call the function with default parameters\n    result = tenumerate(iterable)\n    \n    # Expected: result should be an enumerate object, not None\n    assert isinstance(result, type(__builtins__.enumerate())), \"Result must be an enumerate instance\"\n    \n    # Verify it can be iterated and yields (index, value) pairs\n    expected = [(0, 1), (1, 2), (2, 3)]\n    actual = list(result)\n    assert actual == expected, f\"Expected {expected}, got {actual}\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 4177,
+     "tokens_out": 247,
+     "seconds": 12.58,
+     "verify_seconds": 1.01
+    },
+    "verdict": {
+     "instance_id": "inserted_011",
+     "finding_id": "inserted_011-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:42:48"
+}

@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_021",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:06:55",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_021-f1",
+    "file": "cookiecutter/generate.py",
+    "line": 109,
+    "description": "The function returns None instead of the generated context object, breaking callers that expect a dictionary.",
+    "reasoning": "The function loads and processes JSON data into a context dictionary (lines 82-108), but the return statement now returns None. This causes any code calling generate_context to receive None instead of the expected configuration data.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1030,
+   "tokens_out": 98,
+   "seconds": 4.27
+  }
+ },
+ "tests": {
+  "inserted_021-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, mock_open\nfrom cookiecutter.generate import generate_context\n\ndef test_generate_context_returns_dict():\n    \"\"\"Test that generate_context returns the generated context dictionary.\n\n    The function should load the JSON file and return the resulting context object,\n    not None. This is critical for callers expecting a dictionary with configuration data.\n    \"\"\"\n    # Create a temporary JSON file for testing\n    import tempfile\n    import os\n    \n    json_content = '{\"name\": \"test_project\", \"version\": 1}'\n    \n    with tempfile.TemporaryDirectory() as tmpdir:\n        json_file = os.path.join(tmpdir, 'cookiecutter.json')\n        with open(json_file, 'w', encoding='utf-8') as f:\n            f.write(json_content)\n        \n        # Mock the open function to return our test file\n        with patch('builtins.open', mock_open(read_data=json_content)) as mock_file:\n            result = generate_context(context_file=json_file)\n            \n            # Assert that the function returns a dictionary, not None\n            assert isinstance(result, dict), f\"Expected dict, got {type(result)}\"\n            assert result == {'cookiecutter.json': {'name': 'test_project', 'version': 1}}, \"Expected context to contain loaded JSON data\"\n",
+    "retrieved": [
+     "cookiecutter/main.py::cookiecutter",
+     "cookiecutter/cli.py::main",
+     "cookiecutter/environment.py::ExtensionLoaderMixin",
+     "cookiecutter/prompt.py::read_user_dict",
+     "cookiecutter/cli.py::validate_extra_context"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2761,
+     "tokens_out": 304,
+     "seconds": 12.21,
+     "verify_seconds": 1.15
+    },
+    "verdict": {
+     "instance_id": "inserted_021",
+     "finding_id": "inserted_021-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: cookiecutter\n\nReported bug:\n  file: cookiecutter/generate.py\n  line: 109\n  description: The function returns None instead of the generated context object, breaking callers that expect a dictionary.\n  reasoning: The function loads and processes JSON data into a context dictionary (lines 82-108), but the return statement now returns None. This causes any code calling generate_context to receive None instead of the expected configuration data.\n\nThe changed code (AFTER the change), with line numbers:\n# cookiecutter/generate.py, function generate_context\n  70 | def generate_context(\n  71 |     context_file='cookiecutter.json', default_context=None, extra_context=None\n  72 | ):\n  73 |     \"\"\"Generate the context for a Cookiecutter project template.\n  74 | \n  75 |     Loads the JSON file as a Python object, with key being the JSON filename.\n  76 | \n  77 |     :param context_file: JSON file containing key/value pairs for populating\n  78 |         the cookiecutter's variables.\n  79 |     :param default_context: Dictionary containing config to take into account.\n  80 |     :param extra_context: Dictionary containing configuration overrides\n  81 |     \"\"\"\n  82 |     context = OrderedDict([])\n  83 | \n  84 |     try:\n  85 |         with open(context_file, encoding='utf-8') as file_handle:\n  86 |             obj = json.load(file_handle, object_pairs_hook=OrderedDict)\n  87 |     except ValueError as e:\n  88 |         # JSON decoding error.  Let's throw a new exception that is more\n  89 |         # friendly for the developer or user.\n  90 |         full_fpath = os.path.abspath(context_file)\n  91 |         json_exc_message = str(e)\n  92 |         our_exc_message = (\n  93 |             'JSON decoding error while loading \"{0}\".  Decoding'\n  94 |             ' error details: \"{1}\"'.format(full_fpath, json_exc_message)\n  95 |         )\n  96 |         raise ContextDecodingException(our_exc_message)\n  97 | \n  98 |     # Add the Python object to the context dictionary\n  99 |     file_name = os.path.split(context_file)[1]\n 100 |     file_stem = file_name.split('.')[0]\n 101 |     context[file_stem] = obj\n 102 | \n 103 |     # Overwrite context variable defaults with the default context from the\n 104 |     # user's global config, if available\n 105 |     if default_context:\n 106 |         apply_overwrites_to_context(obj, default_context)\n 107 |     if extra_context:\n 108 |         apply_overwrites_to_context(obj, extra_context)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: cookiecutter/main.py::cookiecutter\ndef cookiecutter(\n    template,\n    checkout=None,\n    no_input=False,\n    extra_context=None,\n    replay=False,\n    overwrite_if_exists=False,\n    output_dir='.',\n    config_file=None,\n    default_config=False,\n    password=None,\n    directory=None,\n    skip_if_file_exists=False,\n    accept_hooks=True,\n):\n    \"\"\"\n    Run Cookiecutter just as if using it from the command line.\n\n    :param template: A directory containing a project template directory,\n        or a URL to a git repository.\n    :param checkout: The branch, tag or commit ID to checkout after clone.\n    :param no_input: Prompt the user at command line for manual configuration?\n    :param extra_context: A dictionary of context that overrides default\n        and user configuration.\n    :param overwrite_if_exists: Overwrite the contents of output directory\n        if it exists\n    :param output_dir: Where to output the generated project dir into.\n    :param config_file: User configuration file path.\n    :param default_config: Use default values rather than a config file.\n    :param password: The password to use when extracting the repository.\n    :param directory: Relative path to a cookiecutter template in a repository.\n    :param accept_hooks: Accept pre and post hooks if set to `True`.\n    \"\"\"\n    if replay and ((no_input is not False) or (extra_context is not None)):\n        err_msg = (\n            \"You can not use both replay and no_input or extra_context \"\n            \"at the same time.\"\n        )\n        raise InvalidModeException(err_msg)\n\n    config_dict = get_user_config(\n        config_file=config_file, default_config=default_config,\n    )\n\n    repo_dir, cleanup = determine_repo_dir(\n        template=template,\n        abbreviations=config_dict['abbreviations'],\n        clone_to_dir=config_dict['cookiecutters_dir'],\n        checkout=checkout,\n        no_input=no_input,\n        password=password,\n        directory=directory,\n    )\n\n    template_name = os.path.basename(os.path.abspath(repo_dir))\n\n    if replay:\n        context = load(config_dict['replay_dir'], template_name)\n    else:\n        context_file = os.path.join(repo_dir, 'cookiecutter.json')\n\n# code: cookiecutter/cli.py::main\n@click.command(context_settings=dict(help_option_names=['-h', '--help']))\n@click.version_option(__version__, '-V', '--version', message=version_msg())\n@click.argument('template')\n@click.argument('extra_context', nargs=-1, callback=validate_extra_context)\n@click.option(\n    '--no-input',\n    is_flag=True,\n    help='Do not prompt for parameters and only use cookiecutter.json file content',\n)\n@click.option(\n    '-c', '--checkout', help='branch, tag or commit to checkout after git clone',\n)\n@click.option(\n    '--directory',\n    help='Directory within repo that holds cookiecutter.json file '\n    'for advanced repositories with multi templates in it',\n)\n@click.option(\n    '-v', '--verbose', is_flag=True, help='Print debug information', default=False\n)\n@click.option(\n    '--replay',\n    is_flag=True,\n    help='Do not prompt for parameters and only use information entered previously',\n)\n@click.option(\n    '-f',\n    '--overwrite-if-exists',\n    is_flag=True,\n    help='Overwrite the contents of the output directory if it already exists',\n)\n@click.option(\n    '-s',\n    '--skip-if-file-exists',\n    is_flag=True,\n    help='Skip the files in the corresponding directories if they already exist',\n    default=False,\n)\n@click.option(\n    '-o',\n    '--output-dir',\n    default='.',\n    type=click.Path(),\n    help='Where to output the generated project dir into',\n)\n@click.option(\n    '--config-file', type=click.Path(), default=None, help='User configuration file'\n)\n@click.option(\n    '--default-config',\n    is_flag=True,\n    help='Do not load a config file. Use the defaults instead',\n)\n@click.option(\n    '--debug-file',\n    type=click.Path(),\n    default=None,\n    help='File to be used as a stream for DEBUG logging',\n)\n@click.option(\n\n# code: cookiecutter/environment.py::ExtensionLoaderMixin\nclass ExtensionLoaderMixin(object):\n    \"\"\"Mixin providing sane loading of extensions specified in a given context.\n\n    The context is being extracted from the keyword arguments before calling\n    the next parent class in line of the child.\n    \"\"\"\n\n    def __init__(self, **kwargs):\n        \"\"\"Initialize the Jinja2 Environment object while loading extensions.\n\n        Does the following:\n\n        1. Establishes default_extensions (currently just a Time feature)\n        2. Reads extensions set in the cookiecutter.json _extensions key.\n        3. Attempts to load the extensions. Provides useful error if fails.\n        \"\"\"\n        context = kwargs.pop('context', {})\n\n        default_extensions = [\n            'cookiecutter.extensions.JsonifyExtension',\n            'cookiecutter.extensions.RandomStringExtension',\n            'cookiecutter.extensions.SlugifyExtension',\n            'jinja2_time.TimeExtension',\n        ]\n        extensions = default_extensions + self._read_extensions(context)\n\n        try:\n            super(ExtensionLoaderMixin, self).__init__(extensions=extensions, **kwargs)\n        except ImportError as err:\n            raise UnknownExtension('Unable to load extension: {}'.format(err))\n\n    def _read_extensions(self, context):\n        \"\"\"Return list of extensions as str to be passed on to the Jinja2 env.\n\n        If context does not contain the relevant info, return an empty\n        list instead.\n        \"\"\"\n        try:\n            extensions = context['cookiecutter']['_extensions']\n        except KeyError:\n            return []\n        else:\n            return [str(ext) for ext in extensions]\n\n# code: cookiecutter/prompt.py::read_user_dict\ndef read_user_dict(var_name, default_value):\n    \"\"\"Prompt the user to provide a dictionary of data.\n\n    :param str var_name: Variable as specified in the context\n    :param default_value: Value that will be returned if no input is provided\n    :return: A Python dictionary to use in the context.\n    \"\"\"\n    # Please see https://click.palletsprojects.com/en/7.x/api/#click.prompt\n    if not isinstance(default_value, dict):\n        raise TypeError\n\n    default_display = 'default'\n\n    user_value = click.prompt(\n        var_name, default=default_display, type=click.STRING, value_proc=process_json\n    )\n\n    if user_value == default_display:\n        # Return the given default w/o any processing\n        return default_value\n    return user_value\n\n# code: cookiecutter/cli.py::validate_extra_context\ndef validate_extra_context(ctx, param, value):\n    \"\"\"Validate extra context.\"\"\"\n    for s in value:\n        if '=' not in s:\n            raise click.BadParameter(\n                'EXTRA_CONTEXT should contain items of the form key=value; '\n                \"'{}' doesn't match that form\".format(s)\n            )\n\n    # Convert tuple -- e.g.: ('program_name=foobar', 'startsecs=66')\n    # to dict -- e.g.: {'program_name': 'foobar', 'startsecs': '66'}\n    return collections.OrderedDict(s.split('=', 1) for s in value) or None\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import json\nimport os\nfrom collections import OrderedDict\nfrom unittest.mock import patch, mock_open\n\n\ndef test_generate_context_returns_dict():\n    \"\"\"Test that generate_context returns the context dictionary.\"\"\"\n    \n    # Create a temporary JSON file for testing\n    with patch('os.path.abspath') as mock_abspath:\n        with patch('builtins.open', mock_open()) as mock_file:\n            # Setup mock to return a valid JSON object\n            mock_file.return_value.__enter__ = lambda self: None\n            mock_file.return_value.__exit__ = lambda *args: None\n            \n            # Create the JSON content that will be loaded\n            json_content = '{\"name\": \"test_project\", \"version\": 1}'\n            mock_file.return_value.read.return_value = json_content\n            \n            # Mock os.path.abspath to return a valid path\n            mock_abspath.return_value = '/tmp/test/cookiecutter.json'\n            \n            # Import the function after patching dependencies\n            from cookiecutter.generate import generate_context, ContextDecodingException\n            \n            # Call the function with no arguments\n            result = generate_context()\n    \n    # Assert that the function returns a dictionary (OrderedDict)\n    assert isinstance(result, dict), f\"Expected dict, got {type(result)}\"\n    assert 'name' in result, \"Expected 'name' key in context\"\n    assert 'version' in result, \"Expected 'version' key in context\"\n    assert result['name'] == 'test_project', \"Expected correct name value\"\n    assert result['version'] == 1, \"Expected correct version value\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1076,
+     "tokens_out": 367,
+     "seconds": 10.24,
+     "verify_seconds": 1.06
+    },
+    "verdict": {
+     "instance_id": "inserted_021",
+     "finding_id": "inserted_021-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, mock_open\nfrom cookiecutter.generate import generate_context\n\ndef test_generate_context_returns_dict():\n    \"\"\"Test that generate_context returns the generated context dictionary.\n\n    The function should load the JSON file and return the resulting context object,\n    not None. This is critical for callers expecting a dictionary with configuration data.\n    \"\"\"\n    import tempfile\n    import os\n    \n    json_content = '{\"name\": \"test_project\", \"version\": 1}'\n    \n    with tempfile.TemporaryDirectory() as tmpdir:\n        json_file = os.path.join(tmpdir, 'cookiecutter.json')\n        with open(json_file, 'w', encoding='utf-8') as f:\n            f.write(json_content)\n        \n        # Mock the open function to return our test file\n        with patch('builtins.open', mock_open(read_data=json_content)) as mock_file:\n            result = generate_context(context_file=json_file)\n            \n            # Assert that the function returns a dictionary, not None\n            assert result is not None, \"Expected result to be not None\"\n            assert isinstance(result, dict), f\"Expected dict, got {type(result)}\"\n            assert 'cookiecutter.json' in result, \"Expected context to contain loaded JSON data as key\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3277,
+     "tokens_out": 301,
+     "seconds": 13.1,
+     "verify_seconds": 1.13
+    },
+    "verdict": {
+     "instance_id": "inserted_021",
+     "finding_id": "inserted_021-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:07:39"
+}

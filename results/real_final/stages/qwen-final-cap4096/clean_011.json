@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_011",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:55:48",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_011-f1",
+    "file": "tqdm/contrib/wraps.py",
+    "line": 23,
+    "description": "The function returns early when numpy is available and the iterable is an ndarray, but ignores the 'start' parameter.",
+    "reasoning": "The original code allowed passing 'start' to enumerate (and np.ndenumerate), but the new early return for numpy arrays does not accept or use the 'start' argument, making it impossible to start enumeration from a non-zero index when using numpy arrays.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 819,
+   "tokens_out": 110,
+   "seconds": 4.08
+  }
+ },
+ "tests": {
+  "clean_011-f1": {
+   "rag": {
+    "test_code": "from __future__ import division\nimport sys\nfrom tqdm.contrib.wraps import tenumerate\nfrom tests_tqdm import with_setup, pretest, posttest, SkipTest, StringIO\n\n@with_setup(pretest, posttest)\ndef test_tenumerate_start_parameter():\n    \"\"\"Test that tenumerate passes 'start' to np.ndenumerate for numpy arrays.\"\"\"\n    try:\n        import numpy as np\n    except ImportError:\n        raise SkipTest\n    \n    # Create a numpy array with 5 elements\n    a = np.arange(5)\n    \n    # Test that the 'start' parameter is correctly passed to np.ndenumerate\n    # Expected behavior: enumerate should start from 'start', so first item's index should be 'start'\n    result = list(tenumerate(a, start=2))\n    \n    # Verify that the first element's index is 2 (the provided start value)\n    assert result[0][0] == 2, f\"Expected first index to be 2, got {result[0][0]}\"\n    \n    # Verify that subsequent indices increment correctly from the start\n    assert result[1][0] == 3, f\"Expected second index to be 3, got {result[1][0]}\"\n    \n    # Verify that the values match the array contents shifted by 'start'\n    expected_values = list(np.ndenumerate(a))\n    for i, (idx, val) in enumerate(result):\n        expected_idx = expected_values[i][0]\n        expected_val = expected_values[i][1]\n        assert idx == expected_idx + 2, f\"Index mismatch at position {i}: expected {expected_idx + 2}, got {idx}\"\n        assert val == expected_val, f\"Value mismatch at position {i}: expected {expected_val}, got {val}\"\n",
+    "retrieved": [
+     "tqdm/tests/tests_contrib.py::test_enumerate_numpy",
+     "tqdm/_tqdm_pandas.py::tqdm_pandas",
+     "tqdm/_monitor.py::TMonitor",
+     "tqdm/std.py::tqdm",
+     ".meta/.readme.rst#0:|Logo|"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3241,
+     "tokens_out": 415,
+     "seconds": 15.7,
+     "verify_seconds": 1.02
+    },
+    "verdict": {
+     "instance_id": "clean_011",
+     "finding_id": "clean_011-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/contrib/wraps.py\n  line: 23\n  description: The function returns early when numpy is available and the iterable is an ndarray, but ignores the 'start' parameter.\n  reasoning: The original code allowed passing 'start' to enumerate (and np.ndenumerate), but the new early return for numpy arrays does not accept or use the 'start' argument, making it impossible to start enumeration from a non-zero index when using numpy arrays.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/contrib/wraps.py, function tenumerate\n  13 | def tenumerate(iterable, start=0, total=None, **tqdm_kwargs):\n  14 |     \"\"\"\n  15 |     Equivalent of `numpy.ndenumerate` or builtin `enumerate`.\n  16 |     \"\"\"\n  17 |     try:\n  18 |         import numpy as np\n  19 |     except ImportError:\n  20 |         pass\n  21 |     else:\n  22 |         if isinstance(iterable, np.ndarray):\n  23 |             return tqdm(np.ndenumerate(iterable),\n  24 |                         total=total or len(iterable), **tqdm_kwargs)\n  25 |     return enumerate(tqdm(iterable, **tqdm_kwargs))\n\nRelated code and existing tests from the project (copy their imports and style):\n# test: tqdm/tests/tests_contrib.py::test_enumerate_numpy\nfrom __future__ import division\nimport sys\nfrom tqdm.contrib.wraps import tenumerate, tzip, tmap, thread_map, process_map\nfrom tests_tqdm import with_setup, pretest, posttest, SkipTest, StringIO, \\\n\n@with_setup(pretest, posttest)\ndef test_enumerate_numpy():\n    \"\"\"Test contrib.wraps.tenumerate(numpy.ndarray)\"\"\"\n    try:\n        import numpy as np\n    except ImportError:\n        raise SkipTest\n    with closing(StringIO()) as our_file:\n        a = np.arange(9)\n        assert list(tenumerate(a, file=our_file)) == list(np.ndenumerate(a))\n\n# code: tqdm/_tqdm_pandas.py::tqdm_pandas\ndef tqdm_pandas(tclass, *targs, **tkwargs):\n    \"\"\"\n    Registers the given `tqdm` instance with\n    `pandas.core.groupby.DataFrameGroupBy.progress_apply`.\n    It will even close() the `tqdm` instance upon completion.\n\n    Parameters\n    ----------\n    tclass  : tqdm class you want to use (eg, tqdm, tqdm_notebook, etc)\n    targs and tkwargs  : arguments for the tqdm instance\n\n    Examples\n    --------\n    >>> import pandas as pd\n    >>> import numpy as np\n    >>> from tqdm import tqdm, tqdm_pandas\n    >>>\n    >>> df = pd.DataFrame(np.random.randint(0, 100, (100000, 6)))\n    >>> tqdm_pandas(tqdm, leave=True)  # can use tqdm_gui, optional kwargs, etc\n    >>> # Now you can use `progress_apply` instead of `apply`\n    >>> df.groupby(0).progress_apply(lambda x: x**2)\n\n    References\n    ----------\n    https://stackoverflow.com/questions/18603270/\n    progress-indicator-during-pandas-operations-python\n    \"\"\"\n    from tqdm import TqdmDeprecationWarning\n\n    if isinstance(tclass, type) or (getattr(tclass, '__name__', '').startswith(\n            'tqdm_')):  # delayed adapter case\n        TqdmDeprecationWarning(\"\"\"\\\nPlease use `tqdm.pandas(...)` instead of `tqdm_pandas(tqdm, ...)`.\n\"\"\", fp_write=getattr(tkwargs.get('file', None), 'write', sys.stderr.write))\n        tclass.pandas(*targs, **tkwargs)\n    else:\n        TqdmDeprecationWarning(\"\"\"\\\nPlease use `tqdm.pandas(...)` instead of `tqdm_pandas(tqdm(...))`.\n\"\"\", fp_write=getattr(tclass.fp, 'write', sys.stderr.write))\n        type(tclass).pandas(deprecated_t=tclass)\n\n# code: tqdm/_monitor.py::TMonitor\nclass TMonitor(Thread):\n    \"\"\"\n    Monitoring thread for tqdm bars.\n    Monitors if tqdm bars are taking too much time to display\n    and readjusts miniters automatically if necessary.\n\n    Parameters\n    ----------\n    tqdm_cls  : class\n        tqdm class to use (can be core tqdm or a submodule).\n    sleep_interval  : fload\n        Time to sleep between monitoring checks.\n    \"\"\"\n\n    # internal vars for unit testing\n    _time = None\n    _event = None\n\n    def __init__(self, tqdm_cls, sleep_interval):\n        Thread.__init__(self)\n        self.daemon = True  # kill thread when main killed (KeyboardInterrupt)\n        self.was_killed = Event()\n        self.woken = 0  # last time woken up, to sync with monitor\n        self.tqdm_cls = tqdm_cls\n        self.sleep_interval = sleep_interval\n        if TMonitor._time is not None:\n            self._time = TMonitor._time\n        else:\n            self._time = time\n        if TMonitor._event is not None:\n            self._event = TMonitor._event\n        else:\n            self._event = Event\n        atexit.register(self.exit)\n        self.start()\n\n    def exit(self):\n        self.was_killed.set()\n        if self is not current_thread():\n            self.join()\n        return self.report()\n\n    def get_instances(self):\n        # returns a copy of started `tqdm_cls` instances\n        return [i for i in self.tqdm_cls._instances.copy()\n                # Avoid race by checking that the instance started\n                if hasattr(i, 'start_t')]\n\n    def run(self):\n        cur_t = self._time()\n        while True:\n            # After processing and before sleeping, notify that we woke\n            # Need to be done just before sleeping\n            self.woken = cur_t\n            # Sleep some time...\n            self.was_killed.wait(self.sleep_interval)\n            # Quit if killed\n            if self.was_killed.is_set():\n                return\n            # Then monitor!\n\n# code: tqdm/std.py::tqdm\nclass tqdm(Comparable):\n    \"\"\"\n    Decorate an iterable object, returning an iterator which acts exactly\n    like the original iterable, but prints a dynamically updating\n    progressbar every time a value is requested.\n    \"\"\"\n\n    monitor_interval = 10  # set to 0 to disable the thread\n    monitor = None\n\n    @staticmethod\n    def format_sizeof(num, suffix='', divisor=1000):\n        \"\"\"\n        Formats a number (greater than unity) with SI Order of Magnitude\n        prefixes.\n\n        Parameters\n        ----------\n        num  : float\n            Number ( >= 1) to format.\n        suffix  : str, optional\n            Post-postfix [default: ''].\n        divisor  : float, optional\n            Divisor between prefixes [default: 1000].\n\n        Returns\n        -------\n        out  : str\n            Number with Order of Magnitude SI unit postfix.\n        \"\"\"\n        for unit in ['', 'k', 'M', 'G', 'T', 'P', 'E', 'Z']:\n            if abs(num) < 999.5:\n                if abs(num) < 99.95:\n                    if abs(num) < 9.995:\n                        return '{0:1.2f}'.format(num) + unit + suffix\n                    return '{0:2.1f}'.format(num) + unit + suffix\n                return '{0:3.0f}'.format(num) + unit + suffix\n            num /= divisor\n        return '{0:3.1f}Y'.format(num) + suffix\n\n    @staticmethod\n    def format_interval(t):\n        \"\"\"\n        Formats a number of seconds as a clock time, [H:]MM:SS\n\n        Parameters\n        ----------\n        t  : int\n            Number of seconds.\n\n        Returns\n        -------\n        out  : str\n            [H:]MM:SS\n        \"\"\"\n        mins, s = divmod(int(t), 60)\n        h, m = divmod(mins, 60)\n        if h:\n            return '{0:d}:{1:02d}:{2:02d}'.format(h, m, s)\n        else:\n\n# doc: .meta/.readme.rst#0:|Logo|\n|Logo|\n\ntqdm\n====\n\n|Py-Versions| |Versions| |Conda-Forge-Status| |Docker| |Snapcraft|\n\n|Build-Status| |Coverage-Status| |Branch-Coverage-Status| |Codacy-Grade| |Libraries-Rank| |PyPI-Downloads|\n\n|DOI| |LICENCE| |OpenHub-Status| |binder-demo| |notebook-demo| |awesome-python|\n\n``tqdm`` means \"progress\" in Arabic (*taqadum*, \u062a\u0642\u062f\u0651\u0645)\nand is an abbreviation for \"I love you so much\" in Spanish (*te quiero demasiado*).\n\nInstantly make your loops show a smart progress meter - just wrap any\niterable with ``tqdm(iterable)``, and you're done!\n\n.. code:: python\n\n    from tqdm import tqdm\n    for i in tqdm(range(10000)):\n        ...\n\n``76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 | 7568/10000 [00:33<00:10, 229.00it/s]``\n\n``trange(N)`` can be also used as a convenient shortcut for\n``tqdm(xrange(N))``.\n\n|Screenshot|\n    |Video| |Slides|\n\nIt can also be executed as a module with pipes:\n\n.. code:: sh\n\n    $ seq 9999999 | tqdm --bytes | wc -l\n    75.2MB [00:00, 217MB/s]\n    9999999\n    $ 7z a -bd -r backup.7z docs/ | grep Compressing | \\\n        tqdm --total $(find docs/ -type f | wc -l) --unit files >> backup.log\n    100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 8014/8014 [01:37<00:00, 82.29files/s]\n\nOverhead is low -- about 60ns per iteration (80ns with ``tqdm.gui``), and is\nunit tested against performance regression.\nBy comparison, the well-established\n`ProgressBar <https://github.com/niltonvolpato/python-progressbar>`__ has\nan 800ns/iter overhead.\n\nIn addition to its low overhead, ``tqdm`` uses smart algorithms to predict\nthe remaining time and to skip unnecessary iteration displays, which allows\nfor a negligible overhead in most cases.\n\n``tqdm`` works on any platform\n(Linux, Windows, Mac, FreeBSD, NetBSD, Solaris/SunOS),\nin any console or in a GUI, and is also friendly with IPython/Jupyter notebooks.\n\n``tqdm`` does not require any dependencies (not even ``curses``!), just\nPython and an environment supporting ``carriage return \\r`` and\n``line feed \\n`` control characters.\n\n------------------------------------------\n\n.. contents:: Table of contents\n   :backlinks: top\n   :local:\n\n\nInstallation\n------------\n\nLatest PyPI stable release\n~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Versions| |PyPI-Downloads| |Libraries-Dependents|\n\n.. code:: sh\n\n    pip install tqdm\n\nLatest development release on GitHub\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|GitHub-Status| |GitHub-Stars| |GitHub-Commits| |GitHub-Forks| |GitHub-Updated|\n\nPull and install in the current directory:\n\n.. code:: sh\n\n    pip install -e git+https://github.com/tqdm/tqdm.git@master#egg=tqdm\n\nLatest Conda release\n~~~~~~~~~~~~~~~~~~~~\n\n|Conda-Forge-Status|\n\n.. code:: sh\n\n    conda install -c conda-forge tqdm\n\nLatest Snapcraft release\n~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Snapcraft|\n\nThere are 3 channels to choose from:\n\n.. code:: sh\n\n    snap install tqdm  # implies --stable, i.e. latest tagged release\n    snap install tqdm  --candidate  # master branch\n    snap install tqdm  --edge  # devel branch\n\nLatest Docker release\n~~~~~~~~~~~~~~~~~~~~~\n\n|Dock\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import numpy as np\nfrom tqdm.contrib.wraps import tenumerate\n\ndef test_tenumerates_numpy_array_with_start():\n    \"\"\"\n    Test that tenumerate passes 'start' to np.ndenumerate when the iterable is a numpy array.\n    \n    Expected behavior: When given a numpy array and a non-zero 'start', the returned iterator\n    should yield (index, value) pairs starting from 'start'.\n    \"\"\"\n    arr = np.array([10, 20, 30])\n    result_iter = tenumerate(arr, start=5)\n    \n    # The first yielded index should be 5, not 0\n    first_index, first_value = next(result_iter)\n    assert first_index == 5, f\"Expected first index to be 5, got {first_index}\"\n    assert first_value == 10, f\"Expected first value to be 10, got {first_value}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 696,
+     "tokens_out": 219,
+     "seconds": 6.27,
+     "verify_seconds": 1.02
+    },
+    "verdict": {
+     "instance_id": "clean_011",
+     "finding_id": "clean_011-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "from __future__ import division\nimport sys\nfrom tqdm.contrib.wraps import tenumerate\nfrom tests_tqdm import with_setup, pretest, posttest, SkipTest, StringIO\n\n@with_setup(pretest, posttest)\ndef test_tenumerate_start_parameter():\n    \"\"\"Test that tenumerate passes 'start' to np.ndenumerate for numpy arrays.\"\"\"\n    try:\n        import numpy as np\n    except ImportError:\n        raise SkipTest\n    \n    # Create a numpy array with 5 elements\n    a = np.arange(5)\n    \n    # Test that the 'start' parameter is correctly passed to np.ndenumerate\n    # Expected behavior: enumerate should start from 'start', so first item's index should be 'start'\n    result = list(tenumerate(a, start=2))\n    \n    # Verify that the first element's index is 2 (the provided start value)\n    assert result[0][0] == 2, f\"Expected first index to be 2, got {result[0][0]}\"\n    \n    # Verify that subsequent indices increment correctly from the start\n    assert result[1][0] == 3, f\"Expected second index to be 3, got {result[1][0]}\"\n    \n    # Verify that the values match the array contents shifted by 'start'\n    expected_values = list(np.ndenumerate(a))\n    for i, (idx, val) in enumerate(result):\n        expected_idx = expected_values[i][0]\n        expected_val = expected_values[i][1]\n        assert idx == expected_idx + 2, f\"Index mismatch at position {i}: expected {expected_idx + 2}, got {idx}\"\n        assert val == expected_val, f\"Value mismatch at position {i}: expected {expected_val}, got {val}\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3869,
+     "tokens_out": 417,
+     "seconds": 17.07,
+     "verify_seconds": 1.0
+    },
+    "verdict": {
+     "instance_id": "clean_011",
+     "finding_id": "clean_011-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:56:35"
+}

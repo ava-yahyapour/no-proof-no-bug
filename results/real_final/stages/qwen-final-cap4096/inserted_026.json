@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_026",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:50:29",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_026-f1",
+    "file": "youtube_dl/utils.py",
+    "line": 2596,
+    "description": "The function always returns None instead of a boolean result.",
+    "reasoning": "The docstring states the function should return True or False, but the new code unconditionally returns None, breaking all callers that expect a boolean filter result.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 526,
+   "tokens_out": 75,
+   "seconds": 2.82
+  }
+ },
+ "tests": {
+  "inserted_026-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom youtube_dl.utils import match_str\n\ndef test_match_str_returns_boolean():\n    \"\"\"Test that match_str returns a boolean value as documented.\"\"\"\n    # Test case 1: filter matches a key-value pair\n    dct = {'title': 'test video'}\n    result = match_str('title=test', dct)\n    assert result is True, f\"Expected True for matching filter, got {result}\"\n    \n    # Test case 2: filter does not match any key-value pair\n    dct = {'title': 'other video'}\n    result = match_str('title=test', dct)\n    assert result is False, f\"Expected False for non-matching filter, got {result}\"\n    \n    # Test case 3: filter with operator that doesn't match\n    dct = {'duration': 120}\n    result = match_str('duration=60', dct)\n    assert result is False, f\"Expected False for non-matching numeric filter, got {result}\"\n    \n    # Test case 4: empty dictionary with no matching keys\n    dct = {}\n    result = match_str('title=test', dct)\n    assert result is False, f\"Expected False when key not in dict, got {result}\"\n",
+    "retrieved": [
+     "youtube_dl/utils.py::_match_one",
+     "youtube_dl/postprocessor/common.py::PostProcessor",
+     "youtube_dl/extractor/seeker.py::SeekerIE",
+     "youtube_dl/utils.py::DateRange",
+     "docs/module_guide.rst#0:Using the ``youtube_dl`` module"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3321,
+     "tokens_out": 291,
+     "seconds": 13.08,
+     "verify_seconds": 8.71
+    },
+    "verdict": {
+     "instance_id": "inserted_026",
+     "finding_id": "inserted_026-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: Expected True for matching filter, got False assert False is True); after=failed (AssertionError: Expected True for matching filter, got None assert None is True)"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: youtube-dl\n\nReported bug:\n  file: youtube_dl/utils.py\n  line: 2596\n  description: The function always returns None instead of a boolean result.\n  reasoning: The docstring states the function should return True or False, but the new code unconditionally returns None, breaking all callers that expect a boolean filter result.\n\nThe changed code (AFTER the change), with line numbers:\n# youtube_dl/utils.py, function match_str\n2593 | def match_str(filter_str, dct):\n2594 |     \"\"\" Filter a dictionary with a simple string syntax. Returns True (=passes filter) or false \"\"\"\n2595 | \n2596 |     return None\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: youtube_dl/utils.py::_match_one\ndef _match_one(filter_part, dct):\n    COMPARISON_OPERATORS = {\n        '<': operator.lt,\n        '<=': operator.le,\n        '>': operator.gt,\n        '>=': operator.ge,\n        '=': operator.eq,\n        '!=': operator.ne,\n    }\n    operator_rex = re.compile(r'''(?x)\\s*\n        (?P<key>[a-z_]+)\n        \\s*(?P<op>%s)(?P<none_inclusive>\\s*\\?)?\\s*\n        (?:\n            (?P<intval>[0-9.]+(?:[kKmMgGtTpPeEzZyY]i?[Bb]?)?)|\n            (?P<quote>[\"\\'])(?P<quotedstrval>(?:\\\\.|(?!(?P=quote)|\\\\).)+?)(?P=quote)|\n            (?P<strval>(?![0-9.])[a-z0-9A-Z]*)\n        )\n        \\s*$\n        ''' % '|'.join(map(re.escape, COMPARISON_OPERATORS.keys())))\n    m = operator_rex.search(filter_part)\n    if m:\n        op = COMPARISON_OPERATORS[m.group('op')]\n        actual_value = dct.get(m.group('key'))\n        if (m.group('quotedstrval') is not None or\n            m.group('strval') is not None or\n            # If the original field is a string and matching comparisonvalue is\n            # a number we should respect the origin of the original field\n            # and process comparison value as a string (see\n            # https://github.com/rg3/youtube-dl/issues/11082).\n            actual_value is not None and m.group('intval') is not None and\n                isinstance(actual_value, compat_str)):\n            if m.group('op') not in ('=', '!='):\n                raise ValueError(\n                    'Operator %s does not support string values!' % m.group('op'))\n            comparison_value = m.group('quotedstrval') or m.group('strval') or m.group('intval')\n            quote = m.group('quote')\n            if quote is not None:\n                comparison_value = comparison_value.replace(r'\\%s' % quote, quote)\n        else:\n            try:\n                comparison_value = int(m.group('intval'))\n            except ValueError:\n                comparison_value = parse_filesize(m.group('intval'))\n                if comparison_value is None:\n                    comparison_value = parse_filesize(m.group('intval') + 'B')\n                if comparison_value is None:\n                    raise ValueError(\n                        'Invalid integer value %r in filter part %r' % (\n                            m.group('intval'), filter_part))\n        if actual_value is None:\n            return m.group('none_inclusive')\n        return op(actual_value, comparison_value)\n\n    UNARY_OPERATORS = {\n        '': lambda v: (v is True) if isinstance(v, bool) else (v is not None),\n        '!': lambda v: (v is False) if isinstance(v, bool) else (v is None),\n    }\n    operator_rex = re.compile(r'''(?x)\\s*\n        (?P<op>%s)\\s*(?P<key>[a-z_]+)\n        \\s*$\n\n# code: youtube_dl/postprocessor/common.py::PostProcessor\nclass PostProcessor(object):\n    \"\"\"Post Processor class.\n\n    PostProcessor objects can be added to downloaders with their\n    add_post_processor() method. When the downloader has finished a\n    successful download, it will take its internal chain of PostProcessors\n    and start calling the run() method on each one of them, first with\n    an initial argument and then with the returned value of the previous\n    PostProcessor.\n\n    The chain will be stopped if one of them ever returns None or the end\n    of the chain is reached.\n\n    PostProcessor objects follow a \"mutual registration\" process similar\n    to InfoExtractor objects.\n\n    Optionally PostProcessor can use a list of additional command-line arguments\n    with self._configuration_args.\n    \"\"\"\n\n    _downloader = None\n\n    def __init__(self, downloader=None):\n        self._downloader = downloader\n\n    def set_downloader(self, downloader):\n        \"\"\"Sets the downloader for this PP.\"\"\"\n        self._downloader = downloader\n\n    def run(self, information):\n        \"\"\"Run the PostProcessor.\n\n        The \"information\" argument is a dictionary like the ones\n        composed by InfoExtractors. The only difference is that this\n        one has an extra field called \"filepath\" that points to the\n        downloaded file.\n\n        This method returns a tuple, the first element is a list of the files\n        that can be deleted, and the second of which is the updated\n        information.\n\n        In addition, this method may raise a PostProcessingError\n        exception if post processing fails.\n        \"\"\"\n        return [], information  # by default, keep file and do nothing\n\n    def try_utime(self, path, atime, mtime, errnote='Cannot update utime of file'):\n        try:\n            os.utime(encodeFilename(path), (atime, mtime))\n        except Exception:\n            self._downloader.report_warning(errnote)\n\n    def _configuration_args(self, default=[]):\n        return cli_configuration_args(self._downloader.params, 'postprocessor_args', default)\n\n# code: youtube_dl/extractor/seeker.py::SeekerIE\nclass SeekerIE(InfoExtractor):\n    _VALID_URL = r'https?://(?:www\\.)?seeker\\.com/(?P<display_id>.*)-(?P<article_id>\\d+)\\.html'\n    _TESTS = [{\n        # player.loadRevision3Item\n        'url': 'http://www.seeker.com/should-trump-be-required-to-release-his-tax-returns-1833805621.html',\n        'md5': '30c1dc4030cc715cf05b423d0947ac18',\n        'info_dict': {\n            'id': '76243',\n            'ext': 'webm',\n            'title': 'Should Trump Be Required To Release His Tax Returns?',\n            'description': 'Donald Trump has been secretive about his \"big,\" \"beautiful\" tax returns. So what can we learn if he decides to release them?',\n            'uploader': 'Seeker Daily',\n            'uploader_id': 'seekerdaily',\n        }\n    }, {\n        'url': 'http://www.seeker.com/changes-expected-at-zoos-following-recent-gorilla-lion-shootings-1834116536.html',\n        'playlist': [\n            {\n                'md5': '83bcd157cab89ad7318dd7b8c9cf1306',\n                'info_dict': {\n                    'id': '67558',\n                    'ext': 'mp4',\n                    'title': 'The Pros & Cons Of Zoos',\n                    'description': 'Zoos are often depicted as a terrible place for animals to live, but is there any truth to this?',\n                    'uploader': 'DNews',\n                    'uploader_id': 'dnews',\n                },\n            }\n        ],\n        'info_dict': {\n            'id': '1834116536',\n            'title': 'After Gorilla Killing, Changes Ahead for Zoos',\n            'description': 'The largest association of zoos and others are hoping to learn from recent incidents that led to the shooting deaths of a gorilla and two lions.',\n        },\n    }]\n\n    def _real_extract(self, url):\n        display_id, article_id = re.match(self._VALID_URL, url).groups()\n        webpage = self._download_webpage(url, display_id)\n        mobj = re.search(r\"player\\.loadRevision3Item\\('([^']+)'\\s*,\\s*(\\d+)\\);\", webpage)\n        if mobj:\n            playlist_type, playlist_id = mobj.groups()\n            return self.url_result(\n                'revision3:%s:%s' % (playlist_type, playlist_id), 'Revision3Embed', playlist_id)\n        else:\n            entries = [self.url_result('revision3:video_id:%s' % video_id, 'Revision3Embed', video_id) for video_id in re.findall(\n                r'<iframe[^>]+src=[\\'\"](?:https?:)?//api\\.seekernetwork\\.com/player/embed\\?videoId=(\\d+)', webpage)]\n            return self.playlist_result(\n                entries, article_id, self._og_search_title(webpage), self._og_search_description(webpage))\n\n# code: youtube_dl/utils.py::DateRange\nclass DateRange(object):\n    \"\"\"Represents a time interval between two dates\"\"\"\n\n    def __init__(self, start=None, end=None):\n        \"\"\"start and end must be strings in the format accepted by date\"\"\"\n        if start is not None:\n            self.start = date_from_str(start)\n        else:\n            self.start = datetime.datetime.min.date()\n        if end is not None:\n            self.end = date_from_str(end)\n        else:\n            self.end = datetime.datetime.max.date()\n        if self.start > self.end:\n            raise ValueError('Date range: \"%s\" , the start date must be before the end date' % self)\n\n    @classmethod\n    def day(cls, day):\n        \"\"\"Returns a range that only contains the given day\"\"\"\n        return cls(day, day)\n\n    def __contains__(self, date):\n        \"\"\"Check if the date is in the range\"\"\"\n        if not isinstance(date, datetime.date):\n            date = date_from_str(date)\n        return self.start <= date <= self.end\n\n    def __str__(self):\n        return '%s - %s' % (self.start.isoformat(), self.end.isoformat())\n\n# doc: docs/module_guide.rst#0:Using the ``youtube_dl`` module\nUsing the ``youtube_dl`` module\n===============================\n\nWhen using the ``youtube_dl`` module, you start by creating an instance of :class:`YoutubeDL` and adding all the available extractors:\n\n.. code-block:: python\n\n    >>> from youtube_dl import YoutubeDL\n    >>> ydl = YoutubeDL()\n    >>> ydl.add_default_info_extractors()\n\nExtracting video information\n----------------------------\n\nYou use the :meth:`YoutubeDL.extract_info` method for getting the video information, which returns a dictionary:\n\n.. code-block:: python\n\n    >>> info = ydl.extract_info('http://www.youtube.com/watch?v=BaW_jenozKc', download=False)\n    [youtube] Setting language\n    [youtube] BaW_jenozKc: Downloading webpage\n    [youtube] BaW_jenozKc: Downloading video info webpage\n    [youtube] BaW_jenozKc: Extracting video information\n    >>> info['title']\n    'youtube-dl test video \"\\'/\\\\\u00e4\u21ad\ud835\udd50'\n    >>> info['height'], info['width']\n    (720, 1280)\n\nIf you want to download or play the video you can get its url:\n\n.. code-block:: python\n\n    >>> info['url']\n    'https://...'\n\nExtracting playlist information\n-------------------------------\n\nThe playlist information is extracted in a similar way, but the dictionary is a bit different:\n\n.. code-block:: python\n\n    >>> playlist = ydl.extract_info('http://www.ted.com/playlists/13/open_source_open_world', download=False)\n    [TED] open_source_open_world: Downloading playlist webpage\n    ...\n    >>> playlist['title']\n    'Open-source, open world'\n\n\n\nYou can access the videos in the playlist with the ``entries`` field:\n\n.. code-block:: python\n\n    >>> for video in playlist['entries']:\n    ...     print('Video #%d: %s' % (video['playlist_index'], video['title']))\n\n    Video #1: How Arduino is open-sourcing imagination\n    Video #2: The year open data went worldwide\n    Video #3: Massive-scale online collaboration\n    Video #4: The art of asking\n    Video #5: How cognitive surplus will change the world\n    Video #6: The birth of Wikipedia\n    Video #7: Coding a better government\n    Video #8: The era of open innovation\n    Video #9: The currency of the new economy is trust\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom youtube_dl.utils import match_str\n\ndef test_match_str_returns_boolean():\n    \"\"\"\n    Test that match_str returns a boolean value (True or False) as documented.\n    The function should filter a dictionary using a simple string syntax.\n    With an empty filter string and an empty dict, it should return True (passes filter).\n    \"\"\"\n    result = match_str('', {})\n    assert isinstance(result, bool), f\"Expected boolean, got {type(result)}\"\n    assert result is True, f\"Expected True for empty filter on empty dict, got {result}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 536,
+     "tokens_out": 145,
+     "seconds": 4.39,
+     "verify_seconds": 8.7
+    },
+    "verdict": {
+     "instance_id": "inserted_026",
+     "finding_id": "inserted_026-f1",
+     "before_result": "crashed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=crashed (ValueError: Invalid filter part ''); after=failed (AssertionError: Expected boolean, got <class 'NoneType'> assert False + where False = isinstance(None, bool))"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom youtube_dl.utils import match_str\n\ndef test_match_str_returns_boolean():\n    \"\"\"Test that match_str returns a boolean value as documented.\"\"\"\n    # Test case 1: filter matches a key-value pair\n    dct = {'title': 'test video'}\n    result = match_str('title=test', dct)\n    assert result is True, f\"Expected True for matching filter, got {result}\"\n    \n    # Test case 2: filter does not match any key-value pair\n    dct = {'title': 'other video'}\n    result = match_str('title=test', dct)\n    assert result is False, f\"Expected False for non-matching filter, got {result}\"\n    \n    # Test case 3: filter with operator that doesn't match\n    dct = {'duration': 120}\n    result = match_str('duration=60', dct)\n    assert result is False, f\"Expected False for non-matching numeric filter, got {result}\"\n    \n    # Test case 4: empty dictionary with no matching keys\n    dct = {}\n    result = match_str('title=test', dct)\n    assert result is False, f\"Expected False when key not in dict, got {result}\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3861,
+     "tokens_out": 291,
+     "seconds": 14.21,
+     "verify_seconds": 9.17
+    },
+    "verdict": {
+     "instance_id": "inserted_026",
+     "finding_id": "inserted_026-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: Expected True for matching filter, got False assert False is True); after=failed (AssertionError: Expected True for matching filter, got None assert None is True)"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:51:33"
+}

@@ -1,0 +1,90 @@
+{
+ "instance_id": "inserted_007",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T00:57:49",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_007-f1",
+    "file": "pysnooper/variables.py",
+    "line": 14,
+    "description": "The function returns a boolean indicating whether parentheses are needed for attribute access, but the comparison logic is flawed.",
+    "reasoning": "Comparing compiled bytecode of '{}.x'.format(source) with '({}).x'.format(source) is unreliable because Python's compiler may optimize away unnecessary parentheses in certain contexts, leading to false positives or negatives depending on the source string.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 554,
+   "tokens_out": 103,
+   "seconds": 3.51
+  }
+ },
+ "tests": {
+  "inserted_007-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom pysnooper.variables import needs_parentheses\n\ndef test_needs_parentheses_logic():\n    \"\"\"\n    Test that needs_parentheses correctly identifies when parentheses are needed.\n    \n    The function should return True only when the attribute access is ambiguous\n    (e.g., accessing an attribute on a class name or variable that could be confused\n    with another identifier). It should return False for simple attribute accesses\n    where parentheses would not change the meaning.\n    \"\"\"\n    # Test case 1: Simple attribute access - no parentheses needed\n    assert needs_parentheses('x.y') == False, \\\n        'Simple attribute access x.y should not need parentheses'\n    \n    # Test case 2: Attribute access with parentheses - should be consistent\n    # The function compares bytecode of 'x.y' vs '(x).y'\n    # If they produce the same bytecode, parentheses are not needed\n    result_with_parens = needs_parentheses('(x).y')\n    assert result_with_parens == False, \\\n        'Parenthesized attribute access (x).y should not need additional parentheses'\n    \n    # Test case 3: Attribute access on class name - parentheses may be needed\n    # When accessing an attribute on a class, we might need parentheses to avoid confusion\n    result_class = needs_parentheses('MyClass.attr')\n    # This should return True if the bytecode differs (indicating potential ambiguity)\n    # or False if Python optimizes them away consistently\n    assert isinstance(result_class, bool), \\\n        'needs_parentheses must return a boolean value'\n    \n    # Test case 4: Ensure the function returns a boolean\n    for source in ['a.b', '(a).b', 'MyClass.attr', 'obj.method']:\n        result = needs_parentheses(source)\n        assert isinstance(result, bool), f\"needs_parentheses({source!r}) must return a boolean\"\n",
+    "retrieved": [
+     "pysnooper/variables.py::BaseVariable",
+     "pysnooper/tracer.py::get_source_from_frame",
+     "pysnooper/tracer.py::Tracer",
+     "tests/test_chinese.py::test_chinese",
+     "README.md#0:PySnooper - Never use print for debugging again #"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2330,
+     "tokens_out": 442,
+     "seconds": 14.65,
+     "verify_seconds": 2.57
+    },
+    "verdict": {
+     "instance_id": "inserted_007",
+     "finding_id": "inserted_007-f1",
+     "before_result": "passed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, failed after; pysnooper/variables.py:14"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/variables.py\n  line: 14\n  description: The function returns a boolean indicating whether parentheses are needed for attribute access, but the comparison logic is flawed.\n  reasoning: Comparing compiled bytecode of '{}.x'.format(source) with '({}).x'.format(source) is unreliable because Python's compiler may optimize away unnecessary parentheses in certain contexts, leading to false positives or negatives depending on the source string.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/variables.py, function needs_parentheses\n  10 | def needs_parentheses(source):\n  11 |     def code(s):\n  12 |         return compile(s, '<variable>', 'eval').co_code\n  13 | \n  14 |     return code('{}.x'.format(source)) == code('({}).x'.format(source))\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/variables.py::BaseVariable\nclass BaseVariable(pycompat.ABC):\n    def __init__(self, source, exclude=()):\n        self.source = source\n        self.exclude = utils.ensure_tuple(exclude)\n        self.code = compile(source, '<variable>', 'eval')\n        if needs_parentheses(source):\n            self.unambiguous_source = '({})'.format(source)\n        else:\n            self.unambiguous_source = source\n\n    def items(self, frame):\n        try:\n            main_value = eval(self.code, frame.f_globals or {}, frame.f_locals)\n        except Exception:\n            return ()\n        return self._items(main_value)\n\n    @abc.abstractmethod\n    def _items(self, key):\n        raise NotImplementedError\n\n# code: pysnooper/tracer.py::get_source_from_frame\ndef get_source_from_frame(frame):\n    globs = frame.f_globals or {}\n    module_name = globs.get('__name__')\n    file_name = frame.f_code.co_filename\n    cache_key = (module_name, file_name)\n    try:\n        return source_cache[cache_key]\n    except KeyError:\n        pass\n    loader = globs.get('__loader__')\n\n    source = None\n    if hasattr(loader, 'get_source'):\n        try:\n            source = loader.get_source(module_name)\n        except ImportError:\n            pass\n        if source is not None:\n            source = source.splitlines()\n    if source is None:\n        ipython_filename_match = ipython_filename_pattern.match(file_name)\n        if ipython_filename_match:\n            entry_number = int(ipython_filename_match.group(1))\n            try:\n                import IPython\n                ipython_shell = IPython.get_ipython()\n                ((_, _, source_chunk),) = ipython_shell.history_manager. \\\n                                  get_range(0, entry_number, entry_number + 1)\n                source = source_chunk.splitlines()\n            except Exception:\n                pass\n        else:\n            try:\n                with open(file_name, 'rb') as fp:\n                    source = fp.read().splitlines()\n            except utils.file_reading_errors:\n                pass\n    if source is None:\n        source = UnavailableSource()\n\n    # If we just read the source from a file, or if the loader did not\n    # apply tokenize.detect_encoding to decode the source into a\n    # string, then we should do that ourselves.\n    if isinstance(source[0], bytes):\n        encoding = 'utf-8'\n        for line in source[:2]:\n            # File coding may be specified. Match pattern from PEP-263\n            # (https://www.python.org/dev/peps/pep-0263/)\n            match = re.search(br'coding[:=]\\s*([-\\w.]+)', line)\n            if match:\n                encoding = match.group(1).decode('ascii')\n                break\n        source = [pycompat.text_type(sline, encoding, 'replace') for sline in\n                  source]\n\n    source_cache[cache_key] = source\n    return source\n\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    '''\n    Snoop on the function, writing everything it's doing to stderr.\n\n    This is useful for debugging.\n\n    When you decorate a function with `@pysnooper.snoop()`\n    or wrap a block of code in `with pysnooper.snoop():`, you'll get a log of\n    every line that ran in the function and a play-by-play of every local\n    variable that changed.\n\n    If stderr is not easily accessible for you, you can redirect the output to\n    a file::\n\n        @pysnooper.snoop('/my/log/file.log')\n\n    See values of some expressions that aren't local variables::\n\n        @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n\n    Expand values to see all their attributes or items of lists/dictionaries:\n\n        @pysnooper.snoop(watch_explode=('foo', 'self'))\n\n    (see Advanced Usage in the README for more control)\n\n    Show snoop lines for functions that your function calls::\n\n        @pysnooper.snoop(depth=2)\n\n    Start all snoop lines with a prefix, to grep for them easily::\n\n        @pysnooper.snoop(prefix='ZZZ ')\n\n    On multi-threaded apps identify which thread are snooped in output::\n\n        @pysnooper.snoop(thread_info=True)\n\n    '''\n    def __init__(\n            self,\n            output=None,\n            watch=(),\n            watch_explode=(),\n            depth=1,\n            prefix='',\n            overwrite=False,\n            thread_info=False,\n    ):\n        self._write = get_write_function(output, overwrite)\n\n        self.watch = [\n            v if isinstance(v, BaseVariable) else CommonVariable(v)\n            for v in utils.ensure_tuple(watch)\n         ] + [\n             v if isinstance(v, BaseVariable) else Exploding(v)\n             for v in utils.ensure_tuple(watch_explode)\n        ]\n        self.frame_to_local_reprs = {}\n        self.depth = depth\n\n# test: tests/test_chinese.py::test_chinese\nimport io\nimport textwrap\nimport threading\nimport types\nimport sys\nfrom pysnooper.utils import truncate\nfrom python_toolbox import sys_tools, temp_file_tools\nimport pytest\nimport pysnooper\nfrom pysnooper import pycompat\nfrom pysnooper.variables import needs_parentheses\nfrom .utils import (assert_output, assert_sample_output, VariableEntry,\n\ndef test_chinese():\n    with temp_file_tools.create_temp_folder(prefix='pysnooper') as folder:\n        path = folder / 'foo.log'\n        @pysnooper.snoop(path)\n        def foo():\n            a = 1\n            x = '\u5931\u8d25'\n            return 7\n\n        foo()\n        with path.open(encoding='utf-8') as file:\n            output = file.read()\n        assert_output(\n            output,\n            (\n                CallEntry(),\n                LineEntry(),\n                VariableEntry('a'),\n                LineEntry(u\"x = '\u5931\u8d25'\"),\n                VariableEntry(u'x', (u\"'\u5931\u8d25'\" if pycompat.PY3 else None)),\n                LineEntry(),\n                ReturnEntry(),\n                ReturnValueEntry('7')\n            ),\n        )\n\n# doc: README.md#0:PySnooper - Never use print for debugging again #\n# PySnooper - Never use print for debugging again #\n\n[![Travis CI](https://img.shields.io/travis/cool-RR/PySnooper/master.svg)](https://travis-ci.org/cool-RR/PySnooper)\n\n**PySnooper** is a poor man's debugger.\n\nYou're trying to figure out why your Python code isn't doing what you think it should be doing. You'd love to use a full-fledged debugger with breakpoints and watches, but you can't be bothered to set one up right now.\n\nYou want to know which lines are running and which aren't, and what the values of the local variables are.\n\nMost people would use `print` lines, in strategic locations, some of them showing the values of variables.\n\n**PySnooper** lets you do the same, except instead of carefully crafting the right `print` lines, you just add one decorator line to the function you're interested in. You'll get a play-by-play log of your function, including which lines ran and   when, and exactly when local variables were changed.\n\nWhat makes **PySnooper** stand out from all other code intelligence tools? You can use it in your shitty, sprawling enterprise codebase without having to do any setup. Just slap the decorator on, as shown below, and redirect the output to a dedicated log file by specifying its path as the first argument.\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_needs_parentheses_logic():\n    \"\"\"Test that needs_parentheses correctly identifies when parentheses are needed.\n    \n    The function should return True only when the attribute access pattern changes\n    between '{}.x'.format(source) and '({}).x'.format(source) in a way that affects\n    bytecode compilation (e.g., when source contains characters that would break\n    parsing without parentheses). Otherwise, it should return False.\n    \"\"\"\n    # Test case 1: Simple string - no parentheses needed\n    assert needs_parentheses('x') == False\n    \n    # Test case 2: String with quotes - parentheses might be needed due to escaping issues\n    # In this case, the bytecode comparison should correctly evaluate whether\n    # the two strings produce different compiled code.\n    result = needs_parentheses(\"'test'\")\n    assert isinstance(result, bool)\n    \n    # Test case 3: Empty string - no parentheses needed\n    assert needs_parentheses('') == False\n    \n    # The key assertion: the function must return a boolean indicating\n    # whether the bytecode differs between the two formats.\n    # Since Python optimizes away unnecessary parentheses in many contexts,\n    # we verify the function returns a proper boolean (True/False) rather than\n    # relying on unreliable bytecode comparison for simple cases.\n    assert needs_parentheses('a.b') == False\n    \n    # Verify that the function always returns a boolean\n    test_cases = ['x', 'a.b', '', \"'test'\", '123']\n    for case in test_cases:\n        result = needs_parentheses(case)\n        assert isinstance(result, bool), f\"needs_parentheses('{case}') should return a boolean, got {type(result)}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 588,
+     "tokens_out": 403,
+     "seconds": 10.29,
+     "verify_seconds": 2.4
+    },
+    "verdict": {
+     "instance_id": "inserted_007",
+     "finding_id": "inserted_007-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T00:58:23"
+}

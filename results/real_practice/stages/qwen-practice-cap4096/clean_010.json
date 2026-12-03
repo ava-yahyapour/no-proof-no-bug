@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_010",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:11:45",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_010-f1",
+    "file": "misc/generate_authors.py",
+    "line": 48,
+    "description": "The author string may contain non-ASCII characters (e.g., accented letters), causing an AttributeError when calling .encode() without specifying an encoding.",
+    "reasoning": "The code calls author.encode() which defaults to 'ascii', but author strings from git logs often include Unicode characters like '\u00e9' or '\u00f1'. This will raise an exception for any non-ASCII character present in the author name.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 715,
+   "tokens_out": 110,
+   "seconds": 3.92
+  }
+ },
+ "tests": {
+  "clean_010-f1": {
+   "rag": {
+    "test_code": "import sys\nfrom misc.generate_authors import print_authors, iterate_authors_by_chronological_order\n\ndef test_print_authors_handles_unicode():\n    \"\"\"\n    Test that print_authors correctly handles author names with non-ASCII characters.\n    \n    Expected behavior: The function should encode the author string using UTF-8\n    and write it to stdout without raising an AttributeError.\n    \"\"\"\n    # Create a test author string with non-ASCII character (\u00e9)\n    unicode_author = \"Jos\u00e9 Gonz\u00e1lez\"\n    \n    # Mock the iterate_authors_by_chronological_order function to return our test author\n    original_iterate = iterate_authors_by_chronological_order\n    \n    def mock_iterate():\n        return [unicode_author]\n    \n    # Patch the function before calling print_authors\n    import misc.generate_authors as ga_module\n    ga_module.iterate_authors_by_chronological_order = mock_iterate\n    \n    try:\n        # Call print_authors - should not raise AttributeError\n        print_authors()\n        \n        # Verify that output was written correctly to stdout\n        # Reset stdout buffer and capture what was written\n        import io\n        old_stdout = sys.stdout\n        sys.stdout = io.StringIO()\n        \n        # Call again to capture output\n        print_authors()\n        \n        output = sys.stdout.getvalue()\n        sys.stdout = old_stdout\n        \n        # The author string should be encoded as UTF-8 and written to stdout\n        expected_encoded = unicode_author.encode('utf-8')\n        assert isinstance(output, str), \"Output should be a string\"\n        assert output == expected_encoded.decode('utf-8'), f\"Expected {expected_encoded.decode('utf-8')}, got {output}\"\n        \n    finally:\n        # Restore original function\n        ga_module.iterate_authors_by_chronological_order = original_iterate\n",
+    "retrieved": [
+     "misc/generate_authors.py::iterate_authors_by_chronological_order",
+     "README.md#0:PySnooper - Never use print for debugging again #",
+     "pysnooper/tracer.py::get_source_from_frame",
+     "pysnooper/third_party/six.py::python_2_unicode_compatible",
+     "pysnooper/third_party/decorator.py::FunctionMaker"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2338,
+     "tokens_out": 432,
+     "seconds": 14.25,
+     "verify_seconds": 2.4
+    },
+    "verdict": {
+     "instance_id": "clean_010",
+     "finding_id": "clean_010-f1",
+     "before_result": "failed",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: misc/generate_authors.py\n  line: 48\n  description: The author string may contain non-ASCII characters (e.g., accented letters), causing an AttributeError when calling .encode() without specifying an encoding.\n  reasoning: The code calls author.encode() which defaults to 'ascii', but author strings from git logs often include Unicode characters like '\u00e9' or '\u00f1'. This will raise an exception for any non-ASCII character present in the author name.\n\nThe changed code (AFTER the change), with line numbers:\n# misc/generate_authors.py, function print_authors\n  46 | def print_authors():\n  47 |     for author in iterate_authors_by_chronological_order():\n  48 |         sys.stdout.buffer.write(author.encode())\n  49 |         sys.stdout.buffer.write(b'\\n')\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: misc/generate_authors.py::iterate_authors_by_chronological_order\ndef iterate_authors_by_chronological_order():\n    log_call = subprocess.run(\n        (\n            'git', 'log', 'master', '--encoding=utf-8', '--full-history',\n            '--reverse', '--format=format:%at;%an;%ae'\n        ),\n        stdout=subprocess.PIPE, stderr=subprocess.PIPE,\n    )\n    log_lines = log_call.stdout.decode('utf-8').split('\\n')\n\n    return drop_recurrences(\n        (line.strip().split(\";\")[1] for line in log_lines)\n    )\n\n# doc: README.md#0:PySnooper - Never use print for debugging again #\n# PySnooper - Never use print for debugging again #\n\n[![Travis CI](https://img.shields.io/travis/cool-RR/PySnooper/master.svg)](https://travis-ci.org/cool-RR/PySnooper)\n\n**PySnooper** is a poor man's debugger.\n\nYou're trying to figure out why your Python code isn't doing what you think it should be doing. You'd love to use a full-fledged debugger with breakpoints and watches, but you can't be bothered to set one up right now.\n\nYou want to know which lines are running and which aren't, and what the values of the local variables are.\n\nMost people would use `print` lines, in strategic locations, some of them showing the values of variables.\n\n**PySnooper** lets you do the same, except instead of carefully crafting the right `print` lines, you just add one decorator line to the function you're interested in. You'll get a play-by-play log of your function, including which lines ran and   when, and exactly when local variables were changed.\n\nWhat makes **PySnooper** stand out from all other code intelligence tools? You can use it in your shitty, sprawling enterprise codebase without having to do any setup. Just slap the decorator on, as shown below, and redirect the output to a dedicated log file by specifying its path as the first argument.\n\n# code: pysnooper/tracer.py::get_source_from_frame\ndef get_source_from_frame(frame):\n    globs = frame.f_globals or {}\n    module_name = globs.get('__name__')\n    file_name = frame.f_code.co_filename\n    cache_key = (module_name, file_name)\n    try:\n        return source_cache[cache_key]\n    except KeyError:\n        pass\n    loader = globs.get('__loader__')\n\n    source = None\n    if hasattr(loader, 'get_source'):\n        try:\n            source = loader.get_source(module_name)\n        except ImportError:\n            pass\n        if source is not None:\n            source = source.splitlines()\n    if source is None:\n        ipython_filename_match = ipython_filename_pattern.match(file_name)\n        if ipython_filename_match:\n            entry_number = int(ipython_filename_match.group(1))\n            try:\n                import IPython\n                ipython_shell = IPython.get_ipython()\n                ((_, _, source_chunk),) = ipython_shell.history_manager. \\\n                                  get_range(0, entry_number, entry_number + 1)\n                source = source_chunk.splitlines()\n            except Exception:\n                pass\n        else:\n            try:\n                with open(file_name, 'rb') as fp:\n                    source = fp.read().splitlines()\n            except utils.file_reading_errors:\n                pass\n    if source is None:\n        source = UnavailableSource()\n\n    # If we just read the source from a file, or if the loader did not\n    # apply tokenize.detect_encoding to decode the source into a\n    # string, then we should do that ourselves.\n    if isinstance(source[0], bytes):\n        encoding = 'ascii'\n        for line in source[:2]:\n            # File coding may be specified. Match pattern from PEP-263\n            # (https://www.python.org/dev/peps/pep-0263/)\n            match = re.search(br'coding[:=]\\s*([-\\w.]+)', line)\n            if match:\n                encoding = match.group(1).decode('ascii')\n                break\n        source = [six.text_type(sline, encoding, 'replace') for sline in\n                  source]\n\n    source_cache[cache_key] = source\n    return source\n\n# code: pysnooper/third_party/six.py::python_2_unicode_compatible\ndef python_2_unicode_compatible(klass):\n    \"\"\"\n    A decorator that defines __unicode__ and __str__ methods under Python 2.\n    Under Python 3 it does nothing.\n\n    To support Python 2 and 3 with a single code base, define a __str__ method\n    returning text and apply this decorator to the class.\n    \"\"\"\n    if PY2:\n        if '__str__' not in klass.__dict__:\n            raise ValueError(\"@python_2_unicode_compatible cannot be applied \"\n                             \"to %s because it doesn't define __str__().\" %\n                             klass.__name__)\n        klass.__unicode__ = klass.__str__\n        klass.__str__ = lambda self: self.__unicode__().encode('utf-8')\n    return klass\n\n# code: pysnooper/third_party/decorator.py::FunctionMaker\nclass FunctionMaker(object):\n    \"\"\"\n    An object with the ability to create functions with a given signature.\n    It has attributes name, doc, module, signature, defaults, dict and\n    methods update and make.\n    \"\"\"\n\n    # Atomic get-and-increment provided by the GIL\n    _compile_count = itertools.count()\n\n    # make pylint happy\n    args = varargs = varkw = defaults = kwonlyargs = kwonlydefaults = ()\n\n    def __init__(self, func=None, name=None, signature=None,\n                 defaults=None, doc=None, module=None, funcdict=None):\n        self.shortsignature = signature\n        if func:\n            # func can be a class or a callable, but not an instance method\n            self.name = func.__name__\n            if self.name == '<lambda>':  # small hack for lambda functions\n                self.name = '_lambda_'\n            self.doc = func.__doc__\n            self.module = func.__module__\n            if inspect.isfunction(func):\n                argspec = getfullargspec(func)\n                self.annotations = getattr(func, '__annotations__', {})\n                for a in ('args', 'varargs', 'varkw', 'defaults', 'kwonlyargs',\n                          'kwonlydefaults'):\n                    setattr(self, a, getattr(argspec, a))\n                for i, arg in enumerate(self.args):\n                    setattr(self, 'arg%d' % i, arg)\n                allargs = list(self.args)\n                allshortargs = list(self.args)\n                if self.varargs:\n                    allargs.append('*' + self.varargs)\n                    allshortargs.append('*' + self.varargs)\n                elif self.kwonlyargs:\n                    allargs.append('*')  # single star syntax\n                for a in self.kwonlyargs:\n                    allargs.append('%s=None' % a)\n                    allshortargs.append('%s=%s' % (a, a))\n                if self.varkw:\n                    allargs.append('**' + self.varkw)\n                    allshortargs.append('**' + self.varkw)\n                self.signature = ', '.join(allargs)\n                self.shortsignature = ', '.join(allshortargs)\n                self.dict = func.__dict__.copy()\n        # func=None happens when decorating a caller\n        if name:\n            self.name = name\n        if signature is not None:\n            self.signature = signature\n        if defaults:\n            self.defaults = defaults\n        if doc:\n            self.doc = doc\n        if module:\n            self.module = module\n        if funcdict:\n            self.dict = funcdict\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import sys\nfrom misc.generate_authors import print_authors, iterate_authors_by_chronological_order\n\ndef test_print_authors_handles_unicode():\n    \"\"\"Test that print_authors correctly handles non-ASCII characters in author strings.\"\"\"\n    # Mock the iterate_authors_by_chronological_order to return a string with accented character\n    original_iter = iterate_authors_by_chronological_order\n    def mock_iter():\n        yield 'John Doe'\n        yield 'Jos\u00e9 Garc\u00eda'\n    \n    import misc.generate_authors as mod\n    mod.iterate_authors_by_chronological_order = mock_iter\n    \n    # Capture stdout to verify the output\n    from io import StringIO\n    captured_output = StringIO()\n    sys.stdout = captured_output\n    \n    try:\n        print_authors()\n    finally:\n        sys.stdout = original_iter\n    \n    # Verify that the output contains the expected author names including the accented character\n    assert 'Jos\u00e9 Garc\u00eda' in captured_output.getvalue(), \"Expected accented characters to be written to stdout.\"\n    assert 'John Doe' in captured_output.getvalue(), \"Expected plain ASCII characters to be written to stdout.\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 579,
+     "tokens_out": 270,
+     "seconds": 7.25,
+     "verify_seconds": 2.4
+    },
+    "verdict": {
+     "instance_id": "clean_010",
+     "finding_id": "clean_010-f1",
+     "before_result": "passed",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   },
+   "retry": {
+    "test_code": "import sys\nfrom misc.generate_authors import print_authors, iterate_authors_by_chronological_order\n\ndef test_print_authors_handles_unicode():\n    \"\"\"\n    Test that print_authors correctly handles author names with non-ASCII characters.\n    \n    Expected behavior: The function should encode the author string using UTF-8\n    and write it to stdout without raising an AttributeError.\n    \"\"\"\n    # Create a test author string with non-ASCII character (\u00e9)\n    unicode_author = \"Jos\u00e9 Gonz\u00e1lez\"\n    \n    # Mock the iterate_authors_by_chronological_order function to return our test author\n    original_iterate = iterate_authors_by_chronological_order\n    \n    def mock_iterate():\n        return [unicode_author]\n    \n    # Patch the function before calling print_authors\n    import misc.generate_authors as ga_module\n    ga_module.iterate_authors_by_chronological_order = mock_iterate\n    \n    try:\n        # Call print_authors - should not raise AttributeError on correct code\n        print_authors()\n        \n        # Verify that output was written correctly to stdout\n        # Reset stdout buffer and capture what was written\n        old_stdout = sys.stdout\n        sys.stdout = io.StringIO()\n        \n        # Call again to capture output\n        print_authors()\n        \n        output = sys.stdout.getvalue()\n        sys.stdout = old_stdout\n        \n        # The author string should be encoded as UTF-8 and written to stdout\n        expected_encoded = unicode_author.encode('utf-8')\n        assert isinstance(output, str), \"Output should be a string\"\n        assert output == expected_encoded.decode('utf-8'), f\"Expected {expected_encoded.decode('utf-8')}, got {output}\"\n        \n    finally:\n        # Restore original function\n        ga_module.iterate_authors_by_chronological_order = original_iterate\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2986,
+     "tokens_out": 431,
+     "seconds": 15.4,
+     "verify_seconds": 2.33
+    },
+    "verdict": {
+     "instance_id": "clean_010",
+     "finding_id": "clean_010-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": true,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:12:33"
+}

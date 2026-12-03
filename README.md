@@ -62,6 +62,20 @@ It prints the diff, suspected bug, retrieved examples, generated test,
 before/after evidence, changed-line coverage, and the final verified report.
 With a real model, see `docs/ava_hpc_guide.md` for Ollama and HPC setup.
 
+For a presentation using the completed frozen benchmark, show one rejected
+false alarm followed by one verified bug. These commands reuse saved stages,
+so they do not depend on live model generation:
+
+```bash
+python main.py --case clean_005 --config configs/real_practice.yaml \
+  --results-dir results/real_practice --run-name qwen-practice-cap4096
+python main.py --case inserted_008 --config configs/real_practice.yaml \
+  --results-dir results/real_practice --run-name qwen-practice-cap4096
+```
+
+The complete frozen-run analysis is in
+[`docs/final_results_2026-12-03.md`](docs/final_results_2026-12-03.md).
+
 ## Local five-case benchmark pilot
 
 Mahdi's reproduced BugsInPy cases and real Docker verifier are available
