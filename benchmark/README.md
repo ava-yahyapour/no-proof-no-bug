@@ -29,6 +29,69 @@ The planned final set adds inserted defects and size-matched clean changes,
 splits by project, records failed reproduction attempts, and freezes the data
 before final prompt tuning.
 
+## Controlled inserted defects
+
+`benchmark/mutate.py` uses LibCST so each candidate preserves the source file's
+formatting. It lists the eight promised single-change families: comparison,
+arithmetic, logic, flipped condition, off by one, slice boundary, wrong return,
+and missing statement.
+
+```bash
+# List candidates in one function as JSONL. The input is never changed.
+python benchmark/mutate.py vendor/project/pkg/core.py \
+  --function calculate --relative-path pkg/core.py
+
+# Run one existing test twice on the original and on every candidate.
+python benchmark/mutate.py vendor/project/pkg/core.py \
+  --function calculate --relative-path pkg/core.py \
+  --project-root vendor/project \
+  --image evcr-project:python \
+  --hidden-test tests/test_core.py::test_calculate
+
+# Write one accepted candidate to a separate staging file.
+python benchmark/mutate.py vendor/project/pkg/core.py \
+  --function calculate --relative-path pkg/core.py \
+  --project-root vendor/project \
+  --image evcr-project:python \
+  --hidden-test tests/test_core.py::test_calculate \
+  --candidate m0003 --write /tmp/core-mutated.py
+```
+
+The acceptance runner uses no network, one CPU, 2 GB RAM, a PID limit, a
+read-only container filesystem, and timeouts. It accepts only repeatable
+pytest status 1 failures; collection failures, timeouts, and infrastructure
+failures are rejected. An accepted candidate still needs the standard
+sanitized before/after workspaces and a hand check before it is appended to a
+benchmark split. Use different mutation kinds and at most five cases per
+project.
+
+## Clean-change candidates
+
+`benchmark/clean_changes.py` scans an existing local Git checkout. It keeps
+commits that change 1--15 lines of non-test Python code and rejects commits
+with a suspicious message or a later `fix`, `bug`, or `revert` commit touching
+the same function within 60 days.
+
+```bash
+# List eligible commits without changing the checkout.
+python benchmark/clean_changes.py vendor/project
+
+# Include rejected candidates and their reasons for the audit log.
+python benchmark/clean_changes.py vendor/project --include-rejected
+
+# Verify the full suite twice on both revisions in the constrained container.
+python benchmark/clean_changes.py vendor/project \
+  --verify-commit COMMIT_PREFIX --image evcr-project:python
+```
+
+Only a commit whose full suite passes before and after is eligible. Check each
+accepted clean change by hand and size-match the final clean-case distribution
+to the bug-case distribution. The scanners do not append JSONL records or
+overwrite checkouts automatically; this keeps a failed or unreviewed candidate
+out of the frozen benchmark.
+
+The real-bug reproduction audit is in `docs/reproduction_attempts.csv`.
+
 ## Local-only material
 
 - `vendor/BugsInPy/`: upstream benchmark and project repositories.

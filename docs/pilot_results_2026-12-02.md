@@ -35,7 +35,7 @@ all five bugs, but the generated tests proved none of them.
 | Case | Review localization | RAG-test outcome | Main failure category |
 | --- | --- | --- | --- |
 | `case_001` | Correct | Failed on both versions | Incomplete parsed input and wrong expected value |
-| `case_002` | Correct | Inconclusive | Test did not execute the changed lines |
+| `case_002` | Correct | Failed on both versions | Wrong oracle or unrelated assertion; changed lines were also missed |
 | `case_003` | Correct | Broken test | Mock omitted the `stdout` attribute required by the target |
 | `case_004` | Correct | Broken test | Generated an invalid module-level import for a class method |
 | `case_005` | Correct | Inconclusive | Test passed on both versions and missed the changed lines |
@@ -44,6 +44,11 @@ The writable `HOME`, XDG cache, and bytecode-cache change fixed the earlier
 container-environment failure in `case_003`. Its replacement failure is now a
 specific generated-test defect, which is useful evidence that environment and
 model failures are being distinguished correctly.
+
+Using the automated mutually exclusive error-category priority, the latest
+`full_pipeline` attempts contain 2 wrong oracles, 3 inconclusive tests, and 0
+environment failures. The scorer writes the same table for every system to
+`error_categories.csv` and `error_categories.md`.
 
 ## Decisions
 

@@ -1,0 +1,8 @@
+date,project,bug_id,instance_id,status,repeated_runs,reason
+2026-11-20,thefuck,1,case_001,accepted,2,fixed passed and buggy failed in both runs
+2026-11-20,thefuck,2,case_002,accepted,2,fixed passed and buggy failed in both runs
+2026-11-20,thefuck,3,case_004,accepted,2,fixed passed and buggy failed in both runs
+2026-11-20,thefuck,4,case_003,accepted,2,fixed passed and buggy failed in both runs
+2026-11-20,thefuck,5,case_005,accepted,2,fixed passed and buggy failed in both runs
+2026-11-20,PySnooper,1,,rejected,2,captured regression test did not distinguish fixed from buggy
+2026-11-20,PySnooper,2,,rejected,0,historical environment lacked required six and fixed-revision helper modules

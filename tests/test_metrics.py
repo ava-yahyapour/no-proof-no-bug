@@ -4,6 +4,7 @@ from shared.schemas import Finding, Label, SystemOutput, Usage
 from verification.metrics import (
     aggregate,
     bootstrap_intervals,
+    error_categories,
     paired_differences,
     score_cases,
 )
@@ -154,3 +155,60 @@ def test_duplicate_output_is_rejected() -> None:
     output = SystemOutput(instance_id="bug", system="x")
     with pytest.raises(ValueError, match="duplicate output"):
         score_cases(_labels(), [output, output], system="x")
+
+
+def test_error_categories_are_mutually_exclusive() -> None:
+    rows = score_cases(
+        _labels(),
+        [SystemOutput(instance_id="bug", system="full_pipeline")],
+        system="full_pipeline",
+    )
+    stages = {
+        "bug": {
+            "tests": {
+                "wrong": {
+                    "rag": {
+                        "verdict": {
+                            "before_result": "failed",
+                            "after_result": "crashed",
+                            "verdict": "not_supported",
+                        }
+                    }
+                },
+                "infra": {
+                    "rag": {
+                        "verdict": {
+                            "before_result": "infra_error",
+                            "after_result": "infra_error",
+                            "verdict": "inconclusive",
+                        }
+                    }
+                },
+                "missed": {
+                    "rag": {
+                        "verdict": {
+                            "before_result": "passed",
+                            "after_result": "passed",
+                            "verdict": "not_supported",
+                        }
+                    }
+                },
+                "proved": {
+                    "rag": {
+                        "verdict": {
+                            "before_result": "passed",
+                            "after_result": "failed",
+                            "verdict": "supported",
+                        }
+                    }
+                },
+            }
+        }
+    }
+
+    assert error_categories(rows, stages, "full_pipeline") == {
+        "false_findings": 0,
+        "inconclusive_tests": 1,
+        "wrong_oracles": 1,
+        "environment_failures": 1,
+    }

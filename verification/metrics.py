@@ -30,6 +30,12 @@ BOOTSTRAP_METRICS = (
     "tokens_per_case",
 )
 UNCLEAR_RESULTS = {"broken_test", "timeout", "infra_error"}
+ERROR_CATEGORY_NAMES = (
+    "false_findings",
+    "inconclusive_tests",
+    "wrong_oracles",
+    "environment_failures",
+)
 
 
 @dataclass(frozen=True)
@@ -155,6 +161,54 @@ def _stage_counts(record: Mapping, system: str) -> tuple[int, int, int]:
         if verdict.get("changed_code_covered") is True:
             coverage_successes += 1
     return attempts, execution_successes, coverage_successes
+
+
+def _selected_test(entry: Mapping, system: str) -> Mapping | None:
+    if system == "full_no_rag":
+        selected = entry.get("no_rag")
+    elif system == "full_retry":
+        rag = entry.get("rag")
+        if rag and rag.get("verdict", {}).get("verdict") == "supported":
+            selected = rag
+        else:
+            selected = entry.get("retry") or rag
+    elif system in {
+        "llm_plus_tests",
+        "full_pipeline",
+        "full_no_coverage",
+    }:
+        selected = entry.get("rag")
+    else:
+        return None
+    return selected if isinstance(selected, Mapping) else None
+
+
+def error_categories(
+    rows: Sequence[CaseScore],
+    stages: Mapping[str, Mapping],
+    system: str,
+) -> dict[str, int]:
+    """Count mutually exclusive M9 failure categories for one system."""
+
+    counts = {name: 0 for name in ERROR_CATEGORY_NAMES}
+    counts["false_findings"] = sum(row.false_positives for row in rows)
+    for row in rows:
+        record = stages.get(row.instance_id, {})
+        for entry in record.get("tests", {}).values():
+            selected = _selected_test(entry, system)
+            verdict = selected.get("verdict") if selected else None
+            if not isinstance(verdict, Mapping):
+                continue
+            before = verdict.get("before_result")
+            after = verdict.get("after_result")
+            verdict_word = verdict.get("verdict")
+            if before == "infra_error" or after == "infra_error":
+                counts["environment_failures"] += 1
+            elif before in {"failed", "crashed"} and after in {"failed", "crashed"}:
+                counts["wrong_oracles"] += 1
+            elif verdict_word != "supported":
+                counts["inconclusive_tests"] += 1
+    return counts
 
 
 def score_cases(

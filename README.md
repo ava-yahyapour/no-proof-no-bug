@@ -94,7 +94,10 @@ python benchmark/validate.py --json results/benchmark_validation.json
 To rebuild a BugsInPy case, first clone BugsInPy below `vendor/BugsInPy`, then
 run `python benchmark/bugsinpy_loader.py --help`. The loader supports an
 offline/reuse mode so existing repositories and images do not require network
-access. See `benchmark/README.md` for the case construction rules.
+access. `benchmark/mutate.py` constructs and repeatedly tests controlled
+single-change defects; `benchmark/clean_changes.py` screens clean commits and
+verifies their full suites before and after. See `benchmark/README.md` for the
+commands and case construction rules.
 
 ## Experiments and scores
 
@@ -116,6 +119,8 @@ The score command creates:
 - `metrics.json`: metrics, 95% bootstrap intervals, and paired differences
   against `llm_only`;
 - `metrics.csv` and `results.md`: tables for analysis and the report;
+- `error_categories.csv` and `error_categories.md`: false findings,
+  inconclusive tests, wrong oracles, and environment failures by system;
 - `precision_recall.svg` and `time_precision.svg`: required comparison charts.
 
 Metrics include precision, manually corrected precision, recall, F1, clean-case

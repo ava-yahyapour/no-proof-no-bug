@@ -92,5 +92,7 @@ def test_score_run_writes_table_charts_and_intervals(tmp_path) -> None:
     assert (output_dir / "metrics.json").is_file()
     assert (output_dir / "metrics.csv").is_file()
     assert "| full_pipeline |" in (output_dir / "results.md").read_text()
+    assert (output_dir / "error_categories.csv").is_file()
+    assert "| full_pipeline |" in (output_dir / "error_categories.md").read_text()
     assert "<svg" in (output_dir / "precision_recall.svg").read_text()
     assert "<svg" in (output_dir / "time_precision.svg").read_text()

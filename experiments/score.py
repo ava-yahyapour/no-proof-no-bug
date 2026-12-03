@@ -21,6 +21,7 @@ from shared.schemas import Instance, Label, SystemOutput
 from verification.metrics import (
     aggregate,
     bootstrap_intervals,
+    error_categories,
     load_jsonl,
     load_manual_labels,
     load_stage_records,
@@ -79,6 +80,47 @@ def _write_markdown(path: Path, results: dict[str, dict]) -> None:
         ]
     )
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _write_error_categories(output_dir: Path, results: dict[str, dict]) -> None:
+    fields = [
+        "system",
+        "false_findings",
+        "inconclusive_tests",
+        "wrong_oracles",
+        "environment_failures",
+    ]
+    with (output_dir / "error_categories.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        for system, result in results.items():
+            writer.writerow({"system": system, **result["error_categories"]})
+
+    lines = [
+        "# Error categories",
+        "",
+        "| System | False findings | Inconclusive tests | Wrong oracles | Environment failures |",
+        "| --- | ---: | ---: | ---: | ---: |",
+    ]
+    for system, result in results.items():
+        categories = result["error_categories"]
+        lines.append(
+            f"| {system} | {categories['false_findings']} | "
+            f"{categories['inconclusive_tests']} | {categories['wrong_oracles']} | "
+            f"{categories['environment_failures']} |"
+        )
+    lines.extend(
+        [
+            "",
+            "Categories are mutually exclusive per selected test attempt. False findings are",
+            "counted separately from execution outcomes using the benchmark labels.",
+        ]
+    )
+    (output_dir / "error_categories.md").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
 
 
 def _write_scatter_svg(
@@ -197,6 +239,7 @@ def score_run(
         results[system] = {
             "metrics": aggregate(rows),
             "intervals": bootstrap_intervals(rows, resamples=resamples, seed=seed),
+            "error_categories": error_categories(rows, stages, system),
             "paired_difference_vs_llm_only": None,
             "missing_outputs": sorted(set(labels) - {output.instance_id for output in outputs}),
         }
@@ -215,6 +258,7 @@ def score_run(
     )
     _write_csv(output_dir / "metrics.csv", results)
     _write_markdown(output_dir / "results.md", results)
+    _write_error_categories(output_dir, results)
     _write_scatter_svg(
         output_dir / "precision_recall.svg",
         results,
