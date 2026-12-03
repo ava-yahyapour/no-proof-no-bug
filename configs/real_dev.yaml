@@ -1,0 +1,4 @@
+# Expanding balanced development benchmark. Applied on top of default.yaml.
+verifier: real
+instances: benchmark/instances/dev.jsonl
+results_dir: results/real_dev

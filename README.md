@@ -131,6 +131,10 @@ seconds per case, and tokens per case. A metric is reported as `n/a` when its
 required case type is absent, such as clean false-positive rate on an all-bug
 pilot. Human corrections use `docs/manual_labels.csv`.
 
+The measured 15-case development comparison is documented in
+`docs/dev_results_2026-12-02.md`. It shows the intended precision/false-alarm
+benefit and the current recall cost; it is not presented as a final result.
+
 ## Expected outputs and measured checks
 
 - `python -m pytest -q` completes in about 20 seconds on the development Mac.
@@ -139,6 +143,8 @@ pilot. Human corrections use `docs/manual_labels.csv`.
   verdict supported.
 - Real model runtime must be measured on the selected model and hardware; it is
   not inferred from the deterministic fake model.
+- On the 15-case development run, `llm_only` used about 4.05 seconds per case;
+  the full verified pipeline used about 18.99 seconds per case.
 
 ## Troubleshooting
 
@@ -158,8 +164,8 @@ pilot. Human corrections use `docs/manual_labels.csv`.
 - The frozen pilot has five real bugs. The expanding development set has five
   real bugs, five inserted bugs, and five clean changes across two projects,
   but still needs more projects and cases before final claims.
-- Real-model scores must not be reported until prompts and the project-based
-  split are frozen.
+- Final real-model scores must not be reported until prompts and the
+  project-based split are frozen; development scores are labeled explicitly.
 - The current evaluation is limited to Python changes reproducible in Docker.
 - Generated tests can still be inconclusive because of bad imports, wrong
   expected values, timeouts, missing changed-line coverage, or environment
