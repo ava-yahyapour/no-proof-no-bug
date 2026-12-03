@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -103,6 +104,23 @@ def _workspace_diff(before: Path, after: Path, changed_files: list[str]) -> str:
     for relative in changed_files:
         before_path = before / relative
         after_path = after / relative
+        completed = subprocess.run(
+            [
+                "git",
+                "diff",
+                "--no-index",
+                "--no-ext-diff",
+                "--unified=3",
+                str(before_path),
+                str(after_path),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if completed.returncode in {0, 1}:
+            lines.extend(completed.stdout.splitlines())
+            continue
         before_lines = before_path.read_text(encoding="utf-8").splitlines()
         after_lines = after_path.read_text(encoding="utf-8").splitlines()
         lines.extend(

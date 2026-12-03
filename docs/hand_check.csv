@@ -1,1 +1,16 @@
 instance_id,reviewer,realistic,label_correct,leak_free,keep,notes
+case_001,Codex-assisted,yes,yes,yes,yes,reproduced real regex regression with exact source-only diff
+case_002,Codex-assisted,yes,yes,yes,yes,reproduced real path-separator regression
+case_003,Codex-assisted,yes,yes,yes,yes,reproduced real empty-alias parsing regression
+case_004,Codex-assisted,yes,yes,yes,yes,reproduced real shell-version parsing regression
+case_005,Codex-assisted,yes,yes,yes,yes,reproduced real overly broad git-push match
+inserted_001,Codex-assisted,yes,yes,yes,yes,single flipped condition caught twice by existing project test
+inserted_002,Codex-assisted,yes,yes,yes,yes,single and-to-or mutation caught twice by existing project test
+inserted_003,Codex-assisted,yes,yes,yes,yes,single wrong-return mutation caught twice by existing project test
+inserted_004,Codex-assisted,yes,yes,yes,yes,single comparison swap caught twice by existing project test
+inserted_005,Codex-assisted,yes,yes,yes,yes,single deleted statement caught twice by existing project test
+clean_001,Codex-assisted,yes,yes,yes,yes,real whitespace-only commit; full suite passed before and after twice
+clean_002,Codex-assisted,yes,yes,yes,yes,real documentation commit; full suite passed before and after twice
+clean_003,Codex-assisted,yes,yes,yes,yes,real internal sorting simplification; full suite passed before and after twice
+clean_004,Codex-assisted,yes,yes,yes,yes,real internal container refactor; full suite passed before and after twice
+clean_005,Codex-assisted,yes,yes,yes,yes,real statement movement; full suite passed before and after twice

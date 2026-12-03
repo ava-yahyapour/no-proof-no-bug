@@ -156,8 +156,8 @@ pilot. Human corrections use `docs/manual_labels.csv`.
 ## Current limitations
 
 - The frozen pilot has five real bugs. The expanding development set has five
-  real and five inserted bugs, but still needs more projects, 15 inserted bugs,
-  and the clean changes before final claims.
+  real bugs, five inserted bugs, and five clean changes across two projects,
+  but still needs more projects and cases before final claims.
 - Real-model scores must not be reported until prompts and the project-based
   split are frozen.
 - The current evaluation is limited to Python changes reproducible in Docker.

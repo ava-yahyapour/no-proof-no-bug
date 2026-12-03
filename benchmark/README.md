@@ -1,9 +1,10 @@
 # Benchmark construction
 
-The committed `dev.jsonl` files contain the five-case BugsInPy pilot. Each case
-is a reconstructed code change from the fixed version (`before`) to the buggy
-version (`after`), not a claim that the bug appeared in an original pull
-request.
+The committed `pilot_5.jsonl` files preserve the original five-case BugsInPy
+pilot. The expanding `dev.jsonl` files contain real bugs, controlled inserted
+defects, and clean commits. Each real-bug case is a reconstructed change from
+the fixed version (`before`) to the buggy version (`after`), not a claim that
+the bug appeared in an original pull request.
 
 ## Case acceptance rules
 
@@ -22,16 +23,17 @@ workspace, leakage, and diff checks. In a fresh clone, use
 
 - `pilot_5.jsonl`: the frozen five-real-bug split used for the December 2
   real-model pilot.
-- `dev.jsonl`: 5 real bugs and 5 inserted bugs from BugsInPy project
-  `thefuck`; 0 clean changes so far.
+- `dev.jsonl`: 5 real bugs, 5 inserted bugs, and 5 clean changes across
+  `thefuck` and PySnooper.
 
-The ten-case development set is sufficient for integration testing, not for
+The 15-case development set is sufficient for integration testing, not for
 final statistical claims. The accepted inserted cases cover flipped condition,
 logic swap, wrong return, comparison swap, and missing statement. Each was
 caught twice by an existing test after passing twice on the original code.
-The planned final set adds inserted defects and size-matched clean changes,
-splits by project, records failed reproduction attempts, and freezes the data
-before final prompt tuning.
+The clean cases passed the full project suite twice before and twice after,
+have no suspicious later fix within 60 days, and were hand-checked. The planned
+final set still needs more projects and cases before a project-based split and
+freeze.
 
 ## Controlled inserted defects
 
@@ -52,13 +54,14 @@ python benchmark/mutate.py vendor/project/pkg/core.py \
   --image evcr-project:python \
   --hidden-test tests/test_core.py::test_calculate
 
-# Write one accepted candidate to a separate staging file.
+# Materialize one accepted candidate and append its records.
 python benchmark/mutate.py vendor/project/pkg/core.py \
   --function calculate --relative-path pkg/core.py \
   --project-root vendor/project \
   --image evcr-project:python \
   --hidden-test tests/test_core.py::test_calculate \
-  --candidate m0003 --write /tmp/core-mutated.py
+  --candidate m0003 --materialize-case inserted_001 \
+  --project project --python-version 3.11 --append-set dev
 ```
 
 The acceptance runner uses no network, one CPU, 2 GB RAM, a PID limit, a
@@ -85,17 +88,19 @@ python benchmark/clean_changes.py vendor/project --include-rejected
 
 # Verify the full suite twice on both revisions in the constrained container.
 python benchmark/clean_changes.py vendor/project \
-  --verify-commit COMMIT_PREFIX --image evcr-project:python
+  --verify-commit COMMIT_PREFIX --image evcr-project:python \
+  --materialize-case clean_001 --project project \
+  --python-version 3.11 --append-set dev
 ```
 
 Only a commit whose full suite passes before and after is eligible. Check each
 accepted clean change by hand and size-match the final clean-case distribution
-to the bug-case distribution. The scanners do not append JSONL records or
-overwrite checkouts automatically; this keeps a failed or unreviewed candidate
-out of the frozen benchmark.
+to the bug-case distribution. Materialization is explicit and refuses duplicate
+IDs or existing workspaces; failed or unreviewed candidates are never appended.
 
 The real-bug reproduction audit is in `docs/reproduction_attempts.csv`; the
-inserted-defect candidate audit is in `docs/mutation_attempts.csv`.
+inserted-defect candidate audit is in `docs/mutation_attempts.csv`; clean suite
+runs are in `docs/clean_change_attempts.csv`.
 
 ## Local-only material
 

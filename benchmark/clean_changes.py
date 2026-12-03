@@ -16,12 +16,18 @@ import io
 import json
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from shared.schemas import Instance, Label
 
 SUSPICIOUS = re.compile(
     r"\b(fix(?:ed|es|ing)?|bug|revert(?:ed|s|ing)?)\b", re.IGNORECASE
@@ -351,6 +357,108 @@ def verify_clean_candidate(
     )
 
 
+def _append_jsonl(path: Path, record: Instance | Label) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    model = type(record)
+    existing_ids = set()
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                existing_ids.add(model.model_validate_json(line).instance_id)
+    if record.instance_id in existing_ids:
+        raise ValueError(f"duplicate instance id in {path}: {record.instance_id}")
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(record.model_dump_json() + "\n")
+
+
+def materialize_clean_case(
+    repo: Path,
+    candidate: CleanCandidate,
+    *,
+    benchmark_root: Path,
+    instance_id: str,
+    project: str,
+    python_version: str,
+    environment: str,
+    append_set: str | None = None,
+) -> tuple[Instance, Label]:
+    """Export sanitized before/after revisions and optional JSONL records."""
+
+    if not candidate.eligible:
+        raise ValueError(f"candidate is not eligible: {candidate.reason}")
+    repo = repo.resolve()
+    benchmark_root = benchmark_root.resolve()
+    workspace_root = benchmark_root / "workspaces"
+    workspace_root.mkdir(parents=True, exist_ok=True)
+    destination = workspace_root / instance_id
+    if destination.exists():
+        raise ValueError(f"workspace already exists: {destination}")
+    diff = _git(
+        repo,
+        "diff",
+        "--no-ext-diff",
+        "--unified=3",
+        candidate.parent,
+        candidate.commit,
+        "--",
+        *candidate.changed_files,
+    )
+    instance = Instance(
+        instance_id=instance_id,
+        project=project,
+        diff=diff,
+        changed_files=list(candidate.changed_files),
+        workspace=f"workspaces/{instance_id}/after",
+        python_version=python_version,
+    )
+    label = Label(
+        instance_id=instance_id,
+        kind="clean",
+        source=f"{project} commit {candidate.commit}",
+        bug_location=None,
+        hidden_tests=[],
+        change_size=candidate.additions + candidate.deletions,
+        failure_type="none",
+        environment=environment,
+    )
+
+    if append_set:
+        instance_file = (
+            benchmark_root / "benchmark" / "instances" / f"{append_set}.jsonl"
+        )
+        label_file = benchmark_root / "benchmark" / "labels" / f"{append_set}.jsonl"
+        for path, model in ((instance_file, Instance), (label_file, Label)):
+            if path.is_file():
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    if (
+                        line.strip()
+                        and model.model_validate_json(line).instance_id == instance_id
+                    ):
+                        raise ValueError(f"duplicate instance id in {path}: {instance_id}")
+
+    with tempfile.TemporaryDirectory(prefix="evcr-clean-case-", dir=workspace_root) as temp:
+        staged = Path(temp) / instance_id
+        before = staged / "before"
+        after = staged / "after"
+        before.mkdir(parents=True)
+        after.mkdir(parents=True)
+        _export_revision(repo, candidate.parent, before)
+        _export_revision(repo, candidate.commit, after)
+        missing = [
+            file_name
+            for file_name in candidate.changed_files
+            if not (before / file_name).is_file() or not (after / file_name).is_file()
+        ]
+        if missing:
+            raise ValueError(f"clean case adds or deletes changed source files: {missing}")
+        staged.rename(destination)
+
+    if append_set:
+        _append_jsonl(instance_file, instance)
+        _append_jsonl(label_file, label)
+    return instance, label
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path)
@@ -360,6 +468,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--verify-commit")
     parser.add_argument("--image")
     parser.add_argument("--runs", type=int, default=2)
+    parser.add_argument("--materialize-case", metavar="ID")
+    parser.add_argument("--benchmark-root", type=Path, default=Path.cwd())
+    parser.add_argument("--project")
+    parser.add_argument("--python-version")
+    parser.add_argument("--append-set")
     args = parser.parse_args(argv)
 
     candidates = scan_clean_commits(
@@ -377,10 +490,32 @@ def main(argv: list[str] | None = None) -> int:
         ]
         if len(matches) != 1:
             parser.error(f"commit prefix matched {len(matches)} candidates")
-        value = matches[0].to_dict()
-        value["verification"] = verify_clean_candidate(
+        verification = verify_clean_candidate(
             args.repo, matches[0], image=args.image, runs=args.runs
-        ).to_dict()
+        )
+        if args.materialize_case:
+            if not verification.accepted:
+                parser.error(f"candidate failed suite verification: {verification.reason}")
+            if not args.project or not args.python_version:
+                parser.error("--project and --python-version are required for materialization")
+            instance, label = materialize_clean_case(
+                args.repo,
+                matches[0],
+                benchmark_root=args.benchmark_root,
+                instance_id=args.materialize_case,
+                project=args.project,
+                python_version=args.python_version,
+                environment=args.image,
+                append_set=args.append_set,
+            )
+            print(
+                json.dumps(
+                    {"instance": instance.model_dump(), "label": label.model_dump()}
+                )
+            )
+            return 0
+        value = matches[0].to_dict()
+        value["verification"] = verification.to_dict()
         print(json.dumps(value, sort_keys=True))
         return 0
 

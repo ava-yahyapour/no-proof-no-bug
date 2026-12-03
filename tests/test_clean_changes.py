@@ -2,7 +2,12 @@ import os
 import subprocess
 from pathlib import Path
 
-from benchmark.clean_changes import scan_clean_commits, verify_clean_candidate
+from benchmark.clean_changes import (
+    materialize_clean_case,
+    scan_clean_commits,
+    verify_clean_candidate,
+)
+from shared.schemas import Instance, Label
 
 
 def _git(repo: Path, *arguments: str, date: str | None = None) -> str:
@@ -78,3 +83,34 @@ def test_clean_verification_runs_both_revisions_with_safety_limits(tmp_path) -> 
     assert len(commands) == 4
     assert all("--network" in command and "none" in command for command in commands)
     assert all("--read-only" in command for command in commands)
+
+
+def test_clean_materializer_exports_revisions_and_appends_records(tmp_path) -> None:
+    repo, _, eligible = _repository(tmp_path)
+    candidate = next(
+        candidate for candidate in scan_clean_commits(repo) if candidate.commit == eligible
+    )
+    root = tmp_path / "benchmark-root"
+
+    instance, label = materialize_clean_case(
+        repo,
+        candidate,
+        benchmark_root=root,
+        instance_id="clean_001",
+        project="fixture",
+        python_version="3.11",
+        environment="fixture:latest",
+        append_set="dev",
+    )
+
+    before = root / "workspaces" / "clean_001" / "before"
+    after = root / "workspaces" / "clean_001" / "after"
+    assert "configured value" not in (before / "core.py").read_text()
+    assert "configured value" in (after / "core.py").read_text()
+    assert not (before / ".git").exists()
+    assert Instance.model_validate_json(
+        (root / "benchmark" / "instances" / "dev.jsonl").read_text()
+    ) == instance
+    assert Label.model_validate_json(
+        (root / "benchmark" / "labels" / "dev.jsonl").read_text()
+    ) == label
