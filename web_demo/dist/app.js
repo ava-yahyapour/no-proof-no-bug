@@ -127,9 +127,12 @@ function selectView(view) {
 }
 
 async function init() {
-  const response = await fetch("demo-data.json");
-  if (!response.ok) throw new Error(`Unable to load demo data (${response.status})`);
-  state.data = await response.json();
+  state.data = window.NO_PROOF_NO_BUG_DEMO_DATA;
+  if (!state.data) {
+    const response = await fetch("demo-data.json");
+    if (!response.ok) throw new Error(`Unable to load demo data (${response.status})`);
+    state.data = await response.json();
+  }
   renderMetrics();
   renderCase();
 
@@ -145,5 +148,5 @@ async function init() {
 }
 
 init().catch((error) => {
-  byId("case-panel").innerHTML = `<p class="claim-card">${escapeHtml(error.message)}. Serve this folder over HTTP instead of opening index.html directly.</p>`;
+  byId("case-panel").innerHTML = `<p class="claim-card">${escapeHtml(error.message)}. Rebuild the demo data and reload this page.</p>`;
 });

@@ -10,7 +10,11 @@ Regenerate the static case data after changing benchmark artifacts:
 python web_demo/build_demo_data.py
 ```
 
-Run locally from the repository root:
+The simplest way to present it is to open `web_demo/dist/index.html` directly
+in a browser. The real cases are bundled into `demo-data.js`, so this works
+without a local server.
+
+You can also serve it from the repository root:
 
 ```bash
 python -m http.server 8080 --directory web_demo/dist

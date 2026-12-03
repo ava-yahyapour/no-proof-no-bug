@@ -92,6 +92,8 @@ The complete frozen-run analysis is in
 The presentation-ready web interface uses the same three cached cases and
 works without Ollama or Docker during the talk:
 
+Open `web_demo/dist/index.html` directly in a browser, or run:
+
 ```bash
 python -m http.server 8080 --directory web_demo/dist
 ```

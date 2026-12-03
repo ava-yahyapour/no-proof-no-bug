@@ -27,10 +27,15 @@ def test_web_demo_data_builds_from_committed_results() -> None:
         "SUPPORTED",
         "SUPPORTED — FALSE POSITIVE",
     ]
+    data_script = (DEMO / "dist" / "demo-data.js").read_text()
+    assert data_script.startswith("window.NO_PROOF_NO_BUG_DEMO_DATA = {")
+    assert '"id": "clean_005"' in data_script
 
 
 def test_web_demo_static_entrypoints_exist() -> None:
     index = (DEMO / "dist" / "index.html").read_text()
+    assert '<script src="demo-data.js" defer></script>' in index
     assert '<script src="app.js" defer></script>' in index
+    assert index.index('src="demo-data.js"') < index.index('src="app.js"')
     assert '<link rel="stylesheet" href="styles.css" />' in index
     assert "The model proposes." in index

@@ -139,8 +139,12 @@ def main() -> None:
         "cases": [build_case(spec) for spec in CASES],
     }
     DIST.mkdir(parents=True, exist_ok=True)
+    data_text = json.dumps(payload, indent=2, ensure_ascii=False)
     (DIST / "demo-data.json").write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        data_text + "\n", encoding="utf-8"
+    )
+    (DIST / "demo-data.js").write_text(
+        f"window.NO_PROOF_NO_BUG_DEMO_DATA = {data_text};\n", encoding="utf-8"
     )
 
 
