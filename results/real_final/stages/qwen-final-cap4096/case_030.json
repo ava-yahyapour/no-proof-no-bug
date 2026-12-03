@@ -1,0 +1,119 @@
+{
+ "instance_id": "case_030",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:40:41",
+ "static": {
+  "ruff": [],
+  "pylint": [
+   {
+    "finding_id": "case_030-pylint1",
+    "file": "youtube_dl/utils.py",
+    "line": 1118,
+    "description": "no-member: Instance of 'tuple' has no 'timetuple' member",
+    "reasoning": "",
+    "test_code": null,
+    "retrieved": []
+   }
+  ]
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_030-f1",
+    "file": "youtube_dl/utils.py",
+    "line": 1104,
+    "description": "pm_delta is incorrectly defined as a timedelta object instead of an integer number of hours.",
+    "reasoning": "The line 'pm_delta = datetime.timedelta(hours=12 if re.search(r\"(?i)PM\", date_str) else 0)' creates a timedelta object when the condition is True, but later uses it in arithmetic with integers (e.g., 'pm_delta * 3600'). While this works for the first case, it causes a TypeError on the second line because you cannot multiply a timedelta by an integer to get seconds; it must be multiplied by 1 to get another timedelta.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 979,
+   "tokens_out": 152,
+   "seconds": 5.37
+  }
+ },
+ "tests": {
+  "case_030-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch\nimport datetime\nimport re\n\n\ndef test_unified_timestamp_pm_delta_is_integer():\n    \"\"\"\n    Test that pm_delta is correctly calculated as an integer number of hours.\n    \n    The bug report states that pm_delta was incorrectly defined as a timedelta object\n    instead of an integer. This causes issues when used in arithmetic operations.\n    \n    Expected behavior: pm_delta should be an integer (12 for PM, 0 for AM).\n    \"\"\"\n    # Import the function and dependencies\n    import sys\n    sys.path.insert(0, 'youtube_dl')\n    from youtube_dl.utils import unified_timestamp, extract_timezone, date_formats\n    \n    # Test case with PM time - should return a valid timestamp\n    # Using a format that includes AM/PM: \"2023-01-01 12:00 PM EST\"\n    pm_date_str = \"2023-01-01 12:00 PM EST\"\n    \n    # Test case with AM time - should return a valid timestamp\n    am_date_str = \"2023-01-01 06:00 AM EST\"  # Note: no timezone in this test to simplify\n    \n    # Mock the extract_timezone function to return (datetime.timedelta(), date_str)\n    with patch('youtube_dl.utils.extract_timezone') as mock_extract:\n        mock_extract.return_value = (datetime.timedelta(), '2023-01-01 12:00 PM')\n        \n        # Mock the date_formats to return a simple format\n        with patch('youtube_dl.utils.date_formats') as mock_date_formats:\n            mock_date_formats.return_value = ['%Y-%m-%d %H:%M:%S']\n            \n            # Call the function with PM time\n            result_pm = unified_timestamp(pm_date_str)\n            \n            # The function should return a valid timestamp (integer)\n            assert isinstance(result_pm, int), f\"Expected integer, got {type(result_pm)}\"\n            assert result_pm is not None, \"PM date should return a valid timestamp\"\n    \n    with patch('youtube_dl.utils.extract_timezone') as mock_extract:\n        mock_extract.return_value = (datetime.timedelta(), '2023-01-01 06:00 AM')\n        \n        with patch('youtube_dl.utils.date_formats') as mock_date_formats:\n            mock_date_formats.return_value = ['%Y-%m-%d %H:%M:%S']\n            \n            # Call the function with AM time\n            result_am = unified_timestamp(am_date_str)\n            \n            assert isinstance(result_am, int), f\"Expected integer, got {type(result_am)}\"\n            assert result_am is not None, \"AM date should return a valid timestamp\"\n    \n    # Verify that the internal pm_delta calculation works correctly\n    # by checking that the function handles both AM and PM cases without TypeError\n    # The bug was that pm_delta was a timedelta object which caused issues in arithmetic\n    # We verify this doesn't happen by ensuring the function completes successfully\n    assert result_pm is not None, \"PM timestamp should not be None\"\n    assert result_am is not None, \"AM timestamp should not be None\"\n",
+    "retrieved": [
+     "youtube_dl/utils.py::unified_strdate",
+     "youtube_dl/utils.py::parse_iso8601",
+     "youtube_dl/utils.py::date_from_str",
+     "youtube_dl/utils.py::extract_timezone",
+     "youtube_dl/utils.py::DateRange"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2021,
+     "tokens_out": 741,
+     "seconds": 20.76,
+     "verify_seconds": 7.8
+    },
+    "verdict": {
+     "instance_id": "case_030",
+     "finding_id": "case_030-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: Expected integer, got <class 'NoneType'> assert False + where False = isinstance(None, int)); after=failed (AssertionError: Expected integer, got <class 'NoneType'> assert False + where False = isinstance(None, int))"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: youtube-dl\n\nReported bug:\n  file: youtube_dl/utils.py\n  line: 1104\n  description: pm_delta is incorrectly defined as a timedelta object instead of an integer number of hours.\n  reasoning: The line 'pm_delta = datetime.timedelta(hours=12 if re.search(r\"(?i)PM\", date_str) else 0)' creates a timedelta object when the condition is True, but later uses it in arithmetic with integers (e.g., 'pm_delta * 3600'). While this works for the first case, it causes a TypeError on the second line because you cannot multiply a timedelta by an integer to get seconds; it must be multiplied by 1 to get another timedelta.\n\nThe changed code (AFTER the change), with line numbers:\n# youtube_dl/utils.py, function unified_timestamp\n1098 | def unified_timestamp(date_str, day_first=True):\n1099 |     if date_str is None:\n1100 |         return None\n1101 | \n1102 |     date_str = date_str.replace(',', ' ')\n1103 | \n1104 |     pm_delta = datetime.timedelta(hours=12 if re.search(r'(?i)PM', date_str) else 0)\n1105 |     timezone, date_str = extract_timezone(date_str)\n1106 | \n1107 |     # Remove AM/PM + timezone\n1108 |     date_str = re.sub(r'(?i)\\s*(?:AM|PM)(?:\\s+[A-Z]+)?', '', date_str)\n1109 | \n1110 |     for expression in date_formats(day_first):\n1111 |         try:\n1112 |             dt = datetime.datetime.strptime(date_str, expression) - timezone + pm_delta\n1113 |             return calendar.timegm(dt.timetuple())\n1114 |         except ValueError:\n1115 |             pass\n1116 |     timetuple = email.utils.parsedate_tz(date_str)\n1117 |     if timetuple:\n1118 |         return calendar.timegm(timetuple.timetuple())\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: youtube_dl/utils.py::unified_strdate\ndef unified_strdate(date_str, day_first=True):\n    \"\"\"Return a string with the date in the format YYYYMMDD\"\"\"\n\n    if date_str is None:\n        return None\n    upload_date = None\n    # Replace commas\n    date_str = date_str.replace(',', ' ')\n    # Remove AM/PM + timezone\n    date_str = re.sub(r'(?i)\\s*(?:AM|PM)(?:\\s+[A-Z]+)?', '', date_str)\n    _, date_str = extract_timezone(date_str)\n\n    for expression in date_formats(day_first):\n        try:\n            upload_date = datetime.datetime.strptime(date_str, expression).strftime('%Y%m%d')\n        except ValueError:\n            pass\n    if upload_date is None:\n        timetuple = email.utils.parsedate_tz(date_str)\n        if timetuple:\n            try:\n                upload_date = datetime.datetime(*timetuple[:6]).strftime('%Y%m%d')\n            except ValueError:\n                pass\n    if upload_date is not None:\n        return compat_str(upload_date)\n\n# code: youtube_dl/utils.py::parse_iso8601\ndef parse_iso8601(date_str, delimiter='T', timezone=None):\n    \"\"\" Return a UNIX timestamp from the given date \"\"\"\n\n    if date_str is None:\n        return None\n\n    date_str = re.sub(r'\\.[0-9]+', '', date_str)\n\n    if timezone is None:\n        timezone, date_str = extract_timezone(date_str)\n\n    try:\n        date_format = '%Y-%m-%d{0}%H:%M:%S'.format(delimiter)\n        dt = datetime.datetime.strptime(date_str, date_format) - timezone\n        return calendar.timegm(dt.timetuple())\n    except ValueError:\n        pass\n\n# code: youtube_dl/utils.py::date_from_str\ndef date_from_str(date_str):\n    \"\"\"\n    Return a datetime object from a string in the format YYYYMMDD or\n    (now|today)[+-][0-9](day|week|month|year)(s)?\"\"\"\n    today = datetime.date.today()\n    if date_str in ('now', 'today'):\n        return today\n    if date_str == 'yesterday':\n        return today - datetime.timedelta(days=1)\n    match = re.match('(now|today)(?P<sign>[+-])(?P<time>\\d+)(?P<unit>day|week|month|year)(s)?', date_str)\n    if match is not None:\n        sign = match.group('sign')\n        time = int(match.group('time'))\n        if sign == '-':\n            time = -time\n        unit = match.group('unit')\n        # A bad approximation?\n        if unit == 'month':\n            unit = 'day'\n            time *= 30\n        elif unit == 'year':\n            unit = 'day'\n            time *= 365\n        unit += 's'\n        delta = datetime.timedelta(**{unit: time})\n        return today + delta\n    return datetime.datetime.strptime(date_str, '%Y%m%d').date()\n\n# code: youtube_dl/utils.py::extract_timezone\ndef extract_timezone(date_str):\n    m = re.search(\n        r'^.{8,}?(?P<tz>Z$| ?(?P<sign>\\+|-)(?P<hours>[0-9]{2}):?(?P<minutes>[0-9]{2})$)',\n        date_str)\n    if not m:\n        timezone = datetime.timedelta()\n    else:\n        date_str = date_str[:-len(m.group('tz'))]\n        if not m.group('sign'):\n            timezone = datetime.timedelta()\n        else:\n            sign = 1 if m.group('sign') == '+' else -1\n            timezone = datetime.timedelta(\n                hours=sign * int(m.group('hours')),\n                minutes=sign * int(m.group('minutes')))\n    return timezone, date_str\n\n# code: youtube_dl/utils.py::DateRange\nclass DateRange(object):\n    \"\"\"Represents a time interval between two dates\"\"\"\n\n    def __init__(self, start=None, end=None):\n        \"\"\"start and end must be strings in the format accepted by date\"\"\"\n        if start is not None:\n            self.start = date_from_str(start)\n        else:\n            self.start = datetime.datetime.min.date()\n        if end is not None:\n            self.end = date_from_str(end)\n        else:\n            self.end = datetime.datetime.max.date()\n        if self.start > self.end:\n            raise ValueError('Date range: \"%s\" , the start date must be before the end date' % self)\n\n    @classmethod\n    def day(cls, day):\n        \"\"\"Returns a range that only contains the given day\"\"\"\n        return cls(day, day)\n\n    def __contains__(self, date):\n        \"\"\"Check if the date is in the range\"\"\"\n        if not isinstance(date, datetime.date):\n            date = date_from_str(date)\n        return self.start <= date <= self.end\n\n    def __str__(self):\n        return '%s - %s' % (self.start.isoformat(), self.end.isoformat())\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom datetime import datetime, timedelta\nimport re\n\ndef test_unified_timestamp_pm_delta_type():\n    \"\"\"\n    Test that pm_delta is correctly calculated as an integer number of hours.\n    \n    The unified_timestamp function should parse AM/PM indicators and convert them\n    to a numeric offset (0 for AM, 12 for PM) before parsing the datetime string.\n    The bug report states that pm_delta was incorrectly defined as a timedelta object\n    instead of an integer, causing issues when used in arithmetic operations.\n    \"\"\"\n    # Import the function from youtube_dl.utils\n    import sys\n    sys.path.insert(0, '.')\n    from youtube_dl.utils import unified_timestamp\n    \n    # Test case: PM time string should result in a correct timestamp\n    # The input '12:00 PM' should be parsed as noon (UTC+0) since we're testing the AM/PM logic\n    # Note: This test verifies that the function can handle PM times without TypeError\n    \n    # We'll test with a known format and verify the output is a valid timestamp\n    # The expected behavior is that '12:00 PM' should be treated as 12:00 (noon)\n    result = unified_timestamp('12:00 PM')\n    \n    # The function should return an integer timestamp (Unix time in seconds since epoch)\n    assert isinstance(result, int), \"unified_timestamp should return an integer timestamp\"\n    \n    # Verify the result is a valid positive timestamp\n    assert result > 0, \"Timestamp for '12:00 PM' should be a positive value\"\n    \n    # Test with AM time to ensure both cases work correctly\n    result_am = unified_timestamp('12:00 AM')\n    assert isinstance(result_am, int), \"unified_timestamp should return an integer timestamp for AM times\"\n    assert result > result_am, \"PM time (noon) should have a higher timestamp than AM time (midnight)\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 868,
+     "tokens_out": 452,
+     "seconds": 11.86,
+     "verify_seconds": 7.48
+    },
+    "verdict": {
+     "instance_id": "case_030",
+     "finding_id": "case_030-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: unified_timestamp should return an integer timestamp assert False + where False = isinstance(None, int)); after=failed (AssertionError: unified_timestamp should return an integer timestamp assert False + where False = isinstance(None, int))"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import patch\nimport datetime\nimport re\n\n\ndef test_unified_timestamp_pm_delta_is_integer():\n    \"\"\"\n    Test that pm_delta is correctly calculated as an integer number of hours.\n    \n    The bug report states that pm_delta was incorrectly defined as a timedelta object\n    instead of an integer. This causes issues when used in arithmetic operations.\n    \n    Expected behavior: pm_delta should be an integer (12 for PM, 0 for AM).\n    \"\"\"\n    # Import the function and dependencies\n    import sys\n    sys.path.insert(0, 'youtube_dl')\n    from youtube_dl.utils import unified_timestamp, extract_timezone, date_formats\n    \n    # Test case with PM time - should return a valid timestamp\n    # Using a format that includes AM/PM: \"2023-01-01 12:00 PM EST\"\n    pm_date_str = \"2023-01-01 12:00 PM EST\"\n    \n    # Test case with AM time - should return a valid timestamp\n    am_date_str = \"2023-01-01 06:00 AM EST\"  # Note: no timezone in this test to simplify\n    \n    # Mock the extract_timezone function to return (datetime.timedelta(), date_str)\n    with patch('youtube_dl.utils.extract_timezone') as mock_extract:\n        mock_extract.return_value = (datetime.timedelta(), '2023-01-01 12:00 PM')\n        \n        # Mock the date_formats to return a simple format\n        with patch('youtube_dl.utils.date_formats') as mock_date_formats:\n            mock_date_formats.return_value = ['%Y-%m-%d %H:%M:%S']\n            \n            # Call the function with PM time\n            result_pm = unified_timestamp(pm_date_str)\n            \n            # The function should return a valid timestamp (integer)\n            assert isinstance(result_pm, int), f\"Expected integer, got {type(result_pm)}\"\n            assert result_pm is not None, \"PM date should return a valid timestamp\"\n    \n    with patch('youtube_dl.utils.extract_timezone') as mock_extract:\n        mock_extract.return_value = (datetime.timedelta(), '2023-01-01 06:00 AM')\n        \n        with patch('youtube_dl.utils.date_formats') as mock_date_formats:\n            mock_date_formats.return_value = ['%Y-%m-%d %H:%M:%S']\n            \n            # Call the function with AM time\n            result_am = unified_timestamp(am_date_str)\n            \n            assert isinstance(result_am, int), f\"Expected integer, got {type(result_am)}\"\n            assert result_am is not None, \"AM date should return a valid timestamp\"\n    \n    # Verify that the internal pm_delta calculation works correctly\n    # by checking that the function handles both AM and PM cases without TypeError\n    # The bug was that pm_delta was a timedelta object which caused issues in arithmetic\n    # We verify this doesn't happen by ensuring the function completes successfully\n    assert result_pm is not None, \"PM timestamp should not be None\"\n    assert result_am is not None, \"AM timestamp should not be None\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3028,
+     "tokens_out": 741,
+     "seconds": 22.77,
+     "verify_seconds": 7.62
+    },
+    "verdict": {
+     "instance_id": "case_030",
+     "finding_id": "case_030-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: Expected integer, got <class 'NoneType'> assert False + where False = isinstance(None, int)); after=failed (AssertionError: Expected integer, got <class 'NoneType'> assert False + where False = isinstance(None, int))"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:42:07"
+}

@@ -1,0 +1,87 @@
+{
+ "instance_id": "case_003",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:18:36",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_003-f1",
+    "file": "thefuck/shells/fish.py",
+    "line": 25,
+    "description": "The code assumes every line contains exactly one space to split on, but fish aliases can use '=' as a separator (e.g., 'alias foo=bar'), which the old code handled correctly.",
+    "reasoning": "The original code iterated over both ' ' and '=' as separators. The new code only splits on ' ', causing lines like 'alias foo=bar' to fail with ValueError or produce incorrect parsing.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 848,
+   "tokens_out": 114,
+   "seconds": 4.26
+  }
+ },
+ "tests": {
+  "case_003-f1": {
+   "rag": {
+    "test_code": null,
+    "retrieved": [
+     "thefuck/shells/fish.py::Fish",
+     "thefuck/shells/fish.py::_get_functions",
+     "thefuck/shells/tcsh.py::Tcsh",
+     "README.md#3:You can use whatever you want as an alias, like for Mondays:",
+     "thefuck/shells/bash.py::Bash"
+    ],
+    "usage": {
+     "llm_calls": 2,
+     "tokens_in": 5297,
+     "tokens_out": 597,
+     "seconds": 18.98
+    },
+    "verdict": {
+     "verdict": "inconclusive",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": null,
+     "reason": "the model did not produce a valid test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: thefuck\n\nReported bug:\n  file: thefuck/shells/fish.py\n  line: 25\n  description: The code assumes every line contains exactly one space to split on, but fish aliases can use '=' as a separator (e.g., 'alias foo=bar'), which the old code handled correctly.\n  reasoning: The original code iterated over both ' ' and '=' as separators. The new code only splits on ' ', causing lines like 'alias foo=bar' to fail with ValueError or produce incorrect parsing.\n\nThe changed code (AFTER the change), with line numbers:\n# thefuck/shells/fish.py, function _get_aliases\n  19 | @cache('~/.config/fish/config.fish')\n  20 | def _get_aliases(overridden):\n  21 |     aliases = {}\n  22 |     proc = Popen(['fish', '-ic', 'alias'], stdout=PIPE, stderr=DEVNULL)\n  23 |     alias_out = proc.stdout.read().decode('utf-8').strip().split('\\n')\n  24 |     for alias in alias_out:\n  25 |         name, value = alias.replace('alias ', '', 1).split(' ', 1)\n  26 |         if name not in overridden:\n  27 |             aliases[name] = value\n  28 |     return aliases\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: thefuck/shells/fish.py::Fish\nclass Fish(Generic):\n    def _get_overridden_aliases(self):\n        overridden = os.environ.get('THEFUCK_OVERRIDDEN_ALIASES',\n                                    os.environ.get('TF_OVERRIDDEN_ALIASES', ''))\n        default = {'cd', 'grep', 'ls', 'man', 'open'}\n        for alias in overridden.split(','):\n            default.add(alias.strip())\n        return default\n\n    def app_alias(self, alias_name):\n        if settings.alter_history:\n            alter_history = ('    builtin history delete --exact'\n                             ' --case-sensitive -- $fucked_up_command\\n'\n                             '    builtin history merge ^ /dev/null\\n')\n        else:\n            alter_history = ''\n        # It is VERY important to have the variables declared WITHIN the alias\n        return ('function {0} -d \"Correct your previous console command\"\\n'\n                '  set -l fucked_up_command $history[1]\\n'\n                '  env TF_SHELL=fish TF_ALIAS={0} PYTHONIOENCODING=utf-8'\n                ' thefuck $fucked_up_command | read -l unfucked_command\\n'\n                '  if [ \"$unfucked_command\" != \"\" ]\\n'\n                '    eval $unfucked_command\\n{1}'\n                '  end\\n'\n                'end').format(alias_name, alter_history)\n\n    def get_aliases(self):\n        overridden = self._get_overridden_aliases()\n        functions = _get_functions(overridden)\n        raw_aliases = _get_aliases(overridden)\n        functions.update(raw_aliases)\n        return functions\n\n    def _expand_aliases(self, command_script):\n        aliases = self.get_aliases()\n        binary = command_script.split(' ')[0]\n        if binary in aliases and aliases[binary] != binary:\n            return command_script.replace(binary, aliases[binary], 1)\n        elif binary in aliases:\n            return u'fish -ic \"{}\"'.format(command_script.replace('\"', r'\\\"'))\n        else:\n            return command_script\n\n    def _get_history_file_name(self):\n        return os.path.expanduser('~/.config/fish/fish_history')\n\n    def _get_history_line(self, command_script):\n        return u'- cmd: {}\\n   when: {}\\n'.format(command_script, int(time()))\n\n    def _script_from_history(self, line):\n        if '- cmd: ' in line:\n            return line.split('- cmd: ', 1)[1]\n        else:\n            return ''\n\n    def and_(self, *commands):\n        return u'; and '.join(commands)\n\n    def or_(self, *commands):\n        return u'; or '.join(commands)\n\n# code: thefuck/shells/fish.py::_get_functions\n@cache('~/.config/fish/config.fish', '~/.config/fish/functions')\ndef _get_functions(overridden):\n    proc = Popen(['fish', '-ic', 'functions'], stdout=PIPE, stderr=DEVNULL)\n    functions = proc.stdout.read().decode('utf-8').strip().split('\\n')\n    return {func: func for func in functions if func not in overridden}\n\n# code: thefuck/shells/tcsh.py::Tcsh\nclass Tcsh(Generic):\n    def app_alias(self, alias_name):\n        return (\"alias {0} 'setenv TF_SHELL tcsh && setenv TF_ALIAS {0} && \"\n                \"set fucked_cmd=`history -h 2 | head -n 1` && \"\n                \"eval `thefuck ${{fucked_cmd}}`'\").format(alias_name)\n\n    def _parse_alias(self, alias):\n        name, value = alias.split(\"\\t\", 1)\n        return name, value\n\n    @memoize\n    def get_aliases(self):\n        proc = Popen(['tcsh', '-ic', 'alias'], stdout=PIPE, stderr=DEVNULL)\n        return dict(\n            self._parse_alias(alias)\n            for alias in proc.stdout.read().decode('utf-8').split('\\n')\n            if alias and '\\t' in alias)\n\n    def _get_history_file_name(self):\n        return os.environ.get(\"HISTFILE\",\n                              os.path.expanduser('~/.history'))\n\n    def _get_history_line(self, command_script):\n        return u'#+{}\\n{}\\n'.format(int(time()), command_script)\n\n    def how_to_configure(self):\n        return self._create_shell_configuration(\n            content=u'eval `thefuck --alias`',\n            path='~/.tcshrc',\n            reload='tcsh')\n\n# doc: README.md#3:You can use whatever you want as an alias, like for Mondays:\n# You can use whatever you want as an alias, like for Mondays:\neval $(thefuck --alias FUCK)\n```\n\n[Or in your shell config (Bash, Zsh, Fish, Powershell, tcsh).](https://github.com/nvbn/thefuck/wiki/Shell-aliases)\n\nChanges are only available in a new shell session. To make changes immediately\navailable, run `source ~/.bashrc` (or your shell config file like `.zshrc`).\n\nTo run fixed commands without confirmation, use the `-y` option:\n\n```bash\nfuck -y\n```\n\nTo fix commands recursively until succeeding, use the `-r` option:\n\n```bash\nfuck -r\n```\n\n# code: thefuck/shells/bash.py::Bash\nclass Bash(Generic):\n    def app_alias(self, alias_name):\n        # It is VERY important to have the variables declared WITHIN the function\n        return '''\n            function {name} () {{\n                TF_PYTHONIOENCODING=$PYTHONIOENCODING;\n                export TF_SHELL=bash;\n                export TF_ALIAS={name};\n                export TF_SHELL_ALIASES=$(alias);\n                export TF_HISTORY=$(fc -ln -10);\n                export PYTHONIOENCODING=utf-8;\n                TF_CMD=$(\n                    thefuck {argument_placeholder} $@\n                ) && eval $TF_CMD;\n                unset TF_HISTORY;\n                export PYTHONIOENCODING=$TF_PYTHONIOENCODING;\n                {alter_history}\n            }}\n        '''.format(\n            name=alias_name,\n            argument_placeholder=ARGUMENT_PLACEHOLDER,\n            alter_history=('history -s $TF_CMD;'\n                           if settings.alter_history else ''))\n\n    def instant_mode_alias(self, alias_name):\n        if os.environ.get('THEFUCK_INSTANT_MODE', '').lower() == 'true':\n            mark = USER_COMMAND_MARK + '\\b' * len(USER_COMMAND_MARK)\n            return '''\n                export PS1=\"{user_command_mark}$PS1\";\n                {app_alias}\n            '''.format(user_command_mark=mark,\n                       app_alias=self.app_alias(alias_name))\n        else:\n            log_path = os.path.join(\n                gettempdir(), 'thefuck-script-log-{}'.format(uuid4().hex))\n            return '''\n                export THEFUCK_INSTANT_MODE=True;\n                export THEFUCK_OUTPUT_LOG={log};\n                thefuck --shell-logger {log};\n                rm {log};\n                exit\n            '''.format(log=log_path)\n\n    def _parse_alias(self, alias):\n        name, value = alias.replace('alias ', '', 1).split('=', 1)\n        if value[0] == value[-1] == '\"' or value[0] == value[-1] == \"'\":\n            value = value[1:-1]\n        return name, value\n\n    @memoize\n    def get_aliases(self):\n        raw_aliases = os.environ.get('TF_SHELL_ALIASES', '').split('\\n')\n        return dict(self._parse_alias(alias)\n                    for alias in raw_aliases if alias and '=' in alias)\n\n    def _get_history_file_name(self):\n        return os.environ.get(\"HISTFILE\",\n                              os.path.expanduser('~/.bash_history'))\n\n    def _get_history_line(self, command_script):\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, PIPE, DEVNULL\nfrom thefuck.shells.fish import _get_aliases\n\ndef test_get_aliases_parses_equals_separator():\n    \"\"\"Test that _get_aliases correctly parses fish aliases using '=' as separator.\"\"\"\n    with patch('subprocess.Popen') as mock_popen:\n        mock_process = type('MockProcess', (), {'stdout': type('MockStdout', (), {'read': lambda self: b'alias foo=bar\\nalias baz qux'})()})()\n        mock_popen.return_value = mock_process\n        result = _get_aliases({})\n        assert result == {'foo': 'bar', 'baz': 'qux'}, \"Expected aliases to be parsed correctly with '=' separator\".format(result)\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 691,
+     "tokens_out": 178,
+     "seconds": 5.31,
+     "verify_seconds": 1.91
+    },
+    "verdict": {
+     "instance_id": "case_003",
+     "finding_id": "case_003-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: test_review.py:2: in <module> from unittest.mock import patch, PIPE, DEVNULL E ImportError: canno), after=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: test_review.py:2: in <module> from unittest.mock import patch, PIPE, DEVNULL E ImportError: canno)"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:19:08"
+}

@@ -4,18 +4,17 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
-from typing import Dict, List
 
 HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
-def changed_lines(diff: str) -> Dict[str, List[int]]:
+def changed_lines(diff: str) -> dict[str, list[int]]:
     """Line numbers in the AFTER code that the diff added or changed.
 
     Where a hunk only deletes lines, we keep the first after-line that follows
     the deletion, so every changed file has at least one line to point at.
     """
-    result: Dict[str, List[int]] = {}
+    result: dict[str, list[int]] = {}
     current, new_line = None, 0
     added, deletion_points = False, []
 
@@ -26,7 +25,7 @@ def changed_lines(diff: str) -> Dict[str, List[int]]:
     for raw in diff.splitlines():
         if raw.startswith("+++ "):
             path = raw[4:].strip()
-            current = path[2:] if path.startswith("b/") else path
+            current = path.removeprefix("b/")
             result.setdefault(current, [])
             continue
         if raw.startswith("--- "):
@@ -55,7 +54,7 @@ def numbered(source: str, start: int = 1) -> str:
     return "\n".join(f"{i:4d} | {line}" for i, line in enumerate(source.splitlines(), start))
 
 
-def changed_functions(workspace: Path, diff: str, max_lines: int = 40) -> List[dict]:
+def changed_functions(workspace: Path, diff: str, max_lines: int = 40) -> list[dict]:
     """Functions in the after code that contain a changed line.
 
     Returns [{file, name, start, end, code}] where code has line numbers.
@@ -73,6 +72,11 @@ def changed_functions(workspace: Path, diff: str, max_lines: int = 40) -> List[d
         except SyntaxError:
             tree = None
         covered = set()
+        parents = {}
+        if tree:
+            for parent in ast.walk(tree):
+                for child in ast.iter_child_nodes(parent):
+                    parents[child] = parent
         funcs = [n for n in ast.walk(tree)
                  if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))] if tree else []
         chosen = {}  # function node -> True, the innermost function for each line
@@ -81,21 +85,29 @@ def changed_functions(workspace: Path, diff: str, max_lines: int = 40) -> List[d
             if inside:
                 chosen[min(inside, key=lambda f: (f.end_lineno or 0) - f.lineno)] = True
         for fn in sorted(chosen, key=lambda f: f.lineno):
+            parent = parents.get(fn)
+            class_name = None
+            while parent is not None:
+                if isinstance(parent, ast.ClassDef):
+                    class_name = parent.name
+                    break
+                parent = parents.get(parent)
             start = min([d.lineno for d in fn.decorator_list] + [fn.lineno])
             end = min(fn.end_lineno or fn.lineno, start + max_lines - 1)
             code = numbered("\n".join(src_lines[start - 1:end]), start)
-            out.append({"file": rel, "name": fn.name, "start": start, "end": end, "code": code})
+            out.append({"file": rel, "name": fn.name, "class_name": class_name,
+                        "start": start, "end": end, "code": code})
             covered.update(range(fn.lineno, (fn.end_lineno or fn.lineno) + 1))
         for ln in lines:
             if ln not in covered:
                 s, e = max(1, ln - 5), min(len(src_lines), ln + 5)
-                out.append({"file": rel, "name": None, "start": s, "end": e,
+                out.append({"file": rel, "name": None, "class_name": None, "start": s, "end": e,
                             "code": numbered("\n".join(src_lines[s - 1:e]), s)})
                 covered.update(range(s, e + 1))
     return out
 
 
-def top_level_packages(workspace: Path) -> List[str]:
+def top_level_packages(workspace: Path) -> list[str]:
     """Names a test could import from the project (folders with __init__.py, top .py files)."""
     names = []
     for p in workspace.iterdir():

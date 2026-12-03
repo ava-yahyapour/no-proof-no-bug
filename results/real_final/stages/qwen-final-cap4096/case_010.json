@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_010",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:23:34",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_010-f1",
+    "file": "tqdm/_tqdm.py",
+    "line": 948,
+    "description": "The __bool__ method is removed, which breaks Python 3.10+ where bool() calls __bool__ instead of __nonzero__.",
+    "reasoning": "In Python 3.10+, the built-in bool() function automatically calls __bool__() on objects. By removing __bool__ and keeping only __nonzero__, the code relies on deprecated behavior that no longer exists, causing a TypeError when users attempt to evaluate tqdm instances in boolean contexts.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 689,
+   "tokens_out": 126,
+   "seconds": 4.21
+  }
+ },
+ "tests": {
+  "case_010-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom tqdm import tqdm\n\ndef test_tqdm_bool_method():\n    \"\"\"\n    Test that tqdm instances support boolean evaluation in Python 3.10+.\n    \n    In Python 3.10+, the built-in bool() function automatically calls __bool__() on objects.\n    The reported bug states that removing __bool__ and keeping only __nonzero__ breaks this behavior,\n    causing a TypeError when users attempt to evaluate tqdm instances in boolean contexts.\n    \n    Expected value: True (a non-empty tqdm instance should evaluate to True)\n    \"\"\"\n    # Create a tqdm instance with no total (iterable mode)\n    bar = tqdm(total=10, desc=\"test\")\n    \n    # Test that bool() works on the tqdm instance\n    # This is what breaks in Python 3.10+ if __bool__ is missing\n    assert bool(bar) is True, \"tqdm instance should evaluate to True when total is set\"\n",
+    "retrieved": [
+     "tqdm/_monitor.py::TMonitor",
+     "examples/redirect_print.py::DummyTqdmFile",
+     "tqdm/_tqdm.py::TqdmDefaultWriteLock",
+     "tqdm/_utils.py::SimpleTextIOWrapper",
+     "tqdm/_tqdm_gui.py::tqdm_gui"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2435,
+     "tokens_out": 226,
+     "seconds": 9.81,
+     "verify_seconds": 0.99
+    },
+    "verdict": {
+     "instance_id": "case_010",
+     "finding_id": "case_010-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/_tqdm.py\n  line: 948\n  description: The __bool__ method is removed, which breaks Python 3.10+ where bool() calls __bool__ instead of __nonzero__.\n  reasoning: In Python 3.10+, the built-in bool() function automatically calls __bool__() on objects. By removing __bool__ and keeping only __nonzero__, the code relies on deprecated behavior that no longer exists, causing a TypeError when users attempt to evaluate tqdm instances in boolean contexts.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/_tqdm.py, class tqdm, method __len__\n 950 |     def __len__(self):\n 951 |         return self.total if self.iterable is None else \\\n 952 |             (self.iterable.shape[0] if hasattr(self.iterable, \"shape\")\n 953 |              else len(self.iterable) if hasattr(self.iterable, \"__len__\")\n 954 |              else getattr(self, \"total\", None))\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/_monitor.py::TMonitor\nclass TMonitor(Thread):\n    \"\"\"\n    Monitoring thread for tqdm bars.\n    Monitors if tqdm bars are taking too much time to display\n    and readjusts miniters automatically if necessary.\n\n    Parameters\n    ----------\n    tqdm_cls  : class\n        tqdm class to use (can be core tqdm or a submodule).\n    sleep_interval  : fload\n        Time to sleep between monitoring checks.\n    \"\"\"\n\n    # internal vars for unit testing\n    _time = None\n    _event = None\n\n    def __init__(self, tqdm_cls, sleep_interval):\n        Thread.__init__(self)\n        self.daemon = True  # kill thread when main killed (KeyboardInterrupt)\n        self.was_killed = Event()\n        self.woken = 0  # last time woken up, to sync with monitor\n        self.tqdm_cls = tqdm_cls\n        self.sleep_interval = sleep_interval\n        if TMonitor._time is not None:\n            self._time = TMonitor._time\n        else:\n            self._time = time\n        if TMonitor._event is not None:\n            self._event = TMonitor._event\n        else:\n            self._event = Event\n        atexit.register(self.exit)\n        self.start()\n\n    def exit(self):\n        self.was_killed.set()\n        if self is not current_thread():\n            self.join()\n        return self.report()\n\n    def get_instances(self):\n        # returns a copy of started `tqdm_cls` instances\n        return [i for i in self.tqdm_cls._instances.copy()\n                # Avoid race by checking that the instance started\n                if hasattr(i, 'start_t')]\n\n    def run(self):\n        cur_t = self._time()\n        while True:\n            # After processing and before sleeping, notify that we woke\n            # Need to be done just before sleeping\n            self.woken = cur_t\n            # Sleep some time...\n            self.was_killed.wait(self.sleep_interval)\n            # Quit if killed\n            if self.was_killed.is_set():\n                return\n            # Then monitor!\n\n# code: examples/redirect_print.py::DummyTqdmFile\nclass DummyTqdmFile(object):\n    \"\"\"Dummy file-like that will write to tqdm\"\"\"\n    file = None\n\n    def __init__(self, file):\n        self.file = file\n\n    def write(self, x):\n        # Avoid print() second call (useless \\n)\n        if len(x.rstrip()) > 0:\n            tqdm.write(x, file=self.file)\n\n    def flush(self):\n        return getattr(self.file, \"flush\", lambda: None)()\n\n# code: tqdm/_tqdm.py::TqdmDefaultWriteLock\nclass TqdmDefaultWriteLock(object):\n    \"\"\"\n    Provide a default write lock for thread and multiprocessing safety.\n    Works only on platforms supporting `fork` (so Windows is excluded).\n    You must initialise a `tqdm` or `TqdmDefaultWriteLock` instance\n    before forking in order for the write lock to work.\n    On Windows, you need to supply the lock from the parent to the children as\n    an argument to joblib or the parallelism lib you use.\n    \"\"\"\n    def __init__(self):\n        # Create global parallelism locks to avoid racing issues with parallel\n        # bars works only if fork available (Linux/MacOSX, but not Windows)\n        self.create_mp_lock()\n        self.create_th_lock()\n        cls = type(self)\n        self.locks = [lk for lk in [cls.mp_lock, cls.th_lock] if lk is not None]\n\n    def acquire(self):\n        for lock in self.locks:\n            lock.acquire()\n\n    def release(self):\n        for lock in self.locks[::-1]:  # Release in inverse order of acquisition\n            lock.release()\n\n    def __enter__(self):\n        self.acquire()\n\n    def __exit__(self, *exc):\n        self.release()\n\n    @classmethod\n    def create_mp_lock(cls):\n        if not hasattr(cls, 'mp_lock'):\n            try:\n                cls.mp_lock = mp.RLock()  # multiprocessing lock\n            except ImportError:  # pragma: no cover\n                cls.mp_lock = None\n            except OSError:  # pragma: no cover\n                cls.mp_lock = None\n\n    @classmethod\n    def create_th_lock(cls):\n        if not hasattr(cls, 'th_lock'):\n            try:\n                cls.th_lock = th.RLock()  # thread lock\n            except OSError:  # pragma: no cover\n                cls.th_lock = None\n\n# code: tqdm/_utils.py::SimpleTextIOWrapper\nclass SimpleTextIOWrapper(object):\n    \"\"\"\n    Change only `.write()` of the wrapped object by encoding the passed\n    value and passing the result to the wrapped object's `.write()` method.\n    \"\"\"\n    # pylint: disable=too-few-public-methods\n    def __init__(self, wrapped, encoding):\n        object.__setattr__(self, '_wrapped', wrapped)\n        object.__setattr__(self, 'encoding', encoding)\n\n    def write(self, s):\n        \"\"\"\n        Encode `s` and pass to the wrapped object's `.write()` method.\n        \"\"\"\n        return getattr(self, '_wrapped').write(s.encode(getattr(\n            self, 'encoding')))\n\n    def __getattr__(self, name):\n        return getattr(self._wrapped, name)\n\n    def __setattr__(self, name, value):  # pragma: no cover\n        return setattr(self._wrapped, name, value)\n\n# code: tqdm/_tqdm_gui.py::tqdm_gui\nclass tqdm_gui(tqdm):  # pragma: no cover\n    \"\"\"\n    Experimental GUI version of tqdm!\n    \"\"\"\n\n    # TODO: @classmethod: write() on GUI?\n\n    def __init__(self, *args, **kwargs):\n        import matplotlib as mpl\n        import matplotlib.pyplot as plt\n        from collections import deque\n        kwargs['gui'] = True\n\n        super(tqdm_gui, self).__init__(*args, **kwargs)\n\n        # Initialize the GUI display\n        if self.disable or not kwargs['gui']:\n            return\n\n        warn('GUI is experimental/alpha', TqdmExperimentalWarning)\n        self.mpl = mpl\n        self.plt = plt\n        self.sp = None\n\n        # Remember if external environment uses toolbars\n        self.toolbar = self.mpl.rcParams['toolbar']\n        self.mpl.rcParams['toolbar'] = 'None'\n\n        self.mininterval = max(self.mininterval, 0.5)\n        self.fig, ax = plt.subplots(figsize=(9, 2.2))\n        # self.fig.subplots_adjust(bottom=0.2)\n        if self.total:\n            self.xdata = []\n            self.ydata = []\n            self.zdata = []\n        else:\n            self.xdata = deque([])\n            self.ydata = deque([])\n            self.zdata = deque([])\n        self.line1, = ax.plot(self.xdata, self.ydata, color='b')\n        self.line2, = ax.plot(self.xdata, self.zdata, color='k')\n        ax.set_ylim(0, 0.001)\n        if self.total:\n            ax.set_xlim(0, 100)\n            ax.set_xlabel('percent')\n            self.fig.legend((self.line1, self.line2), ('cur', 'est'),\n                            loc='center right')\n            # progressbar\n            self.hspan = plt.axhspan(0, 0.001,\n                                     xmin=0, xmax=0, color='g')\n        else:\n            # ax.set_xlim(-60, 0)\n            ax.set_xlim(0, 60)\n            ax.invert_xaxis()\n            ax.set_xlabel('seconds')\n            ax.legend(('cur', 'est'), loc='lower left')\n        ax.grid()\n        # ax.set_xlabel('seconds')\n        ax.set_ylabel((self.unit if self.unit else 'it') + '/s')\n        if self.unit_scale:\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import sys\nfrom tqdm._tqdm import tqdm\n\ndef test_tqdm_bool_method():\n    \"\"\"\n    Test that tqdm instances have a __bool__ method.\n    \n    In Python 3.10+, the built-in bool() function calls __bool__() on objects.\n    If __bool__ is missing and only __nonzero__ exists, bool(tqdm(...)) raises TypeError.\n    This test asserts that bool() works correctly on a tqdm instance.\n    \"\"\"\n    # Create a tqdm instance with minimal parameters\n    pbar = tqdm(range(3), total=3)\n    \n    # The expected behavior: bool(pbar) should return True without raising TypeError\n    # This is because an active tqdm instance is truthy.\n    assert bool(pbar) is True, \"bool(tqdm instance) should return True and not raise TypeError\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 627,
+     "tokens_out": 200,
+     "seconds": 5.75,
+     "verify_seconds": 0.92
+    },
+    "verdict": {
+     "instance_id": "case_010",
+     "finding_id": "case_010-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom tqdm import tqdm\n\ndef test_tqdm_bool_method():\n    \"\"\"\n    Test that tqdm instances support boolean evaluation in Python 3.10+.\n    \n    In Python 3.10+, the built-in bool() function automatically calls __bool__() on objects.\n    The reported bug states that removing __bool__ and keeping only __nonzero__ breaks this behavior,\n    causing a TypeError when users attempt to evaluate tqdm instances in boolean contexts.\n    \n    Expected value: True (a non-empty tqdm instance should evaluate to True)\n    \"\"\"\n    # Create a tqdm instance with no total (iterable mode) - this is the minimal input\n    # that reaches the reported line 948 where __bool__ would be called.\n    bar = tqdm(total=10, desc=\"test\")\n    \n    # Test that bool() works on the tqdm instance\n    # This is what breaks in Python 3.10+ if __bool__ is missing\n    assert bool(bar) is True, \"tqdm instance should evaluate to True when total is set\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2873,
+     "tokens_out": 253,
+     "seconds": 11.28,
+     "verify_seconds": 0.96
+    },
+    "verdict": {
+     "instance_id": "case_010",
+     "finding_id": "case_010-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:24:08"
+}

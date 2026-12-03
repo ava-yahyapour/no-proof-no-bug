@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_011",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:24:08",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_011-f1",
+    "file": "tqdm/_tqdm.py",
+    "line": 320,
+    "description": "The condition `if unit_scale and unit_scale not in (True, 1)` is redundant because `unit_scale` being truthy already implies it is not `False`, but the explicit check for `(True, 1)` makes the logic confusing.",
+    "reasoning": "If `unit_scale` is a non-zero integer or float (e.g., 2.0), the condition correctly triggers scaling. However, if `unit_scale` is `None` or `0`, it won't enter the block, which is correct. The real issue is that the condition doesn't explicitly handle the case where `unit_scale` might be a string like 'k' or 'M', which are valid SI prefixes but not in `(True, 1)`. This could lead to unexpected behavior if such strings are passed.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1140,
+   "tokens_out": 197,
+   "seconds": 6.67
+  }
+ },
+ "tests": {
+  "case_011-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom tqdm import format_meter\n\ndef test_format_meter_unit_scale_string():\n    \"\"\"\n    Test that format_meter correctly handles string unit_scale values.\n    \n    According to the docstring, unit_scale should accept bool, int, or float.\n    The bug report indicates that passing a string like 'k' or 'M' (valid SI prefixes)\n    was not handled correctly by the condition `if unit_scale and unit_scale not in (True, 1)`.\n    \n    Expected behavior: When unit_scale is a truthy string representing an SI prefix,\n    the function should scale the numbers appropriately (similar to when unit_scale=True).\n    The test verifies that the code does not crash or produce unexpected results\n    when given a string input, which was the reported issue.\n    \"\"\"\n    # Test with 'k' as unit_scale - this is a valid SI prefix but not in (True, 1)\n    result = format_meter(n=1000, total=2000, elapsed=1.0, unit='it', unit_scale='k')\n    \n    # The function should handle the string 'k' without error\n    # It should return a formatted string containing the scaled value\n    assert isinstance(result, str), \"format_meter must return a string\"\n    assert '2.00 k' in result or '2.0 k' in result, \"Result should contain scaled value with 'k' prefix\"\n",
+    "retrieved": [
+     "tqdm/_tqdm.py::tqdm",
+     "tqdm/_tqdm_notebook.py::tqdm_notebook",
+     "examples/tqdm_wget.py::TqdmUpTo",
+     "examples/tqdm_wget.py::my_hook",
+     "examples/7zx.py::main"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3482,
+     "tokens_out": 328,
+     "seconds": 14.27,
+     "verify_seconds": 1.01
+    },
+    "verdict": {
+     "instance_id": "case_011",
+     "finding_id": "case_011-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/_tqdm.py\n  line: 320\n  description: The condition `if unit_scale and unit_scale not in (True, 1)` is redundant because `unit_scale` being truthy already implies it is not `False`, but the explicit check for `(True, 1)` makes the logic confusing.\n  reasoning: If `unit_scale` is a non-zero integer or float (e.g., 2.0), the condition correctly triggers scaling. However, if `unit_scale` is `None` or `0`, it won't enter the block, which is correct. The real issue is that the condition doesn't explicitly handle the case where `unit_scale` might be a string like 'k' or 'M', which are valid SI prefixes but not in `(True, 1)`. This could lead to unexpected behavior if such strings are passed.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/_tqdm.py, class tqdm, method format_meter\n 252 |     @staticmethod\n 253 |     def format_meter(n, total, elapsed, ncols=None, prefix='', ascii=False,\n 254 |                      unit='it', unit_scale=False, rate=None, bar_format=None,\n 255 |                      postfix=None, unit_divisor=1000, **extra_kwargs):\n 256 |         \"\"\"\n 257 |         Return a string-based progress bar given some parameters\n 258 | \n 259 |         Parameters\n 260 |         ----------\n 261 |         n  : int\n 262 |             Number of finished iterations.\n 263 |         total  : int\n 264 |             The expected total number of iterations. If meaningless (), only\n 265 |             basic progress statistics are displayed (no ETA).\n 266 |         elapsed  : float\n 267 |             Number of seconds passed since start.\n 268 |         ncols  : int, optional\n 269 |             The width of the entire output message. If specified,\n 270 |             dynamically resizes the progress meter to stay within this bound\n 271 |             [default: None]. The fallback meter width is 10 for the progress\n 272 |             bar + no limit for the iterations counter and statistics. If 0,\n 273 |             will not print any meter (only stats).\n 274 |         prefix  : str, optional\n 275 |             Prefix message (included in total width) [default: ''].\n 276 |             Use as {desc} in bar_format string.\n 277 |         ascii  : bool, optional\n 278 |             If not set, use unicode (smooth blocks) to fill the meter\n 279 |             [default: False]. The fallback is to use ASCII characters\n 280 |             (1-9 #).\n 281 |         unit  : str, optional\n 282 |             The iteration unit [default: 'it'].\n 283 |         unit_scale  : bool or int or float, optional\n 284 |             If 1 or True, the number of iterations will be printed with an\n 285 |             appropriate SI metric prefix (k = 10^3, M = 10^6, etc.)\n 286 |             [default: False]. If any other non-zero number, will scale\n 287 |             `total` and `n`.\n 288 |         rate  : float, optional\n 289 |             Manual override for iteration rate.\n 290 |             If [default: None], uses n/elapsed.\n 291 |         bar_format  : str, optional\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/_tqdm.py::tqdm\nclass tqdm(Comparable):\n    \"\"\"\n    Decorate an iterable object, returning an iterator which acts exactly\n    like the original iterable, but prints a dynamically updating\n    progressbar every time a value is requested.\n    \"\"\"\n\n    monitor_interval = 10  # set to 0 to disable the thread\n    monitor = None\n\n    @staticmethod\n    def format_sizeof(num, suffix='', divisor=1000):\n        \"\"\"\n        Formats a number (greater than unity) with SI Order of Magnitude\n        prefixes.\n\n        Parameters\n        ----------\n        num  : float\n            Number ( >= 1) to format.\n        suffix  : str, optional\n            Post-postfix [default: ''].\n        divisor  : float, optionl\n            Divisor between prefixes [default: 1000].\n\n        Returns\n        -------\n        out  : str\n            Number with Order of Magnitude SI unit postfix.\n        \"\"\"\n        for unit in ['', 'k', 'M', 'G', 'T', 'P', 'E', 'Z']:\n            if abs(num) < 999.5:\n                if abs(num) < 99.95:\n                    if abs(num) < 9.995:\n                        return '{0:1.2f}'.format(num) + unit + suffix\n                    return '{0:2.1f}'.format(num) + unit + suffix\n                return '{0:3.0f}'.format(num) + unit + suffix\n            num /= divisor\n        return '{0:3.1f}Y'.format(num) + suffix\n\n    @staticmethod\n    def format_interval(t):\n        \"\"\"\n        Formats a number of seconds as a clock time, [H:]MM:SS\n\n        Parameters\n        ----------\n        t  : int\n            Number of seconds.\n\n        Returns\n        -------\n        out  : str\n            [H:]MM:SS\n        \"\"\"\n        mins, s = divmod(int(t), 60)\n        h, m = divmod(mins, 60)\n        if h:\n            return '{0:d}:{1:02d}:{2:02d}'.format(h, m, s)\n        else:\n\n# code: tqdm/_tqdm_notebook.py::tqdm_notebook\nclass tqdm_notebook(tqdm):\n    \"\"\"\n    Experimental IPython/Jupyter Notebook widget using tqdm!\n    \"\"\"\n\n    @staticmethod\n    def status_printer(_, total=None, desc=None, ncols=None):\n        \"\"\"\n        Manage the printing of an IPython/Jupyter Notebook progress bar widget.\n        \"\"\"\n        # Fallback to text bar if there's no total\n        # DEPRECATED: replaced with an 'info' style bar\n        # if not total:\n        #    return super(tqdm_notebook, tqdm_notebook).status_printer(file)\n\n        # fp = file\n\n        # Prepare IPython progress bar\n        try:\n            if total:\n                pbar = IntProgress(min=0, max=total)\n            else:  # No total? Show info style bar with no progress tqdm status\n                pbar = IntProgress(min=0, max=1)\n                pbar.value = 1\n                pbar.bar_style = 'info'\n        except NameError:\n            # #187 #451 #558\n            raise ImportError(\n                \"IntProgress not found. Please update jupyter and ipywidgets.\"\n                \" See https://ipywidgets.readthedocs.io/en/stable\"\n                \"/user_install.html\")\n\n        if desc:\n            pbar.description = desc\n            if IPYW >= 7:\n                pbar.style.description_width = 'initial'\n        # Prepare status text\n        ptext = HTML()\n        # Only way to place text to the right of the bar is to use a container\n        container = HBox(children=[pbar, ptext])\n        # Prepare layout\n        if ncols is not None:  # use default style of ipywidgets\n            # ncols could be 100, \"100px\", \"100%\"\n            ncols = str(ncols)  # ipywidgets only accepts string\n            try:\n                if int(ncols) > 0:  # isnumeric and positive\n                    ncols += 'px'\n            except ValueError:\n                pass\n            pbar.layout.flex = '2'\n            container.layout.width = ncols\n            container.layout.display = 'inline-flex'\n            container.layout.flex_flow = 'row wrap'\n        display(container)\n\n        def print_status(s='', close=False, bar_style=None, desc=None):\n            # Note: contrary to native tqdm, s='' does NOT clear bar\n            # goal is to keep all infos if error happens so user knows\n            # at which iteration the loop failed.\n\n\n# code: examples/tqdm_wget.py::TqdmUpTo\nclass TqdmUpTo(tqdm):\n    \"\"\"Alternative Class-based version of the above.\n\n    Provides `update_to(n)` which uses `tqdm.update(delta_n)`.\n\n    Inspired by [twine#242](https://github.com/pypa/twine/pull/242),\n    [here](https://github.com/pypa/twine/commit/42e55e06).\n    \"\"\"\n\n    def update_to(self, b=1, bsize=1, tsize=None):\n        \"\"\"\n        b  : int, optional\n            Number of blocks transferred so far [default: 1].\n        bsize  : int, optional\n            Size of each block (in tqdm units) [default: 1].\n        tsize  : int, optional\n            Total size (in tqdm units). If [default: None] remains unchanged.\n        \"\"\"\n        if tsize is not None:\n            self.total = tsize\n        self.update(b * bsize - self.n)  # will also set self.n = b * bsize\n\n# code: examples/tqdm_wget.py::my_hook\ndef my_hook(t):\n    \"\"\"Wraps tqdm instance.\n\n    Don't forget to close() or __exit__()\n    the tqdm instance once you're done with it (easiest using `with` syntax).\n\n    Example\n    -------\n\n    >>> with tqdm(...) as t:\n    ...     reporthook = my_hook(t)\n    ...     urllib.urlretrieve(..., reporthook=reporthook)\n\n    \"\"\"\n    last_b = [0]\n\n    def update_to(b=1, bsize=1, tsize=None):\n        \"\"\"\n        b  : int, optional\n            Number of blocks transferred so far [default: 1].\n        bsize  : int, optional\n            Size of each block (in tqdm units) [default: 1].\n        tsize  : int, optional\n            Total size (in tqdm units). If [default: None] remains unchanged.\n        \"\"\"\n        if tsize is not None:\n            t.total = tsize\n        t.update((b - last_b[0]) * bsize)\n        last_b[0] = b\n\n    return update_to\n\n# code: examples/7zx.py::main\ndef main():\n    args = argopt(__doc__, version=__version__).parse_args()\n    if args.debug_trace:\n        args.debug = \"NOTSET\"\n    logging.basicConfig(level=getattr(logging, args.debug, logging.INFO),\n                        format='%(levelname)s:%(message)s')\n    log = logging.getLogger(__name__)\n    log.debug(args)\n\n    # Get compressed sizes\n    zips = {}\n    for fn in args.zipfiles:\n        info = subprocess.check_output([\"7z\", \"l\", fn]).strip()\n        finfo = RE_SCN.findall(info)  # size|compressed|name\n\n        # builtin test: last line should be total sizes\n        log.debug(finfo)\n        totals = map(int, finfo[-1][:2])\n        # log.debug(totals)\n        for s in range(2):  # size|compressed totals\n            totals_s = sum(map(int, (inf[s] for inf in finfo[:-1])))\n            if totals_s != totals[s]:\n                log.warn(\"%s: individual total %d != 7z total %d\" % (\n                    fn, totals_s, totals[s]))\n        fcomp = dict((n, int(c if args.compressed else u))\n                     for (u, c, n) in finfo[:-1])\n        # log.debug(fcomp)\n        # zips  : {'zipname' : {'filename' : int(size)}}\n        zips[fn] = fcomp\n\n    # Extract\n    cmd7zx = [\"7z\", \"x\", \"-bd\"]\n    if args.yes:\n        cmd7zx += [\"-y\"]\n    log.info(\"Extracting from {:d} file(s)\".format(len(zips)))\n    with tqdm(total=sum(sum(fcomp.values()) for fcomp in zips.values()),\n              unit=\"B\", unit_scale=True) as tall:\n        for fn, fcomp in zips.items():\n            md, sd = pty.openpty()\n            ex = subprocess.Popen(\n                cmd7zx + [fn],\n                bufsize=1,\n                stdout=md,  # subprocess.PIPE,\n                stderr=subprocess.STDOUT)\n            os.close(sd)\n            with io.open(md, mode=\"rU\", buffering=1) as m:\n                with tqdm(total=sum(fcomp.values()), disable=len(zips) < 2,\n                          leave=False, unit=\"B\", unit_scale=True) as t:\n                    if not hasattr(t, \"start_t\"):  # disabled\n                        t.start_t = tall._time()\n                    while True:\n                        try:\n                            l_raw = m.readline()\n                        except IOError:\n                            break\n                        l = l_raw.strip()\n                        if l.startswith(\"Extracting\"):\n                            exname = l.lstrip(\"Extracting\").lstrip()\n                            s = fcomp.get(exname, 0)  # 0 is likely folders\n                            t.update(s)\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom tqdm._tqdm import format_meter\n\ndef test_format_meter_unit_scale_string_prefix():\n    \"\"\"\n    Test that unit_scale accepts string SI prefixes like 'k' and 'M'.\n    \n    The function should scale the number using the provided prefix when\n    unit_scale is a valid SI prefix string (e.g., 'k', 'M').\n    This verifies the fix for handling non-boolean/integer scale values.\n    \"\"\"\n    # Test with 'k' prefix (10^3)\n    result_k = format_meter(n=1000, total=2000, elapsed=1.0, unit='it', unit_scale='k')\n    assert '1.00 k' in result_k or '1.00k' in result_k\n    \n    # Test with 'M' prefix (10^6)\n    result_M = format_meter(n=1000000, total=2000000, elapsed=1.0, unit='it', unit_scale='M')\n    assert '1.00 M' in result_M or '1.00M' in result_M\n    \n    # Test with 'G' prefix (10^9)\n    result_G = format_meter(n=1000000000, total=2000000000, elapsed=1.0, unit='it', unit_scale='G')\n    assert '1.00 G' in result_G or '1.00G' in result_G\n    \n    # Test with default False (no scaling)\n    result_default = format_meter(n=1000, total=2000, elapsed=1.0, unit='it', unit_scale=False)\n    assert '1000' in result_default and 'k' not in result_default\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 2,
+     "tokens_in": 2972,
+     "tokens_out": 893,
+     "seconds": 23.61,
+     "verify_seconds": 0.86
+    },
+    "verdict": {
+     "instance_id": "case_011",
+     "finding_id": "case_011-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom tqdm._tqdm import format_meter\n\ndef test_format_meter_unit_scale_string():\n    \"\"\"\n    Test that format_meter correctly handles string unit_scale values.\n    \n    The bug report indicates that the condition `if unit_scale and unit_scale not in (True, 1)`\n    is redundant and confusing. Specifically, if unit_scale is a string like 'k' or 'M',\n    it should be treated as truthy (since strings are truthy in Python) and trigger scaling.\n    \n    Expected behavior: When unit_scale is a non-empty string representing an SI prefix,\n    the function should scale the numbers appropriately. The test verifies that the code\n    does not crash or produce unexpected results when given a string input, which was the reported issue.\n    \"\"\"\n    # Test with 'k' as unit_scale - this is a valid SI prefix but not in (True, 1)\n    result = format_meter(n=1000, total=2000, elapsed=1.0, unit='it', unit_scale='k')\n    \n    # The function should handle the string 'k' without error\n    # It should return a formatted string containing the scaled value\n    assert isinstance(result, str), \"format_meter must return a string\"\n    assert '2.00 k' in result or '2.0 k' in result, \"Result should contain scaled value with 'k' prefix\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 4022,
+     "tokens_out": 327,
+     "seconds": 13.1,
+     "verify_seconds": 0.97
+    },
+    "verdict": {
+     "instance_id": "case_011",
+     "finding_id": "case_011-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:25:10"
+}

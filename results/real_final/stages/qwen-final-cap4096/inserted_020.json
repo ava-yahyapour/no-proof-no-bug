@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_020",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:49:56",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_020-f1",
+    "file": "tornado/escape.py",
+    "line": 75,
+    "description": "The json_encode function returns None instead of a string, breaking the expected return type and causing callers to receive unexpected results.",
+    "reasoning": "The function is documented as returning str but now returns None. This will cause any code expecting a JSON-encoded string to fail or behave incorrectly.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 667,
+   "tokens_out": 84,
+   "seconds": 3.3
+  }
+ },
+ "tests": {
+  "inserted_020-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom tornado.escape import json_encode\n\ndef test_json_encode_returns_string():\n    \"\"\"Test that json_encode returns a string, not None.\n\n    The function is documented to return str. It should encode the input\n    into a JSON-formatted string and return it. Returning None breaks\n    callers expecting a string result.\"\"\"\n    assert isinstance(json_encode(\"test\"), str), \"json_encode must return a string\"\n    assert json_encode(\"test\") == '{\"test\": \"test\"}', \"json_encode must return valid JSON string\"\n",
+    "retrieved": [
+     "tornado/gen.py::Return",
+     "docs/releases/v2.0.0.rst#0:What's new in Tornado 2.0",
+     "docs/escape.rst#0:``tornado.escape`` --- Escaping and string manipulation",
+     "tornado/testing.py::main",
+     "docs/releases/v3.0.0.rst#0:What's new in Tornado 3.0"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3111,
+     "tokens_out": 128,
+     "seconds": 8.96,
+     "verify_seconds": 2.28
+    },
+    "verdict": {
+     "instance_id": "inserted_020",
+     "finding_id": "inserted_020-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: json_encode must return valid JSON string assert '\"test\"' == '{\"test\": \"test\"}' - {\"test\": \"test\"} + \"test\"); after=failed (AssertionError: json_encode must return a string assert False + where False = isinstance(None, str) + where None = json_encode('test'))"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tornado\n\nReported bug:\n  file: tornado/escape.py\n  line: 75\n  description: The json_encode function returns None instead of a string, breaking the expected return type and causing callers to receive unexpected results.\n  reasoning: The function is documented as returning str but now returns None. This will cause any code expecting a JSON-encoded string to fail or behave incorrectly.\n\nThe changed code (AFTER the change), with line numbers:\n# tornado/escape.py, function json_encode\n  67 | def json_encode(value: Any) -> str:\n  68 |     \"\"\"JSON-encodes the given Python object.\"\"\"\n  69 |     # JSON permits but does not require forward slashes to be escaped.\n  70 |     # This is useful when json data is emitted in a <script> tag\n  71 |     # in HTML, as it prevents </script> tags from prematurely terminating\n  72 |     # the javascript.  Some json libraries do this escaping by default,\n  73 |     # although python's standard library does not, so we do it here.\n  74 |     # http://stackoverflow.com/questions/1580647/json-why-are-forward-slashes-escaped\n  75 |     return None\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tornado/gen.py::Return\nclass Return(Exception):\n    \"\"\"Special exception to return a value from a `coroutine`.\n\n    If this exception is raised, its value argument is used as the\n    result of the coroutine::\n\n        @gen.coroutine\n        def fetch_json(url):\n            response = yield AsyncHTTPClient().fetch(url)\n            raise gen.Return(json_decode(response.body))\n\n    In Python 3.3, this exception is no longer necessary: the ``return``\n    statement can be used directly to return a value (previously\n    ``yield`` and ``return`` with a value could not be combined in the\n    same function).\n\n    By analogy with the return statement, the value argument is optional,\n    but it is never necessary to ``raise gen.Return()``.  The ``return``\n    statement can be used with no arguments instead.\n    \"\"\"\n\n    def __init__(self, value: Any = None) -> None:\n        super(Return, self).__init__()\n        self.value = value\n        # Cython recognizes subclasses of StopIteration with a .args tuple.\n        self.args = (value,)\n\n# doc: docs/releases/v2.0.0.rst#0:What's new in Tornado 2.0\nWhat's new in Tornado 2.0\n=========================\n\nJun 21, 2011\n------------\n\n::\n\n    Major changes:\n    * Template output is automatically escaped by default; see backwards\n      compatibility note below.\n    * The default AsyncHTTPClient implementation is now simple_httpclient.\n    * Python 3.2 is now supported.\n\n    Backwards compatibility:\n    * Template autoescaping is enabled by default.  Applications upgrading from\n      a previous release of Tornado must either disable autoescaping or adapt\n      their templates to work with it.  For most applications, the simplest\n      way to do this is to pass autoescape=None to the Application constructor.\n      Note that this affects certain built-in methods, e.g. xsrf_form_html\n      and linkify, which must now be called with {% raw %} instead of {}\n    * Applications that wish to continue using curl_httpclient instead of\n      simple_httpclient may do so by calling\n        AsyncHTTPClient.configure(\"tornado.curl_httpclient.CurlAsyncHTTPClient\")\n      at the beginning of the process.  Users of Python 2.5 will probably want\n      to use curl_httpclient as simple_httpclient only supports ssl on Python 2.6+.\n    * Python 3 compatibility involved many changes throughout the codebase,\n      so users are encouraged to test their applications more thoroughly than\n      usual when upgrading to this release.\n\n    Other changes in this release:\n    * Templates support several new directives:\n      - {% autoescape ...%} to control escaping behavior\n      - {% raw ... %} for unescaped output\n      - {% module ... %} for calling UIModules\n    * {% module Template(path, **kwargs) %} may now be used to call another\n      template with an independent namespace\n    * All IOStream callbacks are now run directly on the IOLoop via add_callback.\n    * HTTPServer now supports IPv6 where available.  To disable, pass\n      family=socket.AF_INET to HTTPServer.bind().\n    * HTTPClient now supports IPv6, configurable via allow_ipv6=bool on the\n      HTTPRequest.  allow_ipv6 defaults to false on simple_httpclient and true\n      on curl_httpclient.\n    * RequestHandlers can use an encoding other than utf-8 for query parameters\n      by overriding decode_argument()\n    * Performance improvements, especially for applications that use a lot of\n      IOLoop timeouts\n    * HTTP OPTIONS method no longer requires an XSRF token.\n    * JSON output (RequestHandler.write(dict)) now sets Content-Type to\n      application/json\n    * Etag computation can now be customized or disabled by overriding\n      RequestHandler.compute_etag\n    * USE_SIMPLE_HTTPCLIENT environment variable is no longer supported.\n      Use AsyncHTTPClient.configure instead.\n\n# doc: docs/escape.rst#0:``tornado.escape`` --- Escaping and string manipulation\n``tornado.escape`` --- Escaping and string manipulation\n=======================================================\n\n.. automodule:: tornado.escape\n\n   Escaping functions\n   ------------------\n\n   .. autofunction:: xhtml_escape\n   .. autofunction:: xhtml_unescape\n\n   .. autofunction:: url_escape\n   .. autofunction:: url_unescape\n\n   .. autofunction:: json_encode\n   .. autofunction:: json_decode\n\n   Byte/unicode conversions\n   ------------------------\n\n   .. autofunction:: utf8\n   .. autofunction:: to_unicode\n   .. function:: native_str\n   .. function:: to_basestring\n\n      Converts a byte or unicode string into type `str`. These functions\n      were used to help transition from Python 2 to Python 3 but are now\n      deprecated aliases for `to_unicode`.\n\n   .. autofunction:: recursive_unicode\n\n   Miscellaneous functions\n   -----------------------\n   .. autofunction:: linkify\n   .. autofunction:: squeeze\n\n# code: tornado/testing.py::main\ndef main(**kwargs: Any) -> None:\n    \"\"\"A simple test runner.\n\n    This test runner is essentially equivalent to `unittest.main` from\n    the standard library, but adds support for Tornado-style option\n    parsing and log formatting. It is *not* necessary to use this\n    `main` function to run tests using `AsyncTestCase`; these tests\n    are self-contained and can run with any test runner.\n\n    The easiest way to run a test is via the command line::\n\n        python -m tornado.testing tornado.test.web_test\n\n    See the standard library ``unittest`` module for ways in which\n    tests can be specified.\n\n    Projects with many tests may wish to define a test script like\n    ``tornado/test/runtests.py``.  This script should define a method\n    ``all()`` which returns a test suite and then call\n    `tornado.testing.main()`.  Note that even when a test script is\n    used, the ``all()`` test suite may be overridden by naming a\n    single test on the command line::\n\n        # Runs all tests\n        python -m tornado.test.runtests\n        # Runs one test\n        python -m tornado.test.runtests tornado.test.web_test\n\n    Additional keyword arguments passed through to ``unittest.main()``.\n    For example, use ``tornado.testing.main(verbosity=2)``\n    to show many test details as they are run.\n    See http://docs.python.org/library/unittest.html#unittest.main\n    for full argument list.\n\n    .. versionchanged:: 5.0\n\n       This function produces no output of its own; only that produced\n       by the `unittest` module (previously it would add a PASS or FAIL\n       log message).\n    \"\"\"\n    from tornado.options import define, options, parse_command_line\n\n    define(\n        \"exception_on_interrupt\",\n        type=bool,\n        default=True,\n        help=(\n            \"If true (default), ctrl-c raises a KeyboardInterrupt \"\n            \"exception.  This prints a stack trace but cannot interrupt \"\n            \"certain operations.  If false, the process is more reliably \"\n            \"killed, but does not print a stack trace.\"\n        ),\n    )\n\n    # support the same options as unittest's command-line interface\n    define(\"verbose\", type=bool)\n    define(\"quiet\", type=bool)\n    define(\"failfast\", type=bool)\n    define(\"catch\", type=bool)\n    define(\"buffer\", type=bool)\n\n# doc: docs/releases/v3.0.0.rst#0:What's new in Tornado 3.0\nWhat's new in Tornado 3.0\n=========================\n\nMar 29, 2013\n------------\n\nHighlights\n^^^^^^^^^^\n\n* The ``callback`` argument to many asynchronous methods is now\n  optional, and these methods return a `.Future`.  The `tornado.gen`\n  module now understands ``Futures``, and these methods can be used\n  directly without a ``gen.Task`` wrapper.\n* New function `.IOLoop.current` returns the `.IOLoop` that is running\n  on the current thread (as opposed to `.IOLoop.instance`, which\n  returns a specific thread's (usually the main thread's) IOLoop.\n* New class `tornado.netutil.Resolver` provides an asynchronous\n  interface to DNS resolution.  The default implementation is still\n  blocking, but non-blocking implementations are available using one\n  of three optional dependencies: `~tornado.netutil.ThreadedResolver`\n  using the `concurrent.futures` thread pool,\n  ``tornado.platform.caresresolver.CaresResolver`` using the ``pycares``\n  library, or ``tornado.platform.twisted.TwistedResolver`` using ``twisted``\n* Tornado's logging is now less noisy, and it no longer goes directly\n  to the root logger, allowing for finer-grained configuration.\n* New class `tornado.process.Subprocess` wraps `subprocess.Popen` with\n  `.PipeIOStream` access to the child's file descriptors.\n* `.IOLoop` now has a static `configure <.Configurable.configure>`\n  method like the one on `.AsyncHTTPClient`, which can be used to\n  select an `.IOLoop` implementation other than the default.\n* `.IOLoop` can now optionally use a monotonic clock if available\n  (see below for more details).\n\n\nBackwards-incompatible changes\n^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\n* Python 2.5 is no longer supported.  Python 3 is now supported in a single\n  codebase instead of using ``2to3``\n* The ``tornado.database`` module has been removed.  It is now available\n  as a separate package, `torndb <https://github.com/bdarnell/torndb>`_\n* Functions that take an ``io_loop`` parameter now default to\n  `.IOLoop.current()` instead of `.IOLoop.instance()`.\n* Empty HTTP request arguments are no longer ignored.  This applies to\n  ``HTTPRequest.arguments`` and ``RequestHandler.get_argument[s]``\n  in WSGI and non-WSGI modes.\n* On Python 3, `tornado.escape.json_encode` no longer accepts byte strings.\n* On Python 3, the ``get_authenticated_user`` methods in `tornado.auth`\n  now return character strings instead of byte strings.\n* ``tornado.netutil.TCPServer`` has moved to its own module,\n  `tornado.tcpserver`.\n* The Tornado test suite now requires ``unittest2`` when run on Python 2.6.\n* `tornado.options.options` is no longer a subclass of `dict`; attribute-style\n  access is now required.\n\n\nDetailed changes by module\n^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nMultiple modules\n~~~~~~~~~~~~~~~~\n\n* Tornado no longer logs to the root logger.  Details on the new logging\n  scheme can be found under the `tornado.log` module.  Note that in some\n  cases this will require that you add an explicit logging configuration\n  in order to see any output (perhaps jus\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom tornado.escape import json_encode\n\ndef test_json_encode_returns_string():\n    \"\"\"Test that json_encode returns a string, not None.\"\"\"\n    result = json_encode(\"hello\")\n    assert isinstance(result, str), f\"Expected str but got {type(result)}\"\n    assert result == '\"hello\"', f\"Expected escaped JSON string but got {result}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 666,
+     "tokens_out": 100,
+     "seconds": 3.6,
+     "verify_seconds": 2.08
+    },
+    "verdict": {
+     "instance_id": "inserted_020",
+     "finding_id": "inserted_020-f1",
+     "before_result": "passed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, failed after; tornado/escape.py:75"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom tornado.escape import json_encode\n\ndef test_json_encode_returns_string():\n    \"\"\"Test that json_encode returns a string, not None.\n\n    The function is documented to return str. It should encode the input\n    into a JSON-formatted string and return it. Returning None breaks\n    callers expecting a string result.\"\"\"\n    assert isinstance(json_encode(\"test\"), str), \"json_encode must return a string\"\n    assert json_encode(\"test\") == '{\"t\": \"t\"}', \"json_encode must return valid JSON string\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3519,
+     "tokens_out": 129,
+     "seconds": 9.7,
+     "verify_seconds": 2.19
+    },
+    "verdict": {
+     "instance_id": "inserted_020",
+     "finding_id": "inserted_020-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: json_encode must return valid JSON string assert '\"test\"' == '{\"t\": \"t\"}' - {\"t\": \"t\"} + \"test\"); after=failed (AssertionError: json_encode must return a string assert False + where False = isinstance(None, str) + where None = json_encode('test'))"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:50:29"
+}

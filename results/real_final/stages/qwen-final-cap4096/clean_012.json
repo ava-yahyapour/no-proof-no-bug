@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_012",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:56:35",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_012-f1",
+    "file": "tqdm/contrib/wraps.py",
+    "line": 25,
+    "description": "The function returns a list instead of a generator when running on Python 3, breaking the expected lazy evaluation behavior.",
+    "reasoning": "The original code used a list comprehension which eagerly evaluates all results. The new code uses a generator expression in the else branch for Python 3, but keeps the list comprehension for Python 2, causing inconsistent return types across versions.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1120,
+   "tokens_out": 105,
+   "seconds": 4.56
+  }
+ },
+ "tests": {
+  "clean_012-f1": {
+   "rag": {
+    "test_code": "import sys\nfrom tqdm.contrib.wraps import tmap, tzip\n\ndef test_tmap_returns_generator_on_python3():\n    \"\"\"\n    The function tmap should return a generator on Python 3 to maintain lazy evaluation.\n    This test verifies that when running on Python 3 (sys.version_info[0] >= 3),\n    the result of tmap is an iterator/generator, not a list.\n    \n    Expected value: The function must return a generator object (type == 'generator')\n    so that iteration happens lazily, consistent with the purpose of tmap being\n    equivalent to builtin map.\n    \"\"\"\n    # Ensure we are testing on Python 3 behavior\n    assert sys.version_info[0] >= 3, \"This test is designed for Python 3 behavior\"\n    \n    # Create a simple function and input sequence\n    def identity(x):\n        return x * 2\n    \n    sequences = (range(3),)\n    \n    # Call tmap with the inputs\n    result = tmap(identity, *sequences)\n    \n    # The correct behavior is that tmap returns a generator on Python 3\n    # This allows lazy evaluation as intended by the function's purpose\n    assert isinstance(result, type(tzip(range(1),))), \"tmap should return a generator-like object on Python 3\"\n    assert hasattr(result, '__next__'), \"Result must be an iterator/generator to support lazy evaluation\"\n    \n    # Verify that it actually behaves like a generator (lazy evaluation)\n    # Converting to list should consume all items\n    result_list = list(result)\n    assert result_list == [0, 2, 4], \"Generator must yield correct values when iterated\"\n",
+    "retrieved": [
+     "tqdm/contrib/wraps.py::tzip",
+     ".meta/.readme.rst#0:|Logo|",
+     "README.rst#0:|Logo|",
+     "CONTRIBUTING.md#2:WHAT CODE LAYOUT SHOULD I FOLLOW?",
+     "examples/paper.md#6:Impact"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3443,
+     "tokens_out": 394,
+     "seconds": 15.65,
+     "verify_seconds": 1.04
+    },
+    "verdict": {
+     "instance_id": "clean_012",
+     "finding_id": "clean_012-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/contrib/wraps.py\n  line: 25\n  description: The function returns a list instead of a generator when running on Python 3, breaking the expected lazy evaluation behavior.\n  reasoning: The original code used a list comprehension which eagerly evaluates all results. The new code uses a generator expression in the else branch for Python 3, but keeps the list comprehension for Python 2, causing inconsistent return types across versions.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/contrib/wraps.py, function tmap\n  21 | def tmap(function, *sequences, **tqdm_kwargs):\n  22 |     \"\"\"\n  23 |     Equivalent of builtin `map`.\n  24 |     \"\"\"\n  25 |     if PY2:\n  26 |         return [function(*i) for i in tzip(*sequences, **tqdm_kwargs)]\n  27 |     else:\n  28 |         for i in tzip(*sequences, **tqdm_kwargs):\n  29 |             yield function(*i)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/contrib/wraps.py::tzip\ndef tzip(iter1, *iter2plus, **tqdm_kwargs):\n    \"\"\"\n    Equivalent of builtin `zip`.\n    \"\"\"\n    for i in zip(tqdm(iter1, **tqdm_kwargs), *iter2plus):\n        yield i\n\n# doc: .meta/.readme.rst#0:|Logo|\n|Logo|\n\ntqdm\n====\n\n|Py-Versions| |Versions| |Conda-Forge-Status| |Docker| |Snapcraft|\n\n|Build-Status| |Coverage-Status| |Branch-Coverage-Status| |Codacy-Grade| |Libraries-Rank| |PyPI-Downloads|\n\n|DOI| |LICENCE| |OpenHub-Status| |binder-demo| |notebook-demo| |awesome-python|\n\n``tqdm`` means \"progress\" in Arabic (*taqadum*, \u062a\u0642\u062f\u0651\u0645)\nand is an abbreviation for \"I love you so much\" in Spanish (*te quiero demasiado*).\n\nInstantly make your loops show a smart progress meter - just wrap any\niterable with ``tqdm(iterable)``, and you're done!\n\n.. code:: python\n\n    from tqdm import tqdm\n    for i in tqdm(range(10000)):\n        ...\n\n``76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 | 7568/10000 [00:33<00:10, 229.00it/s]``\n\n``trange(N)`` can be also used as a convenient shortcut for\n``tqdm(xrange(N))``.\n\n|Screenshot|\n    |Video| |Slides|\n\nIt can also be executed as a module with pipes:\n\n.. code:: sh\n\n    $ seq 9999999 | tqdm --bytes | wc -l\n    75.2MB [00:00, 217MB/s]\n    9999999\n    $ 7z a -bd -r backup.7z docs/ | grep Compressing | \\\n        tqdm --total $(find docs/ -type f | wc -l) --unit files >> backup.log\n    100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 8014/8014 [01:37<00:00, 82.29files/s]\n\nOverhead is low -- about 60ns per iteration (80ns with ``tqdm.gui``), and is\nunit tested against performance regression.\nBy comparison, the well-established\n`ProgressBar <https://github.com/niltonvolpato/python-progressbar>`__ has\nan 800ns/iter overhead.\n\nIn addition to its low overhead, ``tqdm`` uses smart algorithms to predict\nthe remaining time and to skip unnecessary iteration displays, which allows\nfor a negligible overhead in most cases.\n\n``tqdm`` works on any platform\n(Linux, Windows, Mac, FreeBSD, NetBSD, Solaris/SunOS),\nin any console or in a GUI, and is also friendly with IPython/Jupyter notebooks.\n\n``tqdm`` does not require any dependencies (not even ``curses``!), just\nPython and an environment supporting ``carriage return \\r`` and\n``line feed \\n`` control characters.\n\n------------------------------------------\n\n.. contents:: Table of contents\n   :backlinks: top\n   :local:\n\n\nInstallation\n------------\n\nLatest PyPI stable release\n~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Versions| |PyPI-Downloads| |Libraries-Dependents|\n\n.. code:: sh\n\n    pip install tqdm\n\nLatest development release on GitHub\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|GitHub-Status| |GitHub-Stars| |GitHub-Commits| |GitHub-Forks| |GitHub-Updated|\n\nPull and install in the current directory:\n\n.. code:: sh\n\n    pip install -e git+https://github.com/tqdm/tqdm.git@master#egg=tqdm\n\nLatest Conda release\n~~~~~~~~~~~~~~~~~~~~\n\n|Conda-Forge-Status|\n\n.. code:: sh\n\n    conda install -c conda-forge tqdm\n\nLatest Snapcraft release\n~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Snapcraft|\n\nThere are 3 channels to choose from:\n\n.. code:: sh\n\n    snap install tqdm  # implies --stable, i.e. latest tagged release\n    snap install tqdm  --candidate  # master branch\n    snap install tqdm  --edge  # devel branch\n\nLatest Docker release\n~~~~~~~~~~~~~~~~~~~~~\n\n|Dock\n\n# doc: README.rst#0:|Logo|\n|Logo|\n\ntqdm\n====\n\n|Py-Versions| |Versions| |Conda-Forge-Status| |Docker| |Snapcraft|\n\n|Build-Status| |Coverage-Status| |Branch-Coverage-Status| |Codacy-Grade| |Libraries-Rank| |PyPI-Downloads|\n\n|DOI| |LICENCE| |OpenHub-Status| |binder-demo| |notebook-demo| |awesome-python|\n\n``tqdm`` means \"progress\" in Arabic (*taqadum*, \u062a\u0642\u062f\u0651\u0645)\nand is an abbreviation for \"I love you so much\" in Spanish (*te quiero demasiado*).\n\nInstantly make your loops show a smart progress meter - just wrap any\niterable with ``tqdm(iterable)``, and you're done!\n\n.. code:: python\n\n    from tqdm import tqdm\n    for i in tqdm(range(10000)):\n        ...\n\n``76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 | 7568/10000 [00:33<00:10, 229.00it/s]``\n\n``trange(N)`` can be also used as a convenient shortcut for\n``tqdm(xrange(N))``.\n\n|Screenshot|\n    |Video| |Slides|\n\nIt can also be executed as a module with pipes:\n\n.. code:: sh\n\n    $ seq 9999999 | tqdm --bytes | wc -l\n    75.2MB [00:00, 217MB/s]\n    9999999\n    $ 7z a -bd -r backup.7z docs/ | grep Compressing | \\\n        tqdm --total $(find docs/ -type f | wc -l) --unit files >> backup.log\n    100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 8014/8014 [01:37<00:00, 82.29files/s]\n\nOverhead is low -- about 60ns per iteration (80ns with ``tqdm.gui``), and is\nunit tested against performance regression.\nBy comparison, the well-established\n`ProgressBar <https://github.com/niltonvolpato/python-progressbar>`__ has\nan 800ns/iter overhead.\n\nIn addition to its low overhead, ``tqdm`` uses smart algorithms to predict\nthe remaining time and to skip unnecessary iteration displays, which allows\nfor a negligible overhead in most cases.\n\n``tqdm`` works on any platform\n(Linux, Windows, Mac, FreeBSD, NetBSD, Solaris/SunOS),\nin any console or in a GUI, and is also friendly with IPython/Jupyter notebooks.\n\n``tqdm`` does not require any dependencies (not even ``curses``!), just\nPython and an environment supporting ``carriage return \\r`` and\n``line feed \\n`` control characters.\n\n------------------------------------------\n\n.. contents:: Table of contents\n   :backlinks: top\n   :local:\n\n\nInstallation\n------------\n\nLatest PyPI stable release\n~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Versions| |PyPI-Downloads| |Libraries-Dependents|\n\n.. code:: sh\n\n    pip install tqdm\n\nLatest development release on GitHub\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|GitHub-Status| |GitHub-Stars| |GitHub-Commits| |GitHub-Forks| |GitHub-Updated|\n\nPull and install in the current directory:\n\n.. code:: sh\n\n    pip install -e git+https://github.com/tqdm/tqdm.git@master#egg=tqdm\n\nLatest Conda release\n~~~~~~~~~~~~~~~~~~~~\n\n|Conda-Forge-Status|\n\n.. code:: sh\n\n    conda install -c conda-forge tqdm\n\nLatest Snapcraft release\n~~~~~~~~~~~~~~~~~~~~~~~~\n\n|Snapcraft|\n\nThere are 3 channels to choose from:\n\n.. code:: sh\n\n    snap install tqdm  # implies --stable, i.e. latest tagged release\n    snap install tqdm  --candidate  # master branch\n    snap install tqdm  --edge  # devel branch\n\nLatest Docker release\n~~~~~~~~~~~~~~~~~~~~~\n\n|Dock\n\n# doc: CONTRIBUTING.md#2:WHAT CODE LAYOUT SHOULD I FOLLOW?\n## WHAT CODE LAYOUT SHOULD I FOLLOW?\n\nDon't worry too much - maintainers can help reorganise contributions.\nHowever it would be helpful to bear in mind:\n\n- The standard core of `tqdm`, i.e. [`tqdm.std.tqdm`](tqdm/std.py)\n    + must have no dependencies apart from pure python built-in standard libraries\n    + must have negligible impact on performance\n    + should have 100% coverage by unit tests\n    + should be appropriately commented\n    + should have well-formatted docstrings for functions\n        * under 76 chars (incl. initial spaces) to avoid linebreaks in terminal pagers\n        * use two spaces between variable name and colon\n        * use [default: ...] for default values of keyword arguments\n    + will not break backward compatibility unless there is a very good reason\n        * e.g. breaking py26 compatibility purely in favour of readability (such as converting `dict(a=1)` to `{'a': 1}`) is not a good enough reason\n    + API changes should be discussed carefully\n    + remember, with millions of downloads per month, `tqdm` must be extremely fast and reliable\n- Any other kind of change may be included in a (possibly new) submodule\n    + submodules are likely single python files under the main [tqdm/](tqdm/) directory\n        * large submodules requiring a sub-folder should be included in [`MANIFEST.in`](MANIFEST.in)\n    + submodules extending `tqdm.std.tqdm` or any other module (e.g. [`tqdm.notebook.tqdm`](tqdm/notebook.py), [`tqdm.gui.tqdm`](tqdm/gui.py))\n    + can implement anything from experimental new features to support for third-party libraries such as `pandas`, `numpy`, etc.\n    + submodule maturity\n        * alpha: experimental; missing unit tests, comments, and/or feedback; raises `tqdm.TqdmExperimentalWarning`\n        * beta: well-used; commented, perhaps still missing tests\n        * stable: >10 users; commented, 80% coverage\n\n# doc: examples/paper.md#6:Impact\n# Impact\n\nAs of January 2019, `tqdm` has accumulated over 20 million downloads\n[@pypi-downloads], and 315 thousand code inclusions [@tqdm-results]. Dependants\nof `tqdm` include 23 thousand repositories [@tqdm-dependents] and 7 thousand\nlibraries [@lib-io]. `tqdm` has a SourceRank of 22 [@sourcerank], placing it in\nthe world's top 20 Python packages as of early 2019 [@sourcerank-descending].\n\nThe source code of `tqdm` is hosted on GitHub, where it has received over 9\nthousand stars [@stars;@stars-hist], and was top trending repository during a\nperiod in December 2015 [@trend-hist]. The documentation has received over 500\nthousand hits [@hits], with highest rates during weekdays. Historical reading\nrates have also trended upwards at the end of holiday periods. This implies\nwidespread use in commercial and academic settings.\n[OpenHub](https://www.openhub.net/p/tqdm) valuates the work according to the\nconstructive cost model (COCOMO) as being worth approximately $50,000.\n\nThe library has also been used in several textbooks [@miller;@boxel;@nandy] and\npeer-reviewed scientific publications\n[@stein;@cook;@madhikar;@palmer;@knight;@moriwaki;@jackson].\nThe [`tqdm` wiki](https://github.com/tqdm/tqdm/wiki) also lists other references\nin public media.\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_tmap_returns_generator():\n    \"\"\"\n    Test that tmap returns a generator on Python 3.\n    \n    The function should lazily evaluate results via a generator expression,\n    not eagerly return a list. This ensures consistent behavior across\n    Python versions and maintains lazy evaluation semantics.\n    \"\"\"\n    from tqdm.contrib.wraps import tmap\n    \n    def identity(x):\n        return x * 2\n    \n    # Call tmap with a single sequence to trigger the function\n    result = tmap(identity, [1, 2, 3])\n    \n    # Assert that the result is a generator object, not a list\n    assert isinstance(result, type(iter([1]))), \"tmap should return a generator on Python 3\"\n    \n    # Verify that iteration produces correct values without consuming all at once\n    assert next(result) == 2, \"First yielded value should be 2 (1 * 2)\"\n    assert next(result) == 4, \"Second yielded value should be 4 (2 * 2)\"\n    assert next(result) == 6, \"Third yielded value should be 6 (3 * 2)\"\n    \n    # Ensure the generator is exhausted after all items\n    with pytest.raises(StopIteration):\n        next(result)\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 639,
+     "tokens_out": 302,
+     "seconds": 8.06,
+     "verify_seconds": 0.91
+    },
+    "verdict": {
+     "instance_id": "clean_012",
+     "finding_id": "clean_012-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import sys\nfrom tqdm.contrib.wraps import tmap, tzip\n\ndef test_tmap_returns_generator_on_python3():\n    \"\"\"\n    The function tmap should return a generator on Python 3 to maintain lazy evaluation.\n    This test verifies that when running on Python 3 (sys.version_info[0] >= 3),\n    the result of tmap is an iterator/generator, not a list.\n    \n    Expected value: The function must return a generator object so that iteration happens lazily,\n    consistent with the purpose of tmap being equivalent to builtin map.\n    \"\"\"\n    # Ensure we are testing on Python 3 behavior\n    assert sys.version_info[0] >= 3, \"This test is designed for Python 3 behavior\"\n    \n    # Create a simple function and input sequence\n    def identity(x):\n        return x * 2\n    \n    sequences = (range(3),)\n    \n    # Call tmap with the inputs\n    result = tmap(identity, *sequences)\n    \n    # The correct behavior is that tmap returns a generator on Python 3\n    # This allows lazy evaluation as intended by the function's purpose\n    assert isinstance(result, type(tzip(range(1),))), \"tmap should return a generator-like object on Python 3\"\n    \n    # Verify that it actually behaves like a generator (lazy evaluation)\n    # Converting to list should consume all items\n    result_list = list(result)\n    assert result_list == [0, 2, 4], \"Generator must yield correct values when iterated\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 4049,
+     "tokens_out": 362,
+     "seconds": 16.21,
+     "verify_seconds": 0.99
+    },
+    "verdict": {
+     "instance_id": "clean_012",
+     "finding_id": "clean_012-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:57:23"
+}

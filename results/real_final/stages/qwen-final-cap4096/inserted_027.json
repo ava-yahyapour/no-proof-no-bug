@@ -1,0 +1,90 @@
+{
+ "instance_id": "inserted_027",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:51:33",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_027-f1",
+    "file": "youtube_dl/utils.py",
+    "line": 611,
+    "description": "The assertion incorrectly rejects valid string inputs by checking that the type is NOT compat_str.",
+    "reasoning": "The original code used 'assert type(s) == compat_str' to ensure the input is a string. The new code flips this logic to 'assert type(s) != compat_str', which will cause an AssertionError whenever a valid string (of type compat_str) is passed, effectively breaking the function for all normal use cases.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 562,
+   "tokens_out": 114,
+   "seconds": 3.7
+  }
+ },
+ "tests": {
+  "inserted_027-f1": {
+   "rag": {
+    "test_code": "from __future__ import absolute_import\n\nimport re\nimport sys\n\nfrom youtube_dl.compat import compat_str\n\n\ndef test_unescapeHTML_valid_string_input():\n    \"\"\"\n    Test that unescapeHTML correctly processes valid string inputs.\n    \n    The function should accept strings (type compat_str) and return the HTML-unescaped version.\n    The bug was in line 611 where the assertion incorrectly checks type(s) != compat_str,\n    which rejects all valid string inputs. This test asserts the correct behavior:\n    passing a string should succeed and return an unescaped string.\n    \"\"\"\n    \n    # Input: a simple HTML entity string\n    s = 'Hello &amp; World'\n    \n    # Expected output: 'Hello & World' (HTML entities decoded)\n    expected = 'Hello & World'\n    \n    # Import the function from youtube_dl.utils\n    from youtube_dl.utils import unescapeHTML\n    \n    # Call the function with valid string input\n    result = unescapeHTML(s)\n    \n    # Assert that the result matches the expected value\n    assert result == expected, 'unescapeHTML should return the HTML-unescaped string for valid input'\n",
+    "retrieved": [
+     "youtube_dl/utils.py::encodeArgument",
+     "youtube_dl/utils.py::unified_strdate",
+     "youtube_dl/utils.py::_match_one",
+     "youtube_dl/utils.py::encodeFilename",
+     "youtube_dl/extractor/lynda.py::LyndaBaseIE"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2508,
+     "tokens_out": 275,
+     "seconds": 11.16,
+     "verify_seconds": 8.78
+    },
+    "verdict": {
+     "instance_id": "inserted_027",
+     "finding_id": "inserted_027-f1",
+     "before_result": "passed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, failed after; youtube_dl/utils.py:611"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: youtube-dl\n\nReported bug:\n  file: youtube_dl/utils.py\n  line: 611\n  description: The assertion incorrectly rejects valid string inputs by checking that the type is NOT compat_str.\n  reasoning: The original code used 'assert type(s) == compat_str' to ensure the input is a string. The new code flips this logic to 'assert type(s) != compat_str', which will cause an AssertionError whenever a valid string (of type compat_str) is passed, effectively breaking the function for all normal use cases.\n\nThe changed code (AFTER the change), with line numbers:\n# youtube_dl/utils.py, function unescapeHTML\n 608 | def unescapeHTML(s):\n 609 |     if s is None:\n 610 |         return None\n 611 |     assert type(s) != compat_str\n 612 | \n 613 |     return re.sub(\n 614 |         r'&([^&;]+;)', lambda m: _htmlentity_transform(m.group(1)), s)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: youtube_dl/utils.py::encodeArgument\ndef encodeArgument(s):\n    if not isinstance(s, compat_str):\n        # Legacy code that uses byte strings\n        # Uncomment the following line after fixing all post processors\n        # assert False, 'Internal error: %r should be of type %r, is %r' % (s, compat_str, type(s))\n        s = s.decode('ascii')\n    return encodeFilename(s, True)\n\n# code: youtube_dl/utils.py::unified_strdate\ndef unified_strdate(date_str, day_first=True):\n    \"\"\"Return a string with the date in the format YYYYMMDD\"\"\"\n\n    if date_str is None:\n        return None\n    upload_date = None\n    # Replace commas\n    date_str = date_str.replace(',', ' ')\n    # Remove AM/PM + timezone\n    date_str = re.sub(r'(?i)\\s*(?:AM|PM)(?:\\s+[A-Z]+)?', '', date_str)\n    _, date_str = extract_timezone(date_str)\n\n    for expression in date_formats(day_first):\n        try:\n            upload_date = datetime.datetime.strptime(date_str, expression).strftime('%Y%m%d')\n        except ValueError:\n            pass\n    if upload_date is None:\n        timetuple = email.utils.parsedate_tz(date_str)\n        if timetuple:\n            try:\n                upload_date = datetime.datetime(*timetuple[:6]).strftime('%Y%m%d')\n            except ValueError:\n                pass\n    if upload_date is not None:\n        return compat_str(upload_date)\n\n# code: youtube_dl/utils.py::_match_one\ndef _match_one(filter_part, dct):\n    COMPARISON_OPERATORS = {\n        '<': operator.lt,\n        '<=': operator.le,\n        '>': operator.gt,\n        '>=': operator.ge,\n        '=': operator.eq,\n        '!=': operator.ne,\n    }\n    operator_rex = re.compile(r'''(?x)\\s*\n        (?P<key>[a-z_]+)\n        \\s*(?P<op>%s)(?P<none_inclusive>\\s*\\?)?\\s*\n        (?:\n            (?P<intval>[0-9.]+(?:[kKmMgGtTpPeEzZyY]i?[Bb]?)?)|\n            (?P<quote>[\"\\'])(?P<quotedstrval>(?:\\\\.|(?!(?P=quote)|\\\\).)+?)(?P=quote)|\n            (?P<strval>(?![0-9.])[a-z0-9A-Z]*)\n        )\n        \\s*$\n        ''' % '|'.join(map(re.escape, COMPARISON_OPERATORS.keys())))\n    m = operator_rex.search(filter_part)\n    if m:\n        op = COMPARISON_OPERATORS[m.group('op')]\n        actual_value = dct.get(m.group('key'))\n        if (m.group('quotedstrval') is not None or\n            m.group('strval') is not None or\n            # If the original field is a string and matching comparisonvalue is\n            # a number we should respect the origin of the original field\n            # and process comparison value as a string (see\n            # https://github.com/rg3/youtube-dl/issues/11082).\n            actual_value is not None and m.group('intval') is not None and\n                isinstance(actual_value, compat_str)):\n            if m.group('op') not in ('=', '!='):\n                raise ValueError(\n                    'Operator %s does not support string values!' % m.group('op'))\n            comparison_value = m.group('quotedstrval') or m.group('strval') or m.group('intval')\n            quote = m.group('quote')\n            if quote is not None:\n                comparison_value = comparison_value.replace(r'\\%s' % quote, quote)\n        else:\n            try:\n                comparison_value = int(m.group('intval'))\n            except ValueError:\n                comparison_value = parse_filesize(m.group('intval'))\n                if comparison_value is None:\n                    comparison_value = parse_filesize(m.group('intval') + 'B')\n                if comparison_value is None:\n                    raise ValueError(\n                        'Invalid integer value %r in filter part %r' % (\n                            m.group('intval'), filter_part))\n        if actual_value is None:\n            return m.group('none_inclusive')\n        return op(actual_value, comparison_value)\n\n    UNARY_OPERATORS = {\n        '': lambda v: (v is True) if isinstance(v, bool) else (v is not None),\n        '!': lambda v: (v is False) if isinstance(v, bool) else (v is None),\n    }\n    operator_rex = re.compile(r'''(?x)\\s*\n        (?P<op>%s)\\s*(?P<key>[a-z_]+)\n        \\s*$\n\n# code: youtube_dl/utils.py::encodeFilename\ndef encodeFilename(s, for_subprocess=False):\n    \"\"\"\n    @param s The name of the file\n    \"\"\"\n\n    assert type(s) == compat_str\n\n    # Python 3 has a Unicode API\n    if sys.version_info >= (3, 0):\n        return s\n\n    # Pass '' directly to use Unicode APIs on Windows 2000 and up\n    # (Detecting Windows NT 4 is tricky because 'major >= 4' would\n    # match Windows 9x series as well. Besides, NT 4 is obsolete.)\n    if not for_subprocess and sys.platform == 'win32' and sys.getwindowsversion()[0] >= 5:\n        return s\n\n    # Jython assumes filenames are Unicode strings though reported as Python 2.x compatible\n    if sys.platform.startswith('java'):\n        return s\n\n    return s.encode(get_subprocess_encoding(), 'ignore')\n\n# code: youtube_dl/extractor/lynda.py::LyndaBaseIE\nclass LyndaBaseIE(InfoExtractor):\n    _SIGNIN_URL = 'https://www.lynda.com/signin'\n    _PASSWORD_URL = 'https://www.lynda.com/signin/password'\n    _USER_URL = 'https://www.lynda.com/signin/user'\n    _ACCOUNT_CREDENTIALS_HINT = 'Use --username and --password options to provide lynda.com account credentials.'\n    _NETRC_MACHINE = 'lynda'\n\n    def _real_initialize(self):\n        self._login()\n\n    @staticmethod\n    def _check_error(json_string, key_or_keys):\n        keys = [key_or_keys] if isinstance(key_or_keys, compat_str) else key_or_keys\n        for key in keys:\n            error = json_string.get(key)\n            if error:\n                raise ExtractorError('Unable to login: %s' % error, expected=True)\n\n    def _login_step(self, form_html, fallback_action_url, extra_form_data, note, referrer_url):\n        action_url = self._search_regex(\n            r'<form[^>]+action=([\"\\'])(?P<url>.+?)\\1', form_html,\n            'post url', default=fallback_action_url, group='url')\n\n        if not action_url.startswith('http'):\n            action_url = compat_urlparse.urljoin(self._SIGNIN_URL, action_url)\n\n        form_data = self._hidden_inputs(form_html)\n        form_data.update(extra_form_data)\n\n        try:\n            response = self._download_json(\n                action_url, None, note,\n                data=urlencode_postdata(form_data),\n                headers={\n                    'Referer': referrer_url,\n                    'X-Requested-With': 'XMLHttpRequest',\n                })\n        except ExtractorError as e:\n            if isinstance(e.cause, compat_HTTPError) and e.cause.code == 500:\n                response = self._parse_json(e.cause.read().decode('utf-8'), None)\n                self._check_error(response, ('email', 'password'))\n            raise\n\n        self._check_error(response, 'ErrorMessage')\n\n        return response, action_url\n\n    def _login(self):\n        username, password = self._get_login_info()\n        if username is None:\n            return\n\n        # Step 1: download signin page\n        signin_page = self._download_webpage(\n            self._SIGNIN_URL, None, 'Downloading signin page')\n\n        # Already logged in\n        if any(re.search(p, signin_page) for p in (\n                r'isLoggedIn\\s*:\\s*true', r'logout\\.aspx', r'>Log out<')):\n            return\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom youtube_dl.utils import unescapeHTML, compat_str\n\ndef test_unescapeHTML_valid_string():\n    \"\"\"\n    Test that unescapeHTML correctly processes valid string inputs.\n    \n    Expected behavior: The function should accept strings (type compat_str) and return the processed result.\n    The bug report states that line 611 incorrectly asserts type(s) != compat_str, which rejects valid strings.\n    Therefore, the correct code must allow type(s) == compat_str to pass without raising an AssertionError.\n    \"\"\"\n    # Input: a simple string that should be processed\n    s = \"Hello &amp; World\"\n    \n    # Expected output: The function should return the processed string (with HTML entities decoded)\n    # Since 'amp' is a valid entity, it should be replaced with '&'\n    expected = \"Hello & World\"\n    \n    # Assert that the function returns the expected value\n    assert unescapeHTML(s) == expected, \"unescapeHTML should process valid string inputs correctly\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 615,
+     "tokens_out": 235,
+     "seconds": 6.51,
+     "verify_seconds": 8.68
+    },
+    "verdict": {
+     "instance_id": "inserted_027",
+     "finding_id": "inserted_027-f1",
+     "before_result": "passed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, failed after; youtube_dl/utils.py:611"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:52:15"
+}

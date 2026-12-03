@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_009",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:10:54",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_009-f1",
+    "file": "pysnooper/tracer.py",
+    "line": 24,
+    "description": "The code crashes when a local variable name appears in both co_varnames and f_locals keys because vars_order.index() raises ValueError for duplicate entries.",
+    "reasoning": "After concatenating co_varnames with f_locals.keys(), if a variable exists in both lists (common for closures), the second occurrence is used as the sort key. This causes an exception when sorting tries to find the index of that key, which no longer exists at its original position.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 765,
+   "tokens_out": 120,
+   "seconds": 4.16
+  }
+ },
+ "tests": {
+  "clean_009-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import MagicMock\n\ndef test_get_local_reprs_no_duplicate_key_error():\n    \"\"\"\n    Test that get_local_reprs handles duplicate variable names correctly.\n    \n    When a local variable name appears in both co_varnames and f_locals keys,\n    the code should not crash. The expected behavior is to use only the first\n    occurrence of each variable name when sorting, avoiding the ValueError\n    that occurs when vars_order.index() tries to find a duplicate key.\n    \"\"\"\n    # Create a mock frame with duplicate variable names in co_varnames and f_locals\n    mock_frame = MagicMock()\n    \n    # Set up co_varnames and f_locals such that 'x' appears in both lists\n    mock_frame.f_code.co_varnames = ('x', 'y')\n    mock_frame.f_code.co_cellvars = ()\n    mock_frame.f_code.co_freevars = ()\n    mock_frame.f_locals = {'x': 1, 'y': 2}\n    \n    # Import the function and its dependencies\n    from pysnooper.tracer import get_local_reprs\n    from pysnooper.utils import ensure_tuple\n    \n    # Call the function with the mock frame\n    result = get_local_reprs(mock_frame)\n    \n    # Assert that the function returns an OrderedDict without crashing\n    assert isinstance(result, dict), \"Result should be a dictionary-like object\"\n    assert 'x' in result, \"Variable 'x' should be present in the result\"\n    assert 'y' in result, \"Variable 'y' should be present in the result\"\n    assert result['x'] == 1, \"Value for 'x' should match the input value\"\n    assert result['y'] == 2, \"Value for 'y' should match the input value\"\n",
+    "retrieved": [
+     "pysnooper/variables.py::BaseVariable",
+     "pysnooper/tracer.py::get_source_from_frame",
+     "pysnooper/variables.py::CommonVariable",
+     "pysnooper/tracer.py::Tracer",
+     "pysnooper/variables.py::Keys"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2158,
+     "tokens_out": 406,
+     "seconds": 13.32,
+     "verify_seconds": 2.49
+    },
+    "verdict": {
+     "instance_id": "clean_009",
+     "finding_id": "clean_009-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: Value for 'x' should match the input value assert '1' == 1); after=failed (AssertionError: Value for 'x' should match the input value assert '1' == 1)"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/tracer.py\n  line: 24\n  description: The code crashes when a local variable name appears in both co_varnames and f_locals keys because vars_order.index() raises ValueError for duplicate entries.\n  reasoning: After concatenating co_varnames with f_locals.keys(), if a variable exists in both lists (common for closures), the second occurrence is used as the sort key. This causes an exception when sorting tries to find the index of that key, which no longer exists at its original position.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/tracer.py, function get_local_reprs\n  23 | def get_local_reprs(frame, watch=()):\n  24 |     vars_order = frame.f_code.co_varnames + frame.f_code.co_cellvars + frame.f_code.co_freevars + tuple(frame.f_locals.keys())\n  25 | \n  26 |     result_items = [(key, utils.get_shortish_repr(value)) for key, value in frame.f_locals.items()]\n  27 |     result_items.sort(key=lambda key_value: vars_order.index(key_value[0]))\n  28 |     result = collections.OrderedDict(result_items)\n  29 | \n  30 |     for variable in watch:\n  31 |         result.update(sorted(variable.items(frame)))\n  32 |     return result\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/variables.py::BaseVariable\nclass BaseVariable(pycompat.ABC):\n    def __init__(self, source, exclude=()):\n        self.source = source\n        self.exclude = utils.ensure_tuple(exclude)\n        self.code = compile(source, '<variable>', 'eval')\n        if needs_parentheses(source):\n            self.unambiguous_source = '({})'.format(source)\n        else:\n            self.unambiguous_source = source\n\n    def items(self, frame):\n        try:\n            main_value = eval(self.code, frame.f_globals or {}, frame.f_locals)\n        except Exception:\n            return ()\n        return self._items(main_value)\n\n    @abc.abstractmethod\n    def _items(self, key):\n        raise NotImplementedError\n\n# code: pysnooper/tracer.py::get_source_from_frame\ndef get_source_from_frame(frame):\n    globs = frame.f_globals or {}\n    module_name = globs.get('__name__')\n    file_name = frame.f_code.co_filename\n    cache_key = (module_name, file_name)\n    try:\n        return source_cache[cache_key]\n    except KeyError:\n        pass\n    loader = globs.get('__loader__')\n\n    source = None\n    if hasattr(loader, 'get_source'):\n        try:\n            source = loader.get_source(module_name)\n        except ImportError:\n            pass\n        if source is not None:\n            source = source.splitlines()\n    if source is None:\n        ipython_filename_match = ipython_filename_pattern.match(file_name)\n        if ipython_filename_match:\n            entry_number = int(ipython_filename_match.group(1))\n            try:\n                import IPython\n                ipython_shell = IPython.get_ipython()\n                ((_, _, source_chunk),) = ipython_shell.history_manager. \\\n                                  get_range(0, entry_number, entry_number + 1)\n                source = source_chunk.splitlines()\n            except Exception:\n                pass\n        else:\n            try:\n                with open(file_name, 'rb') as fp:\n                    source = fp.read().splitlines()\n            except utils.file_reading_errors:\n                pass\n    if source is None:\n        source = UnavailableSource()\n\n    # If we just read the source from a file, or if the loader did not\n    # apply tokenize.detect_encoding to decode the source into a\n    # string, then we should do that ourselves.\n    if isinstance(source[0], bytes):\n        encoding = 'ascii'\n        for line in source[:2]:\n            # File coding may be specified. Match pattern from PEP-263\n            # (https://www.python.org/dev/peps/pep-0263/)\n            match = re.search(br'coding[:=]\\s*([-\\w.]+)', line)\n            if match:\n                encoding = match.group(1).decode('ascii')\n                break\n        source = [six.text_type(sline, encoding, 'replace') for sline in\n                  source]\n\n    source_cache[cache_key] = source\n    return source\n\n# code: pysnooper/variables.py::CommonVariable\nclass CommonVariable(BaseVariable):\n    def _items(self, main_value):\n        result = [(self.source, utils.get_shortish_repr(main_value))]\n        for key in self._safe_keys(main_value):\n            try:\n                if key in self.exclude:\n                    continue\n                value = self._get_value(main_value, key)\n            except Exception:\n                continue\n            result.append((\n                '{}{}'.format(self.unambiguous_source, self._format_key(key)),\n                utils.get_shortish_repr(value)\n            ))\n        return result\n\n    def _safe_keys(self, main_value):\n        try:\n            for key in self._keys(main_value):\n                yield key\n        except Exception:\n            pass\n\n    def _keys(self, main_value):\n        return ()\n\n    def _format_key(self, key):\n        raise NotImplementedError\n\n    def _get_value(self, main_value, key):\n        raise NotImplementedError\n\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    def __init__(\n            self,\n            output=None,\n            watch=(),\n            watch_explode=(),\n            depth=1,\n            prefix='',\n            overwrite=False,\n            thread_info=False,\n    ):\n        '''\n        Snoop on the function, writing everything it's doing to stderr.\n\n        This is useful for debugging.\n\n        When you decorate a function with `@pysnooper.snoop()`\n        or wrap a block of code in `with pysnooper.snoop():`, you'll get a log of\n        every line that ran in the function and a play-by-play of every local\n        variable that changed.\n\n        If stderr is not easily accessible for you, you can redirect the output to\n        a file::\n\n            @pysnooper.snoop('/my/log/file.log')\n\n        See values of some expressions that aren't local variables::\n\n            @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n\n        Expand values to see all their attributes or items of lists/dictionaries:\n\n            @pysnooper.snoop(watch_explode=('foo', 'self'))\n\n        (see Advanced Usage in the README for more control)\n\n        Show snoop lines for functions that your function calls::\n\n            @pysnooper.snoop(depth=2)\n\n        Start all snoop lines with a prefix, to grep for them easily::\n\n            @pysnooper.snoop(prefix='ZZZ ')\n\n        On multi-threaded apps identify which thread are snooped in output::\n\n            @pysnooper.snoop(thread_info=True)\n        '''\n        self._write, self.truncate = get_write_and_truncate_functions(output)\n\n        if self.truncate is None and overwrite:\n            raise Exception(\"`overwrite=True` can only be used when writing \"\n                            \"content to file.\")\n            \n        self.watch = [\n            v if isinstance(v, BaseVariable) else CommonVariable(v)\n            for v in utils.ensure_tuple(watch)\n         ] + [\n             v if isinstance(v, BaseVariable) else Exploding(v)\n             for v in utils.ensure_tuple(watch_explode)\n\n# code: pysnooper/variables.py::Keys\nclass Keys(CommonVariable):\n    def _keys(self, main_value):\n        return main_value.keys()\n\n    def _format_key(self, key):\n        return '[{}]'.format(utils.get_shortish_repr(key))\n\n    def _get_value(self, main_value, key):\n        return main_value[key]\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import MagicMock\nfrom pysnooper.tracer import get_local_reprs\n\ndef test_get_local_reprs_no_duplicate_key_error():\n    \"\"\"Test that get_local_reprs handles duplicate variable names correctly.\n    \n    When a local variable name appears in both co_varnames and f_locals keys,\n    the code should not crash with a ValueError. It should sort by the first\n    occurrence (co_varnames) and return an OrderedDict without errors.\n    \"\"\"\n    # Create a mock frame object with duplicate variable names\n    mock_frame = MagicMock()\n    \n    # Set up co_varnames and f_locals to have overlapping keys\n    # 'x' appears in both lists, simulating the reported bug scenario\n    mock_frame.f_code.co_varnames = ('x', 'y')\n    mock_frame.f_code.co_cellvars = ()\n    mock_frame.f_code.co_freevars = ()\n    mock_frame.f_locals = {'x': 1, 'y': 2}\n    \n    # Call the function - it should return an OrderedDict without crashing\n    result = get_local_reprs(mock_frame)\n    \n    # Verify that the result is an OrderedDict with both variables\n    assert isinstance(result, dict)\n    assert 'x' in result\n    assert 'y' in result\n    assert result['x'] == 1\n    assert result['y'] == 2\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 699,
+     "tokens_out": 317,
+     "seconds": 8.4,
+     "verify_seconds": 2.47
+    },
+    "verdict": {
+     "instance_id": "clean_009",
+     "finding_id": "clean_009-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: assert '1' == 1); after=failed (AssertionError: assert '1' == 1)"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import MagicMock\n\ndef test_get_local_reprs_no_duplicate_key_error():\n    \"\"\"\n    Test that get_local_reprs handles duplicate variable names correctly.\n    \n    When a local variable name appears in both co_varnames and f_locals keys,\n    the code should not crash. The expected behavior is to use only the first\n    occurrence of each variable name when sorting, avoiding the ValueError\n    that occurs when vars_order.index() tries to find a duplicate key.\n    \"\"\"\n    # Create a mock frame with duplicate variable names in co_varnames and f_locals\n    mock_frame = MagicMock()\n    \n    # Set up co_varnames and f_locals such that 'x' appears in both lists\n    # Note: vars_order is built from co_varnames + co_cellvars + co_freevars + tuple(f_locals.keys())\n    # If a variable exists in both co_varnames and f_locals, it will appear twice in vars_order\n    mock_frame.f_code.co_varnames = ('x', 'y')\n    mock_frame.f_code.co_cellvars = ()\n    mock_frame.f_code.co_freevars = ()\n    mock_frame.f_locals = {'x': 100, 'y': 200}\n    \n    # Import the function and its dependencies\n    from pysnooper.tracer import get_local_reprs\n    from pysnooper.utils import ensure_tuple\n    \n    # Call the function with the mock frame\n    result = get_local_reprs(mock_frame)\n    \n    # Assert that the function returns an OrderedDict without crashing\n    assert isinstance(result, dict), \"Result should be a dictionary-like object\"\n    assert 'x' in result, \"Variable 'x' should be present in the result\"\n    assert 'y' in result, \"Variable 'y' should be present in the result\"\n    # The value for 'x' should be 100 (the actual value from f_locals), not '1'\n    assert result['x'] == 100, \"Value for 'x' should match the input value from f_locals\"\n    assert result['y'] == 200, \"Value for 'y' should match the input value from f_locals\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2824,
+     "tokens_out": 499,
+     "seconds": 16.71,
+     "verify_seconds": 2.52
+    },
+    "verdict": {
+     "instance_id": "clean_009",
+     "finding_id": "clean_009-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: Value for 'x' should match the input value from f_locals assert '100' == 100); after=failed (AssertionError: Value for 'x' should match the input value from f_locals assert '100' == 100)"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:11:45"
+}

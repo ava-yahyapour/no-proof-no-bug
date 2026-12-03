@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_018",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T02:12:11",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_018-f1",
+    "file": "tqdm/_utils.py",
+    "line": 169,
+    "description": "The __setattr__ method blindly forwards all attribute assignments to the wrapped object without checking if 'name' is an instance attribute.",
+    "reasoning": "If a user tries to set an instance attribute on TextIOWrappableStdOutErr (e.g., self.custom_attr = value), this code incorrectly delegates it to self._wrapped, causing the instance attribute to be lost or overwritten by the wrapped object's state.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 567,
+   "tokens_out": 113,
+   "seconds": 3.67
+  }
+ },
+ "tests": {
+  "clean_018-f1": {
+   "rag": {
+    "test_code": "import sys\nfrom tqdm._utils import TextIOWrappableStdOutErr\n\ndef test_text_iowrappable_std_out_err_custom_attr():\n    \"\"\"\n    Test that instance attributes are preserved on TextIOWrappableStdOutErr.\n    \n    Expected behavior: Setting an attribute like 'custom_attr' should create a new\n    instance attribute on the wrapper object, not overwrite it on the wrapped object.\n    The test verifies this by setting an attribute and then checking that it exists\n    on the instance itself (via object.__getattribute__) rather than being lost or\nderived from the wrapped object.\n    \"\"\"\n    # Create a simple wrapper object to simulate sys.stdout/stderr behavior\n    class MockStdOut:\n        def __init__(self):\n            self._value = 'initial'\n        \n        def __getattribute__(self, name):\n            return super().__getattribute__(name)\n        \n        def __setattr__(self, name, value):\n            # This will be called when we set attributes on the wrapped object\n            pass\n    \n    mock_stdout = MockStdOut()\n    \n    # Create the TextIOWrappableStdOutErr wrapper around our mock\n    wrapper = TextIOWrappableStdOutErr(mock_stdout)\n    \n    # Set a custom instance attribute on the wrapper itself\n    # This should create an attribute on 'wrapper', not on 'mock_stdout'\n    wrapper.custom_attr = 'custom_value'\n    \n    # Verify that the attribute exists on the wrapper instance\n    # If the bug is present, this will fail because setattr forwards to _wrapped\n    assert hasattr(wrapper, 'custom_attr'), \"Instance attribute 'custom_attr' should exist on the wrapper instance.\"\n    assert object.__getattribute__(wrapper, 'custom_attr') == 'custom_value', \"The value of 'custom_attr' should be 'custom_value', not derived from the wrapped object.\"\n    \n    # Verify that the wrapped object's original attribute is unchanged\n    assert mock_stdout._value == 'initial', \"The wrapped object's original '_value' should remain unchanged.\"\n",
+    "retrieved": [
+     "tqdm/_utils.py::TextIOWrappableStdOutErr",
+     "tqdm/_monitor.py::TMonitor",
+     "tqdm/_tqdm.py::TqdmDefaultWriteLock",
+     "tqdm/_tqdm_notebook.py::tqdm_notebook",
+     "tqdm/_tqdm.py::tqdm"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2545,
+     "tokens_out": 474,
+     "seconds": 15.63,
+     "verify_seconds": 1.0
+    },
+    "verdict": {
+     "instance_id": "clean_018",
+     "finding_id": "clean_018-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/_utils.py\n  line: 169\n  description: The __setattr__ method blindly forwards all attribute assignments to the wrapped object without checking if 'name' is an instance attribute.\n  reasoning: If a user tries to set an instance attribute on TextIOWrappableStdOutErr (e.g., self.custom_attr = value), this code incorrectly delegates it to self._wrapped, causing the instance attribute to be lost or overwritten by the wrapped object's state.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/_utils.py, class TextIOWrappableStdOutErr, method __setattr__\n 169 |     def __setattr__(self, name, value): # pragma: no cover\n 170 |         return setattr(self._wrapped, name, value)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/_utils.py::TextIOWrappableStdOutErr\nclass TextIOWrappableStdOutErr(object):\n    \"\"\"Add the needed methods to be able to io.TextIOWrapper a\n    sys.stdout or sys.stderr.\n    \"\"\"\n\n    def __init__(self, wrapped):\n        object.__setattr__(self, '_wrapped', wrapped)\n\n    def close(self):\n        # TODO: find the thing that is closing the streams.  we\n        #       shouldn't have to throw this call away.\n        pass\n\n    def readable(self):\n        return False\n\n    def seekable(self):\n        return False\n\n    def writable(self):\n        return True\n\n    def __getattr__(self, name):\n        return getattr(self._wrapped, name)\n\n    def __setattr__(self, name, value): # pragma: no cover\n        return setattr(self._wrapped, name, value)\n\n# code: tqdm/_monitor.py::TMonitor\nclass TMonitor(Thread):\n    \"\"\"\n    Monitoring thread for tqdm bars.\n    Monitors if tqdm bars are taking too much time to display\n    and readjusts miniters automatically if necessary.\n\n    Parameters\n    ----------\n    tqdm_cls  : class\n        tqdm class to use (can be core tqdm or a submodule).\n    sleep_interval  : fload\n        Time to sleep between monitoring checks.\n    \"\"\"\n\n    # internal vars for unit testing\n    _time = None\n    _event = None\n\n    def __init__(self, tqdm_cls, sleep_interval):\n        Thread.__init__(self)\n        self.daemon = True  # kill thread when main killed (KeyboardInterrupt)\n        self.was_killed = Event()\n        self.woken = 0  # last time woken up, to sync with monitor\n        self.tqdm_cls = tqdm_cls\n        self.sleep_interval = sleep_interval\n        if TMonitor._time is not None:\n            self._time = TMonitor._time\n        else:\n            self._time = time\n        if TMonitor._event is not None:\n            self._event = TMonitor._event\n        else:\n            self._event = Event\n        atexit.register(self.exit)\n        self.start()\n\n    def exit(self):\n        self.was_killed.set()\n        self.join()\n        return self.report()\n\n    def get_instances(self):\n        # returns a copy of started `tqdm_cls` instances\n        return [i for i in self.tqdm_cls._instances.copy()\n                # Avoid race by checking that the instance started\n                if hasattr(i, 'start_t')]\n\n    def run(self):\n        cur_t = self._time()\n        while True:\n            # After processing and before sleeping, notify that we woke\n            # Need to be done just before sleeping\n            self.woken = cur_t\n            # Sleep some time...\n            self.was_killed.wait(self.sleep_interval)\n            # Quit if killed\n            if self.was_killed.is_set():\n                return\n            # Then monitor!\n            # Acquire lock (to access _instances)\n\n# code: tqdm/_tqdm.py::TqdmDefaultWriteLock\nclass TqdmDefaultWriteLock(object):\n    \"\"\"\n    Provide a default write lock for thread and multiprocessing safety.\n    Works only on platforms supporting `fork` (so Windows is excluded).\n    On Windows, you need to supply the lock from the parent to the children as\n    an argument to joblib or the parallelism lib you use.\n    \"\"\"\n    def __init__(self):\n        global mp_lock, th_lock\n        self.locks = [lk for lk in [mp_lock, th_lock] if lk is not None]\n\n    def acquire(self):\n        for lock in self.locks:\n            lock.acquire()\n\n    def release(self):\n        for lock in self.locks[::-1]:  # Release in inverse order of acquisition\n            lock.release()\n\n    def __enter__(self):\n        self.acquire()\n\n    def __exit__(self, *exc):\n        self.release()\n\n# code: tqdm/_tqdm_notebook.py::tqdm_notebook\nclass tqdm_notebook(tqdm):\n    \"\"\"\n    Experimental IPython/Jupyter Notebook widget using tqdm!\n    \"\"\"\n\n    @staticmethod\n    def status_printer(_, total=None, desc=None, ncols=None):\n        \"\"\"\n        Manage the printing of an IPython/Jupyter Notebook progress bar widget.\n        \"\"\"\n        # Fallback to text bar if there's no total\n        # DEPRECATED: replaced with an 'info' style bar\n        # if not total:\n        #    return super(tqdm_notebook, tqdm_notebook).status_printer(file)\n\n        # fp = file\n\n        # Prepare IPython progress bar\n        try:\n            if total:\n                pbar = IntProgress(min=0, max=total)\n            else:  # No total? Show info style bar with no progress tqdm status\n                pbar = IntProgress(min=0, max=1)\n                pbar.value = 1\n                pbar.bar_style = 'info'\n        except NameError:\n            # #187 #451 #558\n            raise ImportError(\n                \"IntProgress not found. Please update juputer and ipywidgets.\"\n                \" See https://ipywidgets.readthedocs.io/en/stable\"\n                \"/user_install.html\")\n\n        if desc:\n            pbar.description = desc\n        # Prepare status text\n        ptext = HTML()\n        # Only way to place text to the right of the bar is to use a container\n        container = HBox(children=[pbar, ptext])\n        # Prepare layout\n        if ncols is not None:  # use default style of ipywidgets\n            # ncols could be 100, \"100px\", \"100%\"\n            ncols = str(ncols)  # ipywidgets only accepts string\n            if ncols[-1].isnumeric():\n                # if last value is digit, assume the value is digit\n                ncols += 'px'\n            pbar.layout.flex = '2'\n            container.layout.width = ncols\n            container.layout.display = 'inline-flex'\n            container.layout.flex_flow = 'row wrap'\n        display(container)\n\n        def print_status(s='', close=False, bar_style=None, desc=None):\n            # Note: contrary to native tqdm, s='' does NOT clear bar\n            # goal is to keep all infos if error happens so user knows\n            # at which iteration the loop failed.\n\n            # Clear previous output (really necessary?)\n            # clear_output(wait=1)\n\n            # Get current iteration value from format_meter string\n\n# code: tqdm/_tqdm.py::tqdm\nclass tqdm(Comparable):\n    \"\"\"\n    Decorate an iterable object, returning an iterator which acts exactly\n    like the original iterable, but prints a dynamically updating\n    progressbar every time a value is requested.\n    \"\"\"\n\n    monitor_interval = 10  # set to 0 to disable the thread\n    monitor = None\n    _lock = TqdmDefaultWriteLock()\n\n    @staticmethod\n    def format_sizeof(num, suffix='', divisor=1000):\n        \"\"\"\n        Formats a number (greater than unity) with SI Order of Magnitude\n        prefixes.\n\n        Parameters\n        ----------\n        num  : float\n            Number ( >= 1) to format.\n        suffix  : str, optional\n            Post-postfix [default: ''].\n        divisor  : float, optionl\n            Divisor between prefixes [default: 1000].\n\n        Returns\n        -------\n        out  : str\n            Number with Order of Magnitude SI unit postfix.\n        \"\"\"\n        for unit in ['', 'k', 'M', 'G', 'T', 'P', 'E', 'Z']:\n            if abs(num) < 999.5:\n                if abs(num) < 99.95:\n                    if abs(num) < 9.995:\n                        return '{0:1.2f}'.format(num) + unit + suffix\n                    return '{0:2.1f}'.format(num) + unit + suffix\n                return '{0:3.0f}'.format(num) + unit + suffix\n            num /= divisor\n        return '{0:3.1f}Y'.format(num) + suffix\n\n    @staticmethod\n    def format_interval(t):\n        \"\"\"\n        Formats a number of seconds as a clock time, [H:]MM:SS\n\n        Parameters\n        ----------\n        t  : int\n            Number of seconds.\n\n        Returns\n        -------\n        out  : str\n            [H:]MM:SS\n        \"\"\"\n        mins, s = divmod(int(t), 60)\n        h, m = divmod(mins, 60)\n        if h:\n            return '{0:d}:{1:02d}:{2:02d}'.format(h, m, s)\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom tqdm._utils import TextIOWrappableStdOutErr\n\ndef test_setattr_preserves_instance_attributes():\n    \"\"\"\n    Test that __setattr__ correctly distinguishes between instance attributes\n    and wrapped object attributes.\n    \n    Expected behavior: Setting an attribute on the wrapper should create a new\n    instance attribute without affecting or overwriting the wrapped object's state.\n    \"\"\"\n    # Create a TextIOWrappableStdOutErr instance with a custom instance attribute\n    obj = TextIOWrappableStdOutErr()\n    obj.custom_attr = \"instance_value\"\n    \n    # Verify the instance attribute was set correctly before calling __setattr__\n    assert hasattr(obj, 'custom_attr')\n    assert obj.custom_attr == \"instance_value\"\n    \n    # Call setattr with a new value for the same instance attribute\n    # This should NOT delegate to self._wrapped and should preserve the instance attribute\n    setattr(obj, 'custom_attr', \"new_instance_value\")\n    \n    # Assert that the instance attribute still exists and has the new value\n    assert hasattr(obj, 'custom_attr'), \"Instance attribute should exist after setattr\"\n    assert obj.custom_attr == \"new_instance_value\", \"Instance attribute should be updated, not lost\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 565,
+     "tokens_out": 291,
+     "seconds": 7.67,
+     "verify_seconds": 0.86
+    },
+    "verdict": {
+     "instance_id": "clean_018",
+     "finding_id": "clean_018-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import sys\nfrom tqdm._utils import TextIOWrappableStdOutErr\n\ndef test_text_iowrappable_std_out_err_custom_attr():\n    \"\"\"\n    Test that instance attributes are preserved on TextIOWrappableStdOutErr.\n    \n    Expected behavior: Setting an attribute like 'custom_attr' should create a new\n    instance attribute on the wrapper object, not overwrite it on the wrapped object.\n    The test verifies this by setting an attribute and then checking that it exists\n    on the instance itself (via object.__getattribute__) rather than being lost or\nderived from the wrapped object.\n    \"\"\"\n    # Create a simple wrapper object to simulate sys.stdout/stderr behavior\n    class MockStdOut:\n        def __init__(self):\n            self._value = 'initial'\n        \n        def __getattribute__(self, name):\n            return super().__getattribute__(name)\n        \n        def __setattr__(self, name, value):\n            # This will be called when we set attributes on the wrapped object\n            pass\n    \n    mock_stdout = MockStdOut()\n    \n    # Create the TextIOWrappableStdOutErr wrapper around our mock\n    wrapper = TextIOWrappableStdOutErr(mock_stdout)\n    \n    # Set a custom instance attribute on the wrapper itself\n    # This should create an attribute on 'wrapper', not on 'mock_stdout'\n    wrapper.custom_attr = 'custom_value'\n    \n    # Verify that the attribute exists on the wrapper instance\n    # If the bug is present, this will fail because setattr forwards to _wrapped\n    assert hasattr(wrapper, 'custom_attr'), \"Instance attribute 'custom_attr' should exist on the wrapper instance.\"\n    assert object.__getattribute__(wrapper, 'custom_attr') == 'custom_value', \"The value of 'custom_attr' should be 'custom_value', not derived from the wrapped object.\"\n    \n    # Verify that the wrapped object's original attribute is unchanged\n    assert mock_stdout._value == 'initial', \"The wrapped object's original '_value' should remain unchanged.\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3228,
+     "tokens_out": 472,
+     "seconds": 16.95,
+     "verify_seconds": 0.91
+    },
+    "verdict": {
+     "instance_id": "clean_018",
+     "finding_id": "clean_018-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T02:12:59"
+}

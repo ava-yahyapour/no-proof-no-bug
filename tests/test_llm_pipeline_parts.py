@@ -56,6 +56,7 @@ def test_client_sends_ollama_request_and_caches(tmp_path, monkeypatch):
     assert first.data == {"findings": []} and first.tokens_in == 12
     assert second.cached and len(sent) == 1           # the second answer came from the cache
     assert sent[0]["think"] is False and sent[0]["format"] == {"type": "object"}
+    assert sent[0]["options"]["num_predict"] == 4096
     log = (tmp_path / "logs" / "llm_calls.jsonl").read_text().splitlines()
     assert len(log) == 2
 
@@ -72,6 +73,27 @@ def test_changed_function_is_found():
     fns = changed_functions(resolve(inst.workspace), inst.diff)
     assert [f["name"] for f in fns] == ["paginate"]
     assert "   8 |     start = page * size" in fns[0]["code"]
+
+
+def test_changed_method_includes_class_owner(tmp_path):
+    package = tmp_path / "pkg"
+    package.mkdir()
+    (package / "m.py").write_text(
+        "class Demo:\n    def value(self):\n        return 2\n"
+    )
+    diff = """--- a/pkg/m.py
++++ b/pkg/m.py
+@@ -1,3 +1,3 @@
+ class Demo:
+     def value(self):
+-        return 1
++        return 2
+"""
+
+    functions = changed_functions(tmp_path, diff)
+
+    assert functions[0]["name"] == "value"
+    assert functions[0]["class_name"] == "Demo"
 
 
 def test_rag_finds_readme_section_and_ranks_calling_tests_first(tmp_path):

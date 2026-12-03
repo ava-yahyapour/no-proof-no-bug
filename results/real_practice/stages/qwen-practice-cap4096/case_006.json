@@ -1,0 +1,128 @@
+{
+ "instance_id": "case_006",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:01:45",
+ "static": {
+  "ruff": [],
+  "pylint": [
+   {
+    "finding_id": "case_006-pylint1",
+    "file": "pysnooper/tracer.py",
+    "line": 133,
+    "description": "unspecified-encoding: Using open without explicitly specifying an encoding",
+    "reasoning": "",
+    "test_code": null,
+    "retrieved": []
+   },
+   {
+    "finding_id": "case_006-pylint2",
+    "file": "pysnooper/tracer.py",
+    "line": 383,
+    "description": "possibly-unused-variable: Possibly unused variable 'return_value_repr'",
+    "reasoning": "",
+    "test_code": null,
+    "retrieved": []
+   }
+  ]
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_006-f1",
+    "file": "pysnooper/tracer.py",
+    "line": 26,
+    "description": "The function no longer accepts a 'custom_repr' argument, causing TypeError when users pass it.",
+    "reasoning": "The parameter 'custom_repr' was removed from the signature of get_local_reprs but is still passed as an argument in trace() (line 310) and called by utils.get_shortish_repr which expects it.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 4665,
+   "tokens_out": 98,
+   "seconds": 11.16
+  }
+ },
+ "tests": {
+  "case_006-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\nfrom pysnooper.tracer import get_local_reprs, Tracer\nfrom pysnooper.variables import CommonVariable, BaseVariable\n\ndef test_get_local_reprs_accepts_custom_repr():\n    \"\"\"\n    Test that get_local_reprs accepts a custom_repr argument.\n    \n    Expected behavior: The function should accept an optional 'custom_repr' parameter\n    and use it to customize the representation of values in the output.\n    \"\"\"\n    # Create a mock frame object with f_locals containing a simple variable\n    mock_frame = MagicMock()\n    mock_frame.f_code = MagicMock()\n    mock_frame.f_code.co_varnames = ('a', 'b')\n    mock_frame.f_code.co_cellvars = ()\n    mock_frame.f_code.co_freevars = ()\n    mock_frame.f_locals = {'a': 1, 'b': 2}\n    \n    # Create a mock for utils.get_shortish_repr to track if custom_repr is passed\n    with patch('pysnooper.tracer.utils') as mock_utils:\n        mock_get_shortish_repr = MagicMock(return_value='mock_repr')\n        mock_utils.get_shortish_repr = mock_get_shortish_repr\n        \n        # Call get_local_reprs with the custom_repr parameter\n        result = get_local_reprs(mock_frame, watch=(), custom_repr=lambda x: f'custom_{x}')\n        \n        # Verify that custom_repr was passed to get_shortish_repr\n        assert mock_get_shortish_repr.call_count == 2\n        # Check that the custom_repr function was actually used (passed as kwarg)\n        calls = mock_get_shortish_repr.call_args_list\n        for call in calls:\n            assert 'custom_repr' in call.kwargs, \"custom_repr should be passed as a keyword argument\"\n    \n    print(\"Test passed: get_local_reprs correctly accepts and uses custom_repr parameter\")\n",
+    "retrieved": [
+     "pysnooper/variables.py::CommonVariable",
+     "pysnooper/variables.py::BaseVariable",
+     "pysnooper/tracer.py::Tracer",
+     "pysnooper/tracer.py::get_source_from_frame",
+     "README.md#0:PySnooper - Never use print for debugging again #"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2442,
+     "tokens_out": 428,
+     "seconds": 14.34,
+     "verify_seconds": 2.61
+    },
+    "verdict": {
+     "instance_id": "case_006",
+     "finding_id": "case_006-f1",
+     "before_result": "passed",
+     "after_result": "broken_test",
+     "changed_code_covered": true,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=passed, after=broken_test (TypeError: get_local_reprs() got an unexpected keyword argument 'custom_repr')"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/tracer.py\n  line: 26\n  description: The function no longer accepts a 'custom_repr' argument, causing TypeError when users pass it.\n  reasoning: The parameter 'custom_repr' was removed from the signature of get_local_reprs but is still passed as an argument in trace() (line 310) and called by utils.get_shortish_repr which expects it.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/tracer.py, function get_local_reprs\n  22 | def get_local_reprs(frame, watch=()):\n  23 |     code = frame.f_code\n  24 |     vars_order = code.co_varnames + code.co_cellvars + code.co_freevars + tuple(frame.f_locals.keys())\n  25 | \n  26 |     result_items = [(key, utils.get_shortish_repr(value)) for key, value in frame.f_locals.items()]\n  27 |     result_items.sort(key=lambda key_value: vars_order.index(key_value[0]))\n  28 |     result = collections.OrderedDict(result_items)\n  29 | \n  30 |     for variable in watch:\n  31 |         result.update(sorted(variable.items(frame)))\n  32 |     return result\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/variables.py::CommonVariable\nclass CommonVariable(BaseVariable):\n    def _items(self, main_value):\n        result = [(self.source, utils.get_shortish_repr(main_value))]\n        for key in self._safe_keys(main_value):\n            try:\n                if key in self.exclude:\n                    continue\n                value = self._get_value(main_value, key)\n            except Exception:\n                continue\n            result.append((\n                '{}{}'.format(self.unambiguous_source, self._format_key(key)),\n                utils.get_shortish_repr(value)\n            ))\n        return result\n\n    def _safe_keys(self, main_value):\n        try:\n            for key in self._keys(main_value):\n                yield key\n        except Exception:\n            pass\n\n    def _keys(self, main_value):\n        return ()\n\n    def _format_key(self, key):\n        raise NotImplementedError\n\n    def _get_value(self, main_value, key):\n        raise NotImplementedError\n\n# code: pysnooper/variables.py::BaseVariable\nclass BaseVariable(pycompat.ABC):\n    def __init__(self, source, exclude=()):\n        self.source = source\n        self.exclude = utils.ensure_tuple(exclude)\n        self.code = compile(source, '<variable>', 'eval')\n        if needs_parentheses(source):\n            self.unambiguous_source = '({})'.format(source)\n        else:\n            self.unambiguous_source = source\n\n    def items(self, frame):\n        try:\n            main_value = eval(self.code, frame.f_globals or {}, frame.f_locals)\n        except Exception:\n            return ()\n        return self._items(main_value)\n\n    @abc.abstractmethod\n    def _items(self, key):\n        raise NotImplementedError\n\n    @property\n    def _fingerprint(self):\n        return (type(self), self.source, self.exclude)\n\n    def __hash__(self):\n        return hash(self._fingerprint)\n\n    def __eq__(self, other):\n        return (isinstance(other, BaseVariable) and\n                                       self._fingerprint == other._fingerprint)\n\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    '''\n    Snoop on the function, writing everything it's doing to stderr.\n\n    This is useful for debugging.\n\n    When you decorate a function with `@pysnooper.snoop()`\n    or wrap a block of code in `with pysnooper.snoop():`, you'll get a log of\n    every line that ran in the function and a play-by-play of every local\n    variable that changed.\n\n    If stderr is not easily accessible for you, you can redirect the output to\n    a file::\n\n        @pysnooper.snoop('/my/log/file.log')\n\n    See values of some expressions that aren't local variables::\n\n        @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n\n    Expand values to see all their attributes or items of lists/dictionaries:\n\n        @pysnooper.snoop(watch_explode=('foo', 'self'))\n\n    (see Advanced Usage in the README for more control)\n\n    Show snoop lines for functions that your function calls::\n\n        @pysnooper.snoop(depth=2)\n\n    Start all snoop lines with a prefix, to grep for them easily::\n\n        @pysnooper.snoop(prefix='ZZZ ')\n\n    On multi-threaded apps identify which thread are snooped in output::\n\n        @pysnooper.snoop(thread_info=True)\n\n    '''\n    def __init__(\n            self,\n            output=None,\n            watch=(),\n            watch_explode=(),\n            depth=1,\n            prefix='',\n            overwrite=False,\n            thread_info=False,\n    ):\n        self._write = get_write_function(output, overwrite)\n\n        self.watch = [\n            v if isinstance(v, BaseVariable) else CommonVariable(v)\n            for v in utils.ensure_tuple(watch)\n         ] + [\n             v if isinstance(v, BaseVariable) else Exploding(v)\n             for v in utils.ensure_tuple(watch_explode)\n        ]\n        self.frame_to_local_reprs = {}\n        self.depth = depth\n\n# code: pysnooper/tracer.py::get_source_from_frame\ndef get_source_from_frame(frame):\n    globs = frame.f_globals or {}\n    module_name = globs.get('__name__')\n    file_name = frame.f_code.co_filename\n    cache_key = (module_name, file_name)\n    try:\n        return source_cache[cache_key]\n    except KeyError:\n        pass\n    loader = globs.get('__loader__')\n\n    source = None\n    if hasattr(loader, 'get_source'):\n        try:\n            source = loader.get_source(module_name)\n        except ImportError:\n            pass\n        if source is not None:\n            source = source.splitlines()\n    if source is None:\n        ipython_filename_match = ipython_filename_pattern.match(file_name)\n        if ipython_filename_match:\n            entry_number = int(ipython_filename_match.group(1))\n            try:\n                import IPython\n                ipython_shell = IPython.get_ipython()\n                ((_, _, source_chunk),) = ipython_shell.history_manager. \\\n                                  get_range(0, entry_number, entry_number + 1)\n                source = source_chunk.splitlines()\n            except Exception:\n                pass\n        else:\n            try:\n                with open(file_name, 'rb') as fp:\n                    source = fp.read().splitlines()\n            except utils.file_reading_errors:\n                pass\n    if source is None:\n        source = UnavailableSource()\n\n    # If we just read the source from a file, or if the loader did not\n    # apply tokenize.detect_encoding to decode the source into a\n    # string, then we should do that ourselves.\n    if isinstance(source[0], bytes):\n        encoding = 'ascii'\n        for line in source[:2]:\n            # File coding may be specified. Match pattern from PEP-263\n            # (https://www.python.org/dev/peps/pep-0263/)\n            match = re.search(br'coding[:=]\\s*([-\\w.]+)', line)\n            if match:\n                encoding = match.group(1).decode('ascii')\n                break\n        source = [pycompat.text_type(sline, encoding, 'replace') for sline in\n                  source]\n\n    source_cache[cache_key] = source\n    return source\n\n# doc: README.md#0:PySnooper - Never use print for debugging again #\n# PySnooper - Never use print for debugging again #\n\n[![Travis CI](https://img.shields.io/travis/cool-RR/PySnooper/master.svg)](https://travis-ci.org/cool-RR/PySnooper)\n\n**PySnooper** is a poor man's debugger.\n\nYou're trying to figure out why your Python code isn't doing what you think it should be doing. You'd love to use a full-fledged debugger with breakpoints and watches, but you can't be bothered to set one up right now.\n\nYou want to know which lines are running and which aren't, and what the values of the local variables are.\n\nMost people would use `print` lines, in strategic locations, some of them showing the values of variables.\n\n**PySnooper** lets you do the same, except instead of carefully crafting the right `print` lines, you just add one decorator line to the function you're interested in. You'll get a play-by-play log of your function, including which lines ran and   when, and exactly when local variables were changed.\n\nWhat makes **PySnooper** stand out from all other code intelligence tools? You can use it in your shitty, sprawling enterprise codebase without having to do any setup. Just slap the decorator on, as shown below, and redirect the output to a dedicated log file by specifying its path as the first argument.\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\nfrom pysnooper.tracer import get_local_reprs, trace\n\ndef test_get_local_reprs_accepts_custom_repr():\n    \"\"\"\n    Test that get_local_reprs accepts a 'custom_repr' argument.\n    \n    Expected behavior: The function should accept an optional 'custom_repr' parameter\n    and use it to customize the representation of values in local variables.\n    Without this parameter, the function would fail with TypeError when called with it.\n    \"\"\"\n    # Create a mock frame object with necessary attributes\n    mock_frame = MagicMock()\n    mock_code = MagicMock()\n    mock_code.co_varnames = ('a', 'b')\n    mock_code.co_cellvars = ()\n    mock_code.co_freevars = ()\n    mock_frame.f_code = mock_code\n    mock_frame.f_locals = {'x': 1, 'y': 2}\n    \n    # Mock the items method to return empty dict for watch variables\n    mock_watch_var = MagicMock()\n    mock_watch_var.items.return_value = {}\n    \n    # Test with custom_repr parameter (this should work)\n    custom_repr_func = lambda v: str(v) * 2\n    \n    with patch.object(type(mock_frame), 'f_locals', return_value={'x': 1, 'y': 2}):\n        with patch('pysnooper.tracer.utils.get_shortish_repr') as mock_get_repr:\n            # Mock get_shortish_repr to use custom_repr when provided\n            mock_get_repr.side_effect = lambda v: custom_repr_func(v) if custom_repr_func else str(v)\n            \n            # This should not raise TypeError\n            result = get_local_reprs(mock_frame, watch=(), custom_repr=custom_repr_func)\n    \n    assert isinstance(result, dict), \"Result should be a dictionary\"\n    assert 'x' in result and 'y' in result, \"Result should contain local variables\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 683,
+     "tokens_out": 438,
+     "seconds": 11.09,
+     "verify_seconds": 2.54
+    },
+    "verdict": {
+     "instance_id": "case_006",
+     "finding_id": "case_006-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": true,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: /usr/local/lib/python3.8/importlib/__init__.py:127: in import_module return _bootstrap._gcd_impor), after=broken_test (CollectionError: ImportError while importing test module '/work/test_review.py'. Hint: make sure your test modules/packages have valid Python names. Traceback: /usr/local/lib/python3.8/importlib/__init__.py:127: in import_module return _bootstrap._gcd_impor)"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\nfrom pysnooper.tracer import get_local_reprs, Tracer\nfrom pysnooper.variables import CommonVariable, BaseVariable\n\ndef test_get_local_reprs_accepts_custom_repr():\n    \"\"\"\n    Test that get_local_reprs accepts a custom_repr argument.\n    \n    Expected behavior: The function should accept an optional 'custom_repr' parameter\n    and use it to customize the representation of values in the output.\n    \"\"\"\n    # Create a mock frame object with f_locals containing a simple variable\n    mock_frame = MagicMock()\n    mock_frame.f_code = MagicMock()\n    mock_frame.f_code.co_varnames = ('a', 'b')\n    mock_frame.f_code.co_cellvars = ()\n    mock_frame.f_code.co_freevars = ()\n    mock_frame.f_locals = {'a': 1, 'b': 2}\n    \n    # Create a mock for utils.get_shortish_repr to track if custom_repr is passed\n    with patch('pysnooper.tracer.utils') as mock_utils:\n        mock_get_shortish_repr = MagicMock(return_value='mock_repr')\n        mock_utils.get_shortish_repr = mock_get_shortish_repr\n        \n        # Call get_local_reprs with the custom_repr parameter\n        result = get_local_reprs(mock_frame, watch=(), custom_repr=lambda x: f'custom_{x}')\n        \n        # Verify that custom_repr was passed to get_shortish_repr\n        assert mock_get_shortish_repr.call_count == 2\n        # Check that the custom_repr function was actually used (passed as kwarg)\n        calls = mock_get_shortish_repr.call_args_list\n        for call in calls:\n            assert 'custom_repr' in call.kwargs, \"custom_repr should be passed as a keyword argument\"\n    \n    print(\"Test passed: get_local_reprs correctly accepts and uses custom_repr parameter\")\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3098,
+     "tokens_out": 430,
+     "seconds": 15.66,
+     "verify_seconds": 2.49
+    },
+    "verdict": {
+     "instance_id": "case_006",
+     "finding_id": "case_006-f1",
+     "before_result": "passed",
+     "after_result": "broken_test",
+     "changed_code_covered": true,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=passed, after=broken_test (TypeError: get_local_reprs() got an unexpected keyword argument 'custom_repr')"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:02:46"
+}

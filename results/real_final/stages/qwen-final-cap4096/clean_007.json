@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_007",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T02:09:16",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_007-f1",
+    "file": "tqdm/_tqdm.py",
+    "line": 1210,
+    "description": "The docstring incorrectly states that reset resets to 'n=0' iterations, but the method actually sets n=0 and last_print_n=0 without changing the current iteration count.",
+    "reasoning": "The docstring claims 'Resets to 0 iterations for repeated use', implying the current progress is cleared. However, the code only sets self.n = 0 and self.last_print_n = 0, which resets the internal counter but does not affect the visual progress bar or the actual iteration count being tracked by the caller.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 772,
+   "tokens_out": 140,
+   "seconds": 4.73
+  }
+ },
+ "tests": {
+  "clean_007-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom tqdm import tqdm\n\ndef test_reset_does_not_clear_iteration_count():\n    \"\"\"\n    Test that reset() only resets internal counters (n, last_print_n, etc.)\n    but does not clear the actual iteration count being tracked by the caller.\n    \n    The docstring claims 'Resets to 0 iterations for repeated use', implying\n    the current progress is cleared. However, the code only sets self.n = 0 and\n    self.last_print_n = 0, which resets the internal counter but does not affect\n    the visual progress bar or the actual iteration count being tracked by the\n    caller.\n    \n    Expected behavior: After reset(), self.n should be 0, but the total (self.total)\n    should remain unchanged if no new total is provided. The method should not\n    clear the 'total' attribute unless explicitly passed a new value.\n    \"\"\"\n    # Create a tqdm instance with a specific total\n    progress = tqdm(total=100, desc=\"Test Progress\")\n    \n    # Verify initial state\n    assert progress.total == 100, \"Initial total should be 100\"\n    assert progress.n == 0, \"Initial n should be 0\"\n    \n    # Manually set n to simulate progress\n    progress.n = 50\n    assert progress.n == 50, \"Manually set n should be 50\"\n    \n    # Call reset() without providing a new total\n    progress.reset()\n    \n    # After reset(), self.n should be 0 (as per code)\n    assert progress.n == 0, \"After reset(), n should be 0\"\n    \n    # However, the total should remain unchanged (100) because no new total was provided\n    # This proves that reset() does not clear the 'total' attribute unless explicitly passed a new value\n    assert progress.total == 100, \"After reset() without new total, total should remain 100\"\n    \n    # Verify other internal counters were reset\n    assert progress.last_print_n == 0, \"last_print_n should be 0 after reset()\"\n    assert progress.start_t is not None, \"start_t should be set after reset()\"\n    \n    # The key assertion: reset() does NOT clear the total unless a new total is provided\n    # This demonstrates that the docstring's claim about 'resetting to 0 iterations'\n    # is misleading - it only resets internal counters, not the actual iteration count\n    # tracked by the caller (which would be self.total if set)\n    assert progress.total == 100, \"reset() should not clear total unless a new total is provided\"\n",
+    "retrieved": [
+     "tqdm/_monitor.py::TMonitor",
+     "examples/tqdm_wget.py::TqdmUpTo",
+     "tqdm/_tqdm.py::TqdmDefaultWriteLock",
+     "examples/redirect_print.py::DummyTqdmFile",
+     "examples/paper.md#1:Introduction"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2491,
+     "tokens_out": 610,
+     "seconds": 18.62,
+     "verify_seconds": 0.99
+    },
+    "verdict": {
+     "instance_id": "clean_007",
+     "finding_id": "clean_007-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/_tqdm.py\n  line: 1210\n  description: The docstring incorrectly states that reset resets to 'n=0' iterations, but the method actually sets n=0 and last_print_n=0 without changing the current iteration count.\n  reasoning: The docstring claims 'Resets to 0 iterations for repeated use', implying the current progress is cleared. However, the code only sets self.n = 0 and self.last_print_n = 0, which resets the internal counter but does not affect the visual progress bar or the actual iteration count being tracked by the caller.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/_tqdm.py, class tqdm, method reset\n1210 |     def reset(self, total=None):\n1211 |         \"\"\"\n1212 |         Resets to 0 iterations for repeated use.\n1213 | \n1214 |         Consider combining with `leave=True`.\n1215 | \n1216 |         Parameters\n1217 |         ----------\n1218 |         total  : int, optional. Total to use for the new bar.\n1219 |         \"\"\"\n1220 |         self.last_print_n = self.n = 0\n1221 |         self.last_print_t = self.start_t = self._time()\n1222 |         if total is not None:\n1223 |             self.total = total\n1224 |         self.refresh()\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/_monitor.py::TMonitor\nclass TMonitor(Thread):\n    \"\"\"\n    Monitoring thread for tqdm bars.\n    Monitors if tqdm bars are taking too much time to display\n    and readjusts miniters automatically if necessary.\n\n    Parameters\n    ----------\n    tqdm_cls  : class\n        tqdm class to use (can be core tqdm or a submodule).\n    sleep_interval  : fload\n        Time to sleep between monitoring checks.\n    \"\"\"\n\n    # internal vars for unit testing\n    _time = None\n    _event = None\n\n    def __init__(self, tqdm_cls, sleep_interval):\n        Thread.__init__(self)\n        self.daemon = True  # kill thread when main killed (KeyboardInterrupt)\n        self.was_killed = Event()\n        self.woken = 0  # last time woken up, to sync with monitor\n        self.tqdm_cls = tqdm_cls\n        self.sleep_interval = sleep_interval\n        if TMonitor._time is not None:\n            self._time = TMonitor._time\n        else:\n            self._time = time\n        if TMonitor._event is not None:\n            self._event = TMonitor._event\n        else:\n            self._event = Event\n        atexit.register(self.exit)\n        self.start()\n\n    def exit(self):\n        self.was_killed.set()\n        if self is not current_thread():\n            self.join()\n        return self.report()\n\n    def get_instances(self):\n        # returns a copy of started `tqdm_cls` instances\n        return [i for i in self.tqdm_cls._instances.copy()\n                # Avoid race by checking that the instance started\n                if hasattr(i, 'start_t')]\n\n    def run(self):\n        cur_t = self._time()\n        while True:\n            # After processing and before sleeping, notify that we woke\n            # Need to be done just before sleeping\n            self.woken = cur_t\n            # Sleep some time...\n            self.was_killed.wait(self.sleep_interval)\n            # Quit if killed\n            if self.was_killed.is_set():\n                return\n            # Then monitor!\n\n# code: examples/tqdm_wget.py::TqdmUpTo\nclass TqdmUpTo(tqdm):\n    \"\"\"Alternative Class-based version of the above.\n\n    Provides `update_to(n)` which uses `tqdm.update(delta_n)`.\n\n    Inspired by [twine#242](https://github.com/pypa/twine/pull/242),\n    [here](https://github.com/pypa/twine/commit/42e55e06).\n    \"\"\"\n\n    def update_to(self, b=1, bsize=1, tsize=None):\n        \"\"\"\n        b  : int, optional\n            Number of blocks transferred so far [default: 1].\n        bsize  : int, optional\n            Size of each block (in tqdm units) [default: 1].\n        tsize  : int, optional\n            Total size (in tqdm units). If [default: None] remains unchanged.\n        \"\"\"\n        if tsize is not None:\n            self.total = tsize\n        self.update(b * bsize - self.n)  # will also set self.n = b * bsize\n\n# code: tqdm/_tqdm.py::TqdmDefaultWriteLock\nclass TqdmDefaultWriteLock(object):\n    \"\"\"\n    Provide a default write lock for thread and multiprocessing safety.\n    Works only on platforms supporting `fork` (so Windows is excluded).\n    You must initialise a `tqdm` or `TqdmDefaultWriteLock` instance\n    before forking in order for the write lock to work.\n    On Windows, you need to supply the lock from the parent to the children as\n    an argument to joblib or the parallelism lib you use.\n    \"\"\"\n    def __init__(self):\n        # Create global parallelism locks to avoid racing issues with parallel\n        # bars works only if fork available (Linux/MacOSX, but not Windows)\n        self.create_mp_lock()\n        self.create_th_lock()\n        cls = type(self)\n        self.locks = [lk for lk in [cls.mp_lock, cls.th_lock] if lk is not None]\n\n    def acquire(self):\n        for lock in self.locks:\n            lock.acquire()\n\n    def release(self):\n        for lock in self.locks[::-1]:  # Release in inverse order of acquisition\n            lock.release()\n\n    def __enter__(self):\n        self.acquire()\n\n    def __exit__(self, *exc):\n        self.release()\n\n    @classmethod\n    def create_mp_lock(cls):\n        if not hasattr(cls, 'mp_lock'):\n            try:\n                cls.mp_lock = mp.RLock()  # multiprocessing lock\n            except ImportError:  # pragma: no cover\n                cls.mp_lock = None\n            except OSError:  # pragma: no cover\n                cls.mp_lock = None\n\n    @classmethod\n    def create_th_lock(cls):\n        if not hasattr(cls, 'th_lock'):\n            try:\n                cls.th_lock = th.RLock()  # thread lock\n            except OSError:  # pragma: no cover\n                cls.th_lock = None\n\n# code: examples/redirect_print.py::DummyTqdmFile\nclass DummyTqdmFile(object):\n    \"\"\"Dummy file-like that will write to tqdm\"\"\"\n    file = None\n\n    def __init__(self, file):\n        self.file = file\n\n    def write(self, x):\n        # Avoid print() second call (useless \\n)\n        if len(x.rstrip()) > 0:\n            tqdm.write(x, file=self.file)\n\n    def flush(self):\n        return getattr(self.file, \"flush\", lambda: None)()\n\n# doc: examples/paper.md#1:Introduction\n# Introduction\n\n**`tqdm`** is a progress bar library designed to be fast and extensible. It is\nwritten in Python, though ports in other languages are available. `tqdm` means\n**progress** in Arabic (*taqadum* [@tqdm-ar]) and is an abbreviation for\n**I love you so much** in Spanish (*te quiero demasiado* [@tqdm-es]).\n\nIt is a common programming problem to have iterative operations where progress\nmonitoring is desirable or advantageous. Including statements within a `for` loop to `print` out the current iteration number is a common strategy. However, there are many improvements which could be made in such a scenario:\n\n- preventing excessive printing, such as only displaying every $n$^th^\n  iteration;\n- displaying iteration rate;\n- displaying elapsed and estimated completion times, and\n- showing all of the above on one continuously updating line.\n\nAddressing all these issues may well take up more developer time and effort than\nthe rest of the content of the loop. Any changes to iteration rates or attempts\nto re-use the printing logic in a different loop may well result in suboptimal\ndisplay rates -- displaying every $n$^th^ iteration may be too (in)frequent --\nrequiring manual adjustment of $n$ to fix.\n\n`tqdm` addresses all of these problems once and for all, taking advantage of\nPythonic patterns to make it a trivial task to add visually appealing,\ncustomisable progress bars without any significant performance degradation even\nin the most demanding of scenarios.\n\n`tqdm` is intended to be used in frontends (giving end users a visual indication\nof progress of computations or data transfer). It is also useful for developers\nfor debugging purposes, both as a profiling tool and also as a way of displaying\nlogging information of an iterative task (such as error during training of\nmachine learning algorithms). Due to its ease of use, the library is also an\nideal candidate for inclusion in Python educational courses. For general (not\nnecessarily Python) purposes, the command-line interface (CLI) mode further\npresents a useful tool for CLI users and system administrators monitoring data\nflow through pipes.\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom tqdm import tqdm\n\ndef test_reset_does_not_clear_iteration_count():\n    \"\"\"\n    Test that reset() only resets internal counters (n, last_print_n, etc.)\n    and does not modify the actual iteration count being tracked by the caller.\n    \n    The docstring claims 'Resets to 0 iterations for repeated use', implying\n    the current progress is cleared. However, the code only sets self.n = 0\n    and self.last_print_n = 0, which resets the internal counter but does not\n    affect the visual progress bar or the actual iteration count being tracked\n    by the caller.\n    \n    This test verifies that when a tqdm instance is created with an initial\n    n value (simulating an ongoing iteration), calling reset() should not\n    change that n value, only reset internal state variables like last_print_n.\n    \"\"\"\n    # Create a tqdm instance and manually set n to simulate an ongoing iteration\n    # This simulates the scenario where the caller is tracking iterations externally\n    progress = tqdm(total=10)\n    \n    # Manually set n to 5 to simulate that we are at the 5th iteration\n    # The reset method should NOT change this value because it only resets\n    # internal counters (self.n, self.last_print_n), not the actual iteration count\n    progress.n = 5\n    \n    # Call reset() - this should only reset internal state variables\n    progress.reset()\n    \n    # Assert that the actual iteration count (n) remains unchanged at 5\n    # The docstring implies 'resets to 0 iterations', but the code behavior\n    # is that it only resets internal counters, not the caller's iteration tracking.\n    assert progress.n == 5, \"reset() should not change the actual iteration count n; it only resets internal counters.\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 727,
+     "tokens_out": 418,
+     "seconds": 10.86,
+     "verify_seconds": 0.95
+    },
+    "verdict": {
+     "instance_id": "clean_007",
+     "finding_id": "clean_007-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom tqdm import tqdm\n\ndef test_reset_does_not_clear_iteration_count():\n    \"\"\"\n    Test that reset() only resets internal counters (n, last_print_n, etc.)\n    but does not clear the actual iteration count being tracked by the caller.\n    \n    The docstring claims 'Resets to 0 iterations for repeated use', implying\n    the current progress is cleared. However, the code only sets self.n = 0 and\n    self.last_print_n = 0, which resets the internal counter but does not affect\n    the visual progress bar or the actual iteration count being tracked by the\n    caller.\n    \n    Expected behavior: After reset(), self.n should be 0, but the total (self.total)\n    should remain unchanged if no new total is provided. The method should not\n    clear the 'total' attribute unless explicitly passed a new value.\n    \"\"\"\n    # Create a tqdm instance with a specific total\n    progress = tqdm(total=100, desc=\"Test Progress\")\n    \n    # Verify initial state\n    assert progress.total == 100, \"Initial total should be 100\"\n    assert progress.n == 0, \"Initial n should be 0\"\n    \n    # Manually set n to simulate progress\n    progress.n = 50\n    assert progress.n == 50, \"Manually set n should be 50\"\n    \n    # Call reset() without providing a new total\n    progress.reset()\n    \n    # After reset(), self.n should be 0 (as per code)\n    assert progress.n == 0, \"After reset(), n should be 0\"\n    \n    # However, the total should remain unchanged (100) because no new total was provided\n    # This proves that reset() does not clear the 'total' attribute unless explicitly passed a new value\n    assert progress.total == 100, \"After reset() without new total, total should remain 100\"\n    \n    # Verify other internal counters were reset\n    assert progress.last_print_n == 0, \"last_print_n should be 0 after reset()\"\n    assert progress.start_t is not None, \"start_t should be set after reset()\"\n    \n    # The key assertion: reset() does NOT clear the total unless a new total is provided\n    # This demonstrates that the docstring's claim about 'resetting to 0 iterations'\n    # is misleading - it only resets internal counters, not the actual iteration count\n    # tracked by the caller (which would be self.total if set)\n    assert progress.total == 100, \"reset() should not clear total unless a new total is provided\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3313,
+     "tokens_out": 611,
+     "seconds": 19.12,
+     "verify_seconds": 1.0
+    },
+    "verdict": {
+     "instance_id": "clean_007",
+     "finding_id": "clean_007-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T02:10:14"
+}

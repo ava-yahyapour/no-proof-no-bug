@@ -1,0 +1,101 @@
+instance_id,reviewer,realistic,label_correct,leak_free,keep,notes
+case_001,Codex-assisted,yes,yes,yes,yes,reproduced real regex regression with exact source-only diff
+case_002,Codex-assisted,yes,yes,yes,yes,reproduced real path-separator regression
+case_004,Codex-assisted,yes,yes,yes,yes,reproduced real shell-version parsing regression
+case_003,Codex-assisted,yes,yes,yes,yes,reproduced real empty-alias parsing regression
+case_005,Codex-assisted,yes,yes,yes,yes,reproduced real overly broad git-push match
+inserted_001,Codex-assisted,yes,yes,yes,yes,single flipped condition caught twice by existing project test
+inserted_002,Codex-assisted,yes,yes,yes,yes,single and-to-or mutation caught twice by existing project test
+inserted_003,Codex-assisted,yes,yes,yes,yes,single wrong-return mutation caught twice by existing project test
+inserted_004,Codex-assisted,yes,yes,yes,yes,single comparison swap caught twice by existing project test
+inserted_005,Codex-assisted,yes,yes,yes,yes,single deleted statement caught twice by existing project test
+clean_001,Codex-assisted,yes,yes,yes,yes,real whitespace-only commit; full suite passed before and after twice
+clean_002,Codex-assisted,yes,yes,yes,yes,real documentation commit; full suite passed before and after twice
+clean_003,Codex-assisted,yes,yes,yes,yes,real internal sorting simplification; full suite passed before and after twice
+clean_004,Codex-assisted,yes,yes,yes,yes,real internal container refactor; full suite passed before and after twice
+clean_005,Codex-assisted,yes,yes,yes,yes,real statement movement; full suite passed before and after twice
+inserted_006,Codex-assisted,yes,yes,yes,yes,single slice-boundary mutation caught twice by existing project test
+inserted_007,Codex-assisted,yes,yes,yes,yes,single comparison swap caught twice by existing project test
+inserted_008,Codex-assisted,yes,yes,yes,yes,single off-by-one mutation caught twice by existing project test
+inserted_009,Codex-assisted,yes,yes,yes,yes,single or-to-and mutation caught twice by existing project test
+inserted_010,Codex-assisted,yes,yes,yes,yes,single arithmetic swap caught twice by existing project test
+case_006,Codex-assisted,yes,yes,yes,yes,isolated PySnooper custom-repr regression reproduced twice
+case_007,Codex-assisted,yes,yes,yes,yes,isolated PySnooper file-output regression reproduced twice
+case_008,Codex-assisted,yes,yes,yes,yes,isolated tqdm enumerate regression reproduced twice
+case_009,Codex-assisted,yes,yes,yes,yes,isolated tqdm display regression reproduced twice
+case_010,Codex-assisted,yes,yes,yes,yes,isolated tqdm boolean-cast regression reproduced twice
+case_011,Codex-assisted,yes,yes,yes,yes,isolated tqdm unit-scale regression reproduced twice
+case_012,Codex-assisted,yes,yes,yes,yes,isolated tqdm disabled-total regression reproduced twice
+case_013,Codex-assisted,yes,yes,yes,yes,isolated Tornado websocket regression reproduced twice
+case_014,Codex-assisted,yes,yes,yes,yes,isolated Tornado HTTP regression reproduced twice
+case_015,Codex-assisted,yes,yes,yes,yes,isolated Tornado client regression reproduced twice
+case_016,Codex-assisted,yes,yes,yes,yes,isolated Tornado web regression reproduced twice
+case_017,Codex-assisted,yes,yes,yes,yes,isolated Tornado timing regression reproduced twice
+case_018,Codex-assisted,yes,yes,yes,yes,isolated Cookiecutter encoding regression reproduced twice
+case_019,Codex-assisted,yes,yes,yes,yes,isolated Cookiecutter hook regression reproduced twice
+case_021,Codex-assisted,yes,yes,yes,yes,isolated Cookiecutter generation regression reproduced twice
+case_020,Codex-assisted,yes,yes,yes,yes,isolated Cookiecutter prompt regression reproduced twice
+case_022,Codex-assisted,yes,yes,yes,yes,isolated HTTPie parsing regression reproduced twice
+case_024,Codex-assisted,yes,yes,yes,yes,isolated HTTPie redirect regression reproduced twice
+case_025,Codex-assisted,yes,yes,yes,yes,isolated HTTPie session regression reproduced twice
+case_023,Codex-assisted,yes,yes,yes,yes,isolated PySnooper encoding regression reproduced twice
+case_026,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl matcher regression reproduced twice
+case_027,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl manifest regression reproduced twice
+case_028,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl HTML regression reproduced twice
+case_029,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl interpreter regression reproduced twice
+case_030,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl timestamp regression reproduced twice
+inserted_011,Codex-assisted,yes,yes,yes,yes,controlled wrong_return mutation caught twice by tqdm/tests/tests_contrib.py::test_enumerate
+inserted_012,Codex-assisted,yes,yes,yes,yes,controlled comparison_swap mutation caught twice by tqdm/tests/tests_tqdm.py::test_format_meter
+inserted_013,Codex-assisted,yes,yes,yes,yes,controlled flipped_condition mutation caught twice by tqdm/tests/tests_tqdm.py::test_bool
+inserted_014,Codex-assisted,yes,yes,yes,yes,controlled wrong_return mutation caught twice by tqdm/tests/tests_tqdm.py::test_format_meter
+inserted_015,Codex-assisted,yes,yes,yes,yes,controlled arithmetic_swap mutation caught twice by tqdm/tests/tests_tqdm.py::test_format_meter
+inserted_016,Codex-assisted,yes,yes,yes,yes,controlled missing_statement mutation caught twice by tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards
+inserted_017,Codex-assisted,yes,yes,yes,yes,controlled logic_swap mutation caught twice by tornado/test/httpclient_test.py::HTTPClientCommonTestCase::test_redirect_put_without_body
+inserted_018,Codex-assisted,yes,yes,yes,yes,controlled comparison_swap mutation caught twice by tornado/test/web_test.py
+inserted_019,Codex-assisted,yes,yes,yes,yes,controlled flipped_condition mutation caught twice by tornado/test/httputil_test.py
+inserted_020,Codex-assisted,yes,yes,yes,yes,controlled wrong_return mutation caught twice by tornado/test/escape_test.py
+inserted_021,Codex-assisted,yes,yes,yes,yes,controlled wrong_return mutation caught twice by tests/test_generate_context.py
+inserted_022,Codex-assisted,yes,yes,yes,yes,controlled comparison_swap mutation caught twice by tests/test_hooks.py::TestFindHooks::test_find_hook
+inserted_023,Codex-assisted,yes,yes,yes,yes,controlled off_by_one mutation caught twice by tests/test_read_user_choice.py
+inserted_024,Codex-assisted,yes,yes,yes,yes,controlled wrong_return mutation caught twice by tests/test_read_user_variable.py
+inserted_025,Codex-assisted,yes,yes,yes,yes,controlled wrong_return mutation caught twice by tests/test_read_user_yes_no.py
+inserted_026,Codex-assisted,yes,yes,yes,yes,controlled wrong_return mutation caught twice by test/test_utils.py::TestUtil::test_match_str
+inserted_027,Codex-assisted,yes,yes,yes,yes,controlled comparison_swap mutation caught twice by test/test_utils.py::TestUtil::test_unescape_html
+inserted_028,Codex-assisted,yes,yes,yes,yes,controlled wrong_return mutation caught twice by test/test_jsinterp.py::TestJSInterpreter::test_call
+inserted_029,Codex-assisted,yes,yes,yes,yes,controlled slice_boundary mutation caught twice by test/test_utils.py::TestUtil::test_unified_timestamps
+inserted_030,Codex-assisted,yes,yes,yes,yes,controlled wrong_return mutation caught twice by test/test_jsinterp.py::TestJSInterpreter::test_call
+clean_008,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream PySnooper change; deterministic suite passed twice before and twice after
+clean_009,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream PySnooper change; deterministic suite passed twice before and twice after
+clean_010,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream PySnooper change; deterministic suite passed twice before and twice after
+clean_011,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_012,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_013,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_014,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_015,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_020,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_021,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tornado change; deterministic suite passed twice before and twice after
+clean_022,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tornado change; deterministic suite passed twice before and twice after
+clean_023,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tornado change; deterministic suite passed twice before and twice after
+clean_024,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tornado change; deterministic suite passed twice before and twice after
+clean_025,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tornado change; deterministic suite passed twice before and twice after
+clean_026,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream cookiecutter change; deterministic suite passed twice before and twice after
+clean_028,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream PySnooper change; deterministic suite passed twice before and twice after
+clean_029,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream PySnooper change; deterministic suite passed twice before and twice after
+clean_030,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream PySnooper change; deterministic suite passed twice before and twice after
+clean_031,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream PySnooper change; deterministic suite passed twice before and twice after
+clean_032,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream PySnooper change; deterministic suite passed twice before and twice after
+clean_033,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_035,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_037,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_038,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_039,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_040,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_006,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_007,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_016,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_017,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_018,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_019,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_027,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_034,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after
+clean_036,Codex-assisted,yes,yes,yes,yes,hand-reviewed upstream tqdm change; deterministic suite passed twice before and twice after

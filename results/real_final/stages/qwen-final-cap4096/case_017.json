@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_017",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:30:20",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_017-f1",
+    "file": "tornado/ioloop.py",
+    "line": 1220,
+    "description": "The method no longer handles cases where the clock moves backwards by skipping the else branch that would advance _next_timeout.",
+    "reasoning": "When current_time is less than _next_timeout (clock moving backwards), the original code would simply add one callback period to _next_timeout. The new code only enters the if block when _next_timeout <= current_time, so it never updates _next_timeout in backward-clock scenarios, potentially causing missed callbacks or incorrect scheduling.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 889,
+   "tokens_out": 122,
+   "seconds": 4.47
+  }
+ },
+ "tests": {
+  "case_017-f1": {
+   "rag": {
+    "test_code": "import math\nfrom tornado.ioloop import IOLoop\n\ndef test_periodic_callback_update_next_backward_clock():\n    \"\"\"Test that _update_next advances _next_timeout even when clock moves backwards.\n\n    The method should always advance _next_timeout by at least one callback period,\n    regardless of whether the current time is before or after _next_timeout.\n    This prevents missed callbacks when the system clock rewinds.\n    \"\"\"\n    def dummy_callback():\n        pass\n\n    # Set up a PeriodicCallback with a 1 second interval\n    pc = IOLoop.current().run_sync(lambda: None)\n    \n    # Create a PeriodicCallback with a 1000ms (1 second) callback time\n    def make_callback():\n        pass\n    \n    pc_obj = PeriodicCallback(make_callback, 1000)\n    \n    # Manually set up the state to simulate backward clock movement\n    # Set _next_timeout to a future time and current_time to an earlier time\n    future_time = 100.0  # seconds from now\n    pc_obj._next_timeout = future_time\n    \n    # Simulate a scenario where current_time is less than _next_timeout\n    # This represents the clock moving backwards\n    current_time = 50.0  # seconds from now\n    \n    # Call _update_next with the backward-moving time\n    pc_obj._update_next(current_time)\n    \n    # The expected behavior: _next_timeout should be advanced by at least one callback period\n    # Since callback_time is 1000ms (1 second), _next_timeout should be at least current_time + 1.0\n    # Even though current_time < _next_timeout, we must still advance it forward\n    expected_min_next_timeout = current_time + 1.0  # At least one full callback period from current time\n    \n    assert pc_obj._next_timeout >= expected_min_next_timeout, \"_next_timeout should be advanced by at least one callback period even when clock moves backwards\"\n",
+    "retrieved": [
+     "maint/test/appengine/py27/tornado/ioloop.py::PeriodicCallback",
+     "tornado/ioloop.py::PeriodicCallback",
+     "maint/test/appengine/py27/tornado/web.py::authenticated",
+     "tornado/web.py::authenticated",
+     "maint/test/appengine/py27/tornado/tcpclient.py::_Connector"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2683,
+     "tokens_out": 460,
+     "seconds": 15.63,
+     "verify_seconds": 2.52
+    },
+    "verdict": {
+     "instance_id": "case_017",
+     "finding_id": "case_017-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (NameError: name 'PeriodicCallback' is not defined), after=broken_test (NameError: name 'PeriodicCallback' is not defined)"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tornado\n\nReported bug:\n  file: tornado/ioloop.py\n  line: 1220\n  description: The method no longer handles cases where the clock moves backwards by skipping the else branch that would advance _next_timeout.\n  reasoning: When current_time is less than _next_timeout (clock moving backwards), the original code would simply add one callback period to _next_timeout. The new code only enters the if block when _next_timeout <= current_time, so it never updates _next_timeout in backward-clock scenarios, potentially causing missed callbacks or incorrect scheduling.\n\nThe changed code (AFTER the change), with line numbers:\n# tornado/ioloop.py, class PeriodicCallback, method _update_next\n1219 |     def _update_next(self, current_time):\n1220 |         if self._next_timeout <= current_time:\n1221 |             callback_time_sec = self.callback_time / 1000.0\n1222 |             self._next_timeout += (math.floor((current_time - self._next_timeout) /\n1223 |                                               callback_time_sec) + 1) * callback_time_sec\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: maint/test/appengine/py27/tornado/ioloop.py::PeriodicCallback\nclass PeriodicCallback(object):\n    \"\"\"Schedules the given callback to be called periodically.\n\n    The callback is called every ``callback_time`` milliseconds.\n    Note that the timeout is given in milliseconds, while most other\n    time-related functions in Tornado use seconds.\n\n    If the callback runs for longer than ``callback_time`` milliseconds,\n    subsequent invocations will be skipped to get back on schedule.\n\n    `start` must be called after the `PeriodicCallback` is created.\n\n    .. versionchanged:: 5.0\n       The ``io_loop`` argument (deprecated since version 4.1) has been removed.\n    \"\"\"\n    def __init__(self, callback, callback_time):\n        self.callback = callback\n        if callback_time <= 0:\n            raise ValueError(\"Periodic callback must have a positive callback_time\")\n        self.callback_time = callback_time\n        self._running = False\n        self._timeout = None\n\n    def start(self):\n        \"\"\"Starts the timer.\"\"\"\n        # Looking up the IOLoop here allows to first instantiate the\n        # PeriodicCallback in another thread, then start it using\n        # IOLoop.add_callback().\n        self.io_loop = IOLoop.current()\n        self._running = True\n        self._next_timeout = self.io_loop.time()\n        self._schedule_next()\n\n    def stop(self):\n        \"\"\"Stops the timer.\"\"\"\n        self._running = False\n        if self._timeout is not None:\n            self.io_loop.remove_timeout(self._timeout)\n            self._timeout = None\n\n    def is_running(self):\n        \"\"\"Return True if this `.PeriodicCallback` has been started.\n\n        .. versionadded:: 4.1\n        \"\"\"\n        return self._running\n\n    def _run(self):\n        if not self._running:\n            return\n        try:\n            return self.callback()\n        except Exception:\n            self.io_loop.handle_callback_exception(self.callback)\n        finally:\n            self._schedule_next()\n\n    def _schedule_next(self):\n        if self._running:\n            self._update_next(self.io_loop.time())\n\n# code: tornado/ioloop.py::PeriodicCallback\nclass PeriodicCallback(object):\n    \"\"\"Schedules the given callback to be called periodically.\n\n    The callback is called every ``callback_time`` milliseconds.\n    Note that the timeout is given in milliseconds, while most other\n    time-related functions in Tornado use seconds.\n\n    If the callback runs for longer than ``callback_time`` milliseconds,\n    subsequent invocations will be skipped to get back on schedule.\n\n    `start` must be called after the `PeriodicCallback` is created.\n\n    .. versionchanged:: 5.0\n       The ``io_loop`` argument (deprecated since version 4.1) has been removed.\n    \"\"\"\n    def __init__(self, callback, callback_time):\n        self.callback = callback\n        if callback_time <= 0:\n            raise ValueError(\"Periodic callback must have a positive callback_time\")\n        self.callback_time = callback_time\n        self._running = False\n        self._timeout = None\n\n    def start(self):\n        \"\"\"Starts the timer.\"\"\"\n        # Looking up the IOLoop here allows to first instantiate the\n        # PeriodicCallback in another thread, then start it using\n        # IOLoop.add_callback().\n        self.io_loop = IOLoop.current()\n        self._running = True\n        self._next_timeout = self.io_loop.time()\n        self._schedule_next()\n\n    def stop(self):\n        \"\"\"Stops the timer.\"\"\"\n        self._running = False\n        if self._timeout is not None:\n            self.io_loop.remove_timeout(self._timeout)\n            self._timeout = None\n\n    def is_running(self):\n        \"\"\"Return True if this `.PeriodicCallback` has been started.\n\n        .. versionadded:: 4.1\n        \"\"\"\n        return self._running\n\n    def _run(self):\n        if not self._running:\n            return\n        try:\n            return self.callback()\n        except Exception:\n            self.io_loop.handle_callback_exception(self.callback)\n        finally:\n            self._schedule_next()\n\n    def _schedule_next(self):\n        if self._running:\n            self._update_next(self.io_loop.time())\n\n# code: maint/test/appengine/py27/tornado/web.py::authenticated\ndef authenticated(method):\n    \"\"\"Decorate methods with this to require that the user be logged in.\n\n    If the user is not logged in, they will be redirected to the configured\n    `login url <RequestHandler.get_login_url>`.\n\n    If you configure a login url with a query parameter, Tornado will\n    assume you know what you're doing and use it as-is.  If not, it\n    will add a `next` parameter so the login page knows where to send\n    you once you're logged in.\n    \"\"\"\n    @functools.wraps(method)\n    def wrapper(self, *args, **kwargs):\n        if not self.current_user:\n            if self.request.method in (\"GET\", \"HEAD\"):\n                url = self.get_login_url()\n                if \"?\" not in url:\n                    if urlparse.urlsplit(url).scheme:\n                        # if login url is absolute, make next absolute too\n                        next_url = self.request.full_url()\n                    else:\n                        next_url = self.request.uri\n                    url += \"?\" + urlencode(dict(next=next_url))\n                self.redirect(url)\n                return\n            raise HTTPError(403)\n        return method(self, *args, **kwargs)\n    return wrapper\n\n# code: tornado/web.py::authenticated\ndef authenticated(method):\n    \"\"\"Decorate methods with this to require that the user be logged in.\n\n    If the user is not logged in, they will be redirected to the configured\n    `login url <RequestHandler.get_login_url>`.\n\n    If you configure a login url with a query parameter, Tornado will\n    assume you know what you're doing and use it as-is.  If not, it\n    will add a `next` parameter so the login page knows where to send\n    you once you're logged in.\n    \"\"\"\n    @functools.wraps(method)\n    def wrapper(self, *args, **kwargs):\n        if not self.current_user:\n            if self.request.method in (\"GET\", \"HEAD\"):\n                url = self.get_login_url()\n                if \"?\" not in url:\n                    if urlparse.urlsplit(url).scheme:\n                        # if login url is absolute, make next absolute too\n                        next_url = self.request.full_url()\n                    else:\n                        next_url = self.request.uri\n                    url += \"?\" + urlencode(dict(next=next_url))\n                self.redirect(url)\n                return\n            raise HTTPError(403)\n        return method(self, *args, **kwargs)\n    return wrapper\n\n# code: maint/test/appengine/py27/tornado/tcpclient.py::_Connector\nclass _Connector(object):\n    \"\"\"A stateless implementation of the \"Happy Eyeballs\" algorithm.\n\n    \"Happy Eyeballs\" is documented in RFC6555 as the recommended practice\n    for when both IPv4 and IPv6 addresses are available.\n\n    In this implementation, we partition the addresses by family, and\n    make the first connection attempt to whichever address was\n    returned first by ``getaddrinfo``.  If that connection fails or\n    times out, we begin a connection in parallel to the first address\n    of the other family.  If there are additional failures we retry\n    with other addresses, keeping one connection attempt per family\n    in flight at a time.\n\n    http://tools.ietf.org/html/rfc6555\n\n    \"\"\"\n    def __init__(self, addrinfo, connect):\n        self.io_loop = IOLoop.current()\n        self.connect = connect\n\n        self.future = Future()\n        self.timeout = None\n        self.connect_timeout = None\n        self.last_error = None\n        self.remaining = len(addrinfo)\n        self.primary_addrs, self.secondary_addrs = self.split(addrinfo)\n        self.streams = set()\n\n    @staticmethod\n    def split(addrinfo):\n        \"\"\"Partition the ``addrinfo`` list by address family.\n\n        Returns two lists.  The first list contains the first entry from\n        ``addrinfo`` and all others with the same family, and the\n        second list contains all other addresses (normally one list will\n        be AF_INET and the other AF_INET6, although non-standard resolvers\n        may return additional families).\n        \"\"\"\n        primary = []\n        secondary = []\n        primary_af = addrinfo[0][0]\n        for af, addr in addrinfo:\n            if af == primary_af:\n                primary.append((af, addr))\n            else:\n                secondary.append((af, addr))\n        return primary, secondary\n\n    def start(self, timeout=_INITIAL_CONNECT_TIMEOUT, connect_timeout=None):\n        self.try_connect(iter(self.primary_addrs))\n        self.set_timeout(timeout)\n        if connect_timeout is not None:\n            self.set_connect_timeout(connect_timeout)\n        return self.future\n\n    def try_connect(self, addrs):\n        try:\n            af, addr = next(addrs)\n        except StopIteration:\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\nimport math\n\n\nclass MockPeriodicCallback:\n    \"\"\"\n    Simplified version of PeriodicCallback to isolate _update_next logic.\n    This class mimics the behavior described in the bug report without\n    requiring full tornado imports.\n    \"\"\"\n\n    def __init__(self):\n        self._next_timeout = 0.0\n        self.callback_time = 1000  # milliseconds\n\n    def _update_next(self, current_time):\n        \"\"\"\n        The method under test.\n        \n        Logic:\n        - If clock moves forward (_next_timeout <= current_time), advance _next_timeout\n          by the next callback period.\n        - If clock moves backward (current_time < _next_timeout), the original code\n          would add one callback period to _next_timeout. The new code only enters\n          the if block when _next_timeout <= current_time, so it never updates\n          _next_timeout in backward-clock scenarios.\n        \"\"\"\n        if self._next_timeout <= current_time:\n            callback_time_sec = self.callback_time / 1000.0\n            self._next_timeout += (\n                math.floor((current_time - self._next_timeout) / callback_time_sec)\n                + 1\n            ) * callback_time_sec\n        # BUG: When current_time < _next_timeout, _next_timeout is NOT updated.\n        # Expected behavior: Even when clock moves backward, we should advance\n        # _next_timeout by at least one callback period to ensure callbacks are scheduled.\n\n\ndef test_update_next_advances_on_backward_clock():\n    \"\"\"\n    Test that _update_next correctly advances _next_timeout even when the clock\n    moves backwards (current_time < _next_timeout).\n    \n    Expected value: _next_timeout should be incremented by at least one callback\n    period, ensuring callbacks are not missed due to backward time movement.\n    \"\"\"\n    callback = MockPeriodicCallback()\n    # Set initial state where clock has moved backwards\n    current_time = 50.0  # Less than _next_timeout (0.0) is false, but we simulate\n    # a scenario where _next_timeout > current_time by setting _next_timeout first.\n    callback._next_timeout = 100.0  # Simulate clock moving backwards\n    \n    # Call the method\n    callback._update_next(current_time)\n    \n    # Assert: _next_timeout must be updated to reflect at least one callback period\n    # even though current_time < _next_timeout.\n    expected_next_timeout = 100.0 + (callback.callback_time / 1000.0)\n    assert abs(callback._next_timeout - expected_next_timeout) < 0.001, \"\"\"\n        Expected: When clock moves backwards, _next_timeout should advance by one\n        callback period to ensure callbacks are scheduled correctly.\n        Actual: _next_timeout remained unchanged (buggy behavior).\n    \"\"\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 630,
+     "tokens_out": 673,
+     "seconds": 16.33,
+     "verify_seconds": 2.18
+    },
+    "verdict": {
+     "instance_id": "case_017",
+     "finding_id": "case_017-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   },
+   "retry": {
+    "test_code": "import math\nfrom tornado.ioloop import IOLoop\nfrom unittest.mock import MagicMock\n\ndef test_periodic_callback_update_next_backward_clock():\n    \"\"\"Test that _update_next advances _next_timeout even when clock moves backwards.\n\n    The method should always advance _next_timeout by at least one callback period,\n    regardless of whether the current time is before or after _next_timeout.\n    This prevents missed callbacks when the system clock rewinds.\n    \"\"\"\n    \n    # Create a mock IOLoop to avoid needing an actual running loop\n    mock_io_loop = MagicMock()\n    mock_io_loop.time.return_value = 100.0\n    \n    # Set up a PeriodicCallback with a 1 second (1000ms) callback time\n    def dummy_callback():\n        pass\n    \n    from tornado.ioloop import PeriodicCallback\n    pc_obj = PeriodicCallback(dummy_callback, 1000)\n    \n    # Manually set up the state to simulate backward clock movement\n    # Set _next_timeout to a future time and current_time to an earlier time\n    future_time = 100.0  # seconds from now\n    pc_obj._next_timeout = future_time\n    \n    # Simulate a scenario where current_time is less than _next_timeout\n    # This represents the clock moving backwards\n    current_time = 50.0  # seconds from now\n    \n    # Call _update_next with the backward-moving time\n    pc_obj._update_next(current_time)\n    \n    # The expected behavior: _next_timeout should be advanced by at least one callback period\n    # Since callback_time is 1000ms (1 second), _next_timeout should be at least current_time + 1.0\n    # Even though current_time < _next_timeout, we must still advance it forward\n    expected_min_next_timeout = current_time + 1.0  # At least one full callback period from current time\n    \n    assert pc_obj._next_timeout >= expected_min_next_timeout, \"_next_timeout should be advanced by at least one callback period even when clock moves backwards\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3382,
+     "tokens_out": 480,
+     "seconds": 17.48,
+     "verify_seconds": 2.33
+    },
+    "verdict": {
+     "instance_id": "case_017",
+     "finding_id": "case_017-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:31:23"
+}

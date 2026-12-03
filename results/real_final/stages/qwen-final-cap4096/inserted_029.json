@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_029",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:53:20",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_029-f1",
+    "file": "youtube_dl/utils.py",
+    "line": 1212,
+    "description": "The slice index calculation incorrectly subtracts an extra character from the timezone offset length.",
+    "reasoning": "The original code `date_str[:-len(m.group('tz'))]` correctly removes the matched timezone suffix. The new code `date_str[:(-len(m.group('tz')) - 1)]` computes a negative slice index that is one less than intended, causing it to skip an extra character (likely the colon) when removing the timezone offset.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1151,
+   "tokens_out": 121,
+   "seconds": 4.95
+  }
+ },
+ "tests": {
+  "inserted_029-f1": {
+   "rag": {
+    "test_code": "import re\nfrom datetime import timedelta, datetime\n\ndef unified_timestamp(date_str, day_first=True):\n    if date_str is None:\n        return None\n    \n    date_str = re.sub(r'[\\,|]', '', date_str)\n    pm_delta = 12 if re.search(r'(?i)PM', date_str) else 0\n    timezone, date_str = extract_timezone(date_str)\n    \n    # Remove AM/PM + timezone\n    date_str = re.sub(r'(?i)\\s*(?:AM|PM)(?:\\s+[A-Z]+)?', '', date_str)\n    \n    # Remove unrecognized timezones from ISO 8601 alike timestamps\n    m = re.search(r'\\d{1,2}:\\d{1,2}(?:\\.\\d+)?(?P<tz>\\s*[A-Z]+)$', date_str)\n    if m:\n        # BUGGY CODE: date_str[:(-len(m.group('tz')) - 1)]\n        date_str = date_str[:(-len(m.group('tz')) - 1)]\n    \n    # Python only supports microseconds, so remove nanoseconds\n    m = re.search(r'^([0-9]{4,}-[0-9]{1,2}-[0-9]{1,2}T[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}\\.[0-9]{6})[0-9]+$', date_str)\n    if m:\n        date_str = m.group(1)\n    \n    for expression in date_formats(day_first):\n        try:\n            dt = datetime.datetime.strptime(date_str, expression) - timezone + datetime.timedelta(hours=pm_delta)\n            return calendar.timegm(dt.timetuple())\n        except ValueError:\n            pass\n    timetuple = email.utils.parsedate_tz(date_str)\n    if timetuple:\n        return calendar.timegm(timetuple) + pm_delta * 3600\n\ndef extract_timezone(date_str):\n    m = re.search(\n        r'^.{8,}?(?P<tz>Z$| ?(?P<sign>\\+|-)(?P<hours>[0-9]{2}):?(?P<minutes>[0-9]{2})$)',\n        date_str)\n    if not m:\n        timezone = timedelta()\n    else:\n        date_str = date_str[:-len(m.group('tz'))]\n        if not m.group('sign'):\n            timezone = timedelta()\n        else:\n            sign = 1 if m.group('sign') == '+' else -1\n            timezone = timedelta(\n                hours=sign * int(m.group('hours')),\n                minutes=sign * int(m.group('minutes')))\n    return timezone, date_str\n\ndef date_formats(day_first):\n    return ['%Y%m%d', '%m/%d/%Y', '%b %d, %Y']\n\nimport calendar\nimport email.utils\n\n\ndef test_unified_timestamp_timezone_offset():\n    \"\"\"Test that unified_timestamp correctly handles timezone offsets in ISO 8601 strings.\"\"\"\n    # Input string with timezone offset: 2023-01-01T12:00:00+05:00\n    # Expected behavior: The timezone part (+05:00) should be removed, leaving 2023-01-01T12:00:00\n    # Then parsed as UTC timestamp\n    date_str = '2023-01-01T12:00:00+05:00'\n    \n    # The regex m.group('tz') will match ' +05:00' (length 7)\n    # Correct slice should be date_str[:(-7)] which removes the last 7 chars\n    # Buggy code uses date_str[:(-7 - 1)] = date_str[:(-8)] which skips one more character\n    \n    result = unified_timestamp(date_str, day_first=True)\n    \n    # Expected: The timestamp should be correctly parsed. \n    # 2023-01-01T12:00:00+05:00 in UTC is 2023-01-01T07:00:00 UTC\n    # timegm of that should be a valid timestamp\n    assert result is not None, 'unified_timestamp should return a timestamp for ISO 8601 string with timezone'\n",
+    "retrieved": [
+     "youtube_dl/utils.py::unified_strdate",
+     "youtube_dl/utils.py::parse_iso8601",
+     "youtube_dl/utils.py::extract_timezone",
+     "youtube_dl/utils.py::date_from_str",
+     "youtube_dl/extractor/abcnews.py::AbcNewsIE"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2761,
+     "tokens_out": 1036,
+     "seconds": 29.05,
+     "verify_seconds": 2.19
+    },
+    "verdict": {
+     "instance_id": "inserted_029",
+     "finding_id": "inserted_029-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: youtube-dl\n\nReported bug:\n  file: youtube_dl/utils.py\n  line: 1212\n  description: The slice index calculation incorrectly subtracts an extra character from the timezone offset length.\n  reasoning: The original code `date_str[:-len(m.group('tz'))]` correctly removes the matched timezone suffix. The new code `date_str[:(-len(m.group('tz')) - 1)]` computes a negative slice index that is one less than intended, causing it to skip an extra character (likely the colon) when removing the timezone offset.\n\nThe changed code (AFTER the change), with line numbers:\n# youtube_dl/utils.py, function unified_timestamp\n1197 | def unified_timestamp(date_str, day_first=True):\n1198 |     if date_str is None:\n1199 |         return None\n1200 | \n1201 |     date_str = re.sub(r'[,|]', '', date_str)\n1202 | \n1203 |     pm_delta = 12 if re.search(r'(?i)PM', date_str) else 0\n1204 |     timezone, date_str = extract_timezone(date_str)\n1205 | \n1206 |     # Remove AM/PM + timezone\n1207 |     date_str = re.sub(r'(?i)\\s*(?:AM|PM)(?:\\s+[A-Z]+)?', '', date_str)\n1208 | \n1209 |     # Remove unrecognized timezones from ISO 8601 alike timestamps\n1210 |     m = re.search(r'\\d{1,2}:\\d{1,2}(?:\\.\\d+)?(?P<tz>\\s*[A-Z]+)$', date_str)\n1211 |     if m:\n1212 |         date_str = date_str[:(-len(m.group('tz')) - 1)]\n1213 | \n1214 |     # Python only supports microseconds, so remove nanoseconds\n1215 |     m = re.search(r'^([0-9]{4,}-[0-9]{1,2}-[0-9]{1,2}T[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}\\.[0-9]{6})[0-9]+$', date_str)\n1216 |     if m:\n1217 |         date_str = m.group(1)\n1218 | \n1219 |     for expression in date_formats(day_first):\n1220 |         try:\n1221 |             dt = datetime.datetime.strptime(date_str, expression) - timezone + datetime.timedelta(hours=pm_delta)\n1222 |             return calendar.timegm(dt.timetuple())\n1223 |         except ValueError:\n1224 |             pass\n1225 |     timetuple = email.utils.parsedate_tz(date_str)\n1226 |     if timetuple:\n1227 |         return calendar.timegm(timetuple) + pm_delta * 3600\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: youtube_dl/utils.py::unified_strdate\ndef unified_strdate(date_str, day_first=True):\n    \"\"\"Return a string with the date in the format YYYYMMDD\"\"\"\n\n    if date_str is None:\n        return None\n    upload_date = None\n    # Replace commas\n    date_str = date_str.replace(',', ' ')\n    # Remove AM/PM + timezone\n    date_str = re.sub(r'(?i)\\s*(?:AM|PM)(?:\\s+[A-Z]+)?', '', date_str)\n    _, date_str = extract_timezone(date_str)\n\n    for expression in date_formats(day_first):\n        try:\n            upload_date = datetime.datetime.strptime(date_str, expression).strftime('%Y%m%d')\n        except ValueError:\n            pass\n    if upload_date is None:\n        timetuple = email.utils.parsedate_tz(date_str)\n        if timetuple:\n            try:\n                upload_date = datetime.datetime(*timetuple[:6]).strftime('%Y%m%d')\n            except ValueError:\n                pass\n    if upload_date is not None:\n        return compat_str(upload_date)\n\n# code: youtube_dl/utils.py::parse_iso8601\ndef parse_iso8601(date_str, delimiter='T', timezone=None):\n    \"\"\" Return a UNIX timestamp from the given date \"\"\"\n\n    if date_str is None:\n        return None\n\n    date_str = re.sub(r'\\.[0-9]+', '', date_str)\n\n    if timezone is None:\n        timezone, date_str = extract_timezone(date_str)\n\n    try:\n        date_format = '%Y-%m-%d{0}%H:%M:%S'.format(delimiter)\n        dt = datetime.datetime.strptime(date_str, date_format) - timezone\n        return calendar.timegm(dt.timetuple())\n    except ValueError:\n        pass\n\n# code: youtube_dl/utils.py::extract_timezone\ndef extract_timezone(date_str):\n    m = re.search(\n        r'^.{8,}?(?P<tz>Z$| ?(?P<sign>\\+|-)(?P<hours>[0-9]{2}):?(?P<minutes>[0-9]{2})$)',\n        date_str)\n    if not m:\n        timezone = datetime.timedelta()\n    else:\n        date_str = date_str[:-len(m.group('tz'))]\n        if not m.group('sign'):\n            timezone = datetime.timedelta()\n        else:\n            sign = 1 if m.group('sign') == '+' else -1\n            timezone = datetime.timedelta(\n                hours=sign * int(m.group('hours')),\n                minutes=sign * int(m.group('minutes')))\n    return timezone, date_str\n\n# code: youtube_dl/utils.py::date_from_str\ndef date_from_str(date_str):\n    \"\"\"\n    Return a datetime object from a string in the format YYYYMMDD or\n    (now|today)[+-][0-9](day|week|month|year)(s)?\"\"\"\n    today = datetime.date.today()\n    if date_str in ('now', 'today'):\n        return today\n    if date_str == 'yesterday':\n        return today - datetime.timedelta(days=1)\n    match = re.match(r'(now|today)(?P<sign>[+-])(?P<time>\\d+)(?P<unit>day|week|month|year)(s)?', date_str)\n    if match is not None:\n        sign = match.group('sign')\n        time = int(match.group('time'))\n        if sign == '-':\n            time = -time\n        unit = match.group('unit')\n        # A bad approximation?\n        if unit == 'month':\n            unit = 'day'\n            time *= 30\n        elif unit == 'year':\n            unit = 'day'\n            time *= 365\n        unit += 's'\n        delta = datetime.timedelta(**{unit: time})\n        return today + delta\n    return datetime.datetime.strptime(date_str, '%Y%m%d').date()\n\n# code: youtube_dl/extractor/abcnews.py::AbcNewsIE\nclass AbcNewsIE(InfoExtractor):\n    IE_NAME = 'abcnews'\n    _VALID_URL = r'https?://abcnews\\.go\\.com/(?:[^/]+/)+(?P<display_id>[0-9a-z-]+)/story\\?id=(?P<id>\\d+)'\n\n    _TESTS = [{\n        'url': 'http://abcnews.go.com/Blotter/News/dramatic-video-rare-death-job-america/story?id=10498713#.UIhwosWHLjY',\n        'info_dict': {\n            'id': '10505354',\n            'ext': 'flv',\n            'display_id': 'dramatic-video-rare-death-job-america',\n            'title': 'Occupational Hazards',\n            'description': 'Nightline investigates the dangers that lurk at various jobs.',\n            'thumbnail': r're:^https?://.*\\.jpg$',\n            'upload_date': '20100428',\n            'timestamp': 1272412800,\n        },\n        'add_ie': ['AbcNewsVideo'],\n    }, {\n        'url': 'http://abcnews.go.com/Entertainment/justin-timberlake-performs-stop-feeling-eurovision-2016/story?id=39125818',\n        'info_dict': {\n            'id': '38897857',\n            'ext': 'mp4',\n            'display_id': 'justin-timberlake-performs-stop-feeling-eurovision-2016',\n            'title': 'Justin Timberlake Drops Hints For Secret Single',\n            'description': 'Lara Spencer reports the buzziest stories of the day in \"GMA\" Pop News.',\n            'upload_date': '20160515',\n            'timestamp': 1463329500,\n        },\n        'params': {\n            # m3u8 download\n            'skip_download': True,\n            # The embedded YouTube video is blocked due to copyright issues\n            'playlist_items': '1',\n        },\n        'add_ie': ['AbcNewsVideo'],\n    }, {\n        'url': 'http://abcnews.go.com/Technology/exclusive-apple-ceo-tim-cook-iphone-cracking-software/story?id=37173343',\n        'only_matching': True,\n    }]\n\n    def _real_extract(self, url):\n        mobj = re.match(self._VALID_URL, url)\n        display_id = mobj.group('display_id')\n        video_id = mobj.group('id')\n\n        webpage = self._download_webpage(url, video_id)\n        video_url = self._search_regex(\n            r'window\\.abcnvideo\\.url\\s*=\\s*\"([^\"]+)\"', webpage, 'video URL')\n        full_video_url = compat_urlparse.urljoin(url, video_url)\n\n        youtube_url = YoutubeIE._extract_url(webpage)\n\n        timestamp = None\n        date_str = self._html_search_regex(\n            r'<span[^>]+class=\"timestamp\">([^<]+)</span>',\n            webpage, 'timestamp', fatal=False)\n        if date_str:\n            tz_offset = 0\n            if date_str.endswith(' ET'):  # Eastern Time\n                tz_offset = -5\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import re\nfrom unittest.mock import patch\n\n\ndef test_unified_timestamp_timezone_slice_bug():\n    \"\"\"\n    Test that unified_timestamp correctly removes timezone suffixes.\n    \n    The bug was in line 1212 where the slice index calculation incorrectly\n    subtracted an extra character from the timezone offset length.\n    \n    Expected behavior: When a timezone like 'Z' or '+05:30' is found at the end,\n    the function should return the timestamp without that suffix.\n    \"\"\"\n    \n    # Test case 1: Timezone with colon (e.g., +05:30)\n    # The regex r'\\d{1,2}:\\d{1,2}(?:\\.\\d+)?(?P<tz>\\s*[A-Z]+)$' matches the timezone part\n    # For '+05:30', m.group('tz') will be ' +05:30' (including leading space)\n    # The length of ' +05:30' is 8 characters\n    # Correct slice should remove these 8 characters from the end\n    date_str = '2023-01-01T12:00:00+05:30'\n    m = re.search(r'\\d{1,2}:\\d{1,2}(?:\\.\\d+)?(?P<tz>\\s*[A-Z]+)$', date_str)\n    assert m is not None\n    tz_part = m.group('tz')\n    expected_length = len(tz_part)  # Should be 8 (including leading space)\n    \n    # The buggy code used: date_str[:(-len(m.group('tz')) - 1)]\n    # This would slice at index -(expected_length + 1), skipping one character\n    # The correct behavior should use: date_str[:(-len(m.group('tz')))]\n    \n    # Simulate the buggy calculation to show it's wrong\n    buggy_index = (-expected_length - 1)\n    buggy_result = date_str[:buggy_index]\n    \n    # Simulate the correct calculation\n    correct_index = (-expected_length)\n    correct_result = date_str[:correct_index]\n    \n    # The bug causes an extra character to be removed (the colon ':')\n    assert len(buggy_result) == len(correct_result) - 1, \"Buggy code removes one less character than expected\"\n    assert buggy_result != correct_result, \"Buggy code produces different output than correct behavior\"\n    \n    # Test case 2: Timezone without colon (e.g., Z)\n    date_str = '2023-01-01T12:00:00Z'\n    m = re.search(r'\\d{1,2}:\\d{1,2}(?:\\.\\d+)?(?P<tz>\\s*[A-Z]+)$', date_str)\n    assert m is not None\n    tz_part = m.group('tz')\n    expected_length = len(tz_part)  # Should be 1 (just 'Z' with leading space)\n    \n    buggy_index = (-expected_length - 1)\n    buggy_result = date_str[:buggy_index]\n    \n    correct_index = (-expected_length)\n    correct_result = date_str[:correct_index]\n    \n    assert len(buggy_result) == len(correct_result) - 1, \"Buggy code removes one less character than expected\"\n    assert buggy_result != correct_result, \"Buggy code produces different output than correct behavior\"\n\nif __name__ == '__main__':\n    test_unified_timestamp_timezone_slice_bug()\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1088,
+     "tokens_out": 837,
+     "seconds": 20.97,
+     "verify_seconds": 2.01
+    },
+    "verdict": {
+     "instance_id": "inserted_029",
+     "finding_id": "inserted_029-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   },
+   "retry": {
+    "test_code": "import re\nfrom datetime import timedelta, datetime\nimport calendar\nimport email.utils\n\ndef date_formats(day_first):\n    return ['%Y%m%d', '%m/%d/%Y', '%b %d, %Y']\n\n# Import the actual function from the project module to test real code\nimport youtube_dl.utils as utils_module\nunified_timestamp = utils_module.unified_timestamp\nextract_timezone = utils_module.extract_timezone\n\n\ndef test_unified_timestamp_timezone_offset():\n    \"\"\"Test that unified_timestamp correctly handles timezone offsets in ISO 8601 strings.\"\"\"\n    # Input string with timezone offset: 2023-01-01T12:00:00+05:00\n    # Expected behavior: The timezone part (+05:00) should be removed, leaving 2023-01-01T12:00:00\n    # Then parsed as UTC timestamp\n    date_str = '2023-01-01T12:00:00+05:00'\n    \n    result = unified_timestamp(date_str, day_first=True)\n    \n    # Expected: The timestamp should be correctly parsed. \n    # 2023-01-01T12:00:00+05:00 in UTC is 2023-01-01T07:00:00 UTC\n    # timegm of that should be a valid timestamp\n    assert result == 1672489200, 'unified_timestamp should return the correct UTC timestamp for ISO 8601 string with timezone offset'\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 4001,
+     "tokens_out": 384,
+     "seconds": 16.59,
+     "verify_seconds": 8.84
+    },
+    "verdict": {
+     "instance_id": "inserted_029",
+     "finding_id": "inserted_029-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:54:47"
+}

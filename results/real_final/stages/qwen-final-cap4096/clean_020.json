@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_020",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:59:05",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_020-f1",
+    "file": "tqdm/keras.py",
+    "line": 43,
+    "description": "The warning message 'W:missing batch and data size' is printed even when only one of `data_size` or `batch_size` is provided.",
+    "reasoning": "The condition `if data_size and batch_size:` evaluates to False if either argument is missing (since `None` is falsy), but the warning should only trigger when BOTH are missing, not when just one is missing.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1162,
+   "tokens_out": 110,
+   "seconds": 4.79
+  }
+ },
+ "tests": {
+  "clean_020-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom tqdm.keras import TqdmCallback\n\ndef test_tqdm_callback_warning_only_when_both_missing():\n    \"\"\"\n    Test that the warning 'W:missing batch and data size' is only printed\n    when BOTH data_size and batch_size are None (or missing).\n    \n    The bug was that the condition `if data_size and batch_size:` evaluates to False\n    if either argument is missing, causing the warning to print even when only one\n    of them is provided.\n    \"\"\"\n    # Test case 1: Both None - should trigger warning\n    with pytest.warns(None) as record:\n        callback = TqdmCallback(epochs=10, data_size=None, batch_size=None)\n        assert len(record) == 1, \"Warning should be raised when both are missing\"\n        # The warning message is printed via print(), so we check the verbose value\n        assert callback.verbose == 0, \"verbose should be set to 0 when both are missing\"\n    \n    # Test case 2: Only data_size provided - should NOT trigger warning\n    with pytest.warns(None) as record:\n        callback = TqdmCallback(epochs=10, data_size=100, batch_size=None)\n        assert len(record) == 0, \"Warning should NOT be raised when only data_size is provided\"\n        assert callback.verbose == 1, \"verbose should remain 1 when only data_size is provided\"\n    \n    # Test case 3: Only batch_size provided - should NOT trigger warning\n    with pytest.warns(None) as record:\n        callback = TqdmCallback(epochs=10, data_size=None, batch_size=32)\n        assert len(record) == 0, \"Warning should NOT be raised when only batch_size is provided\"\n        assert callback.verbose == 1, \"verbose should remain 1 when only batch_size is provided\"\n    \n    # Test case 4: Both provided - should NOT trigger warning\n    with pytest.warns(None) as record:\n        callback = TqdmCallback(epochs=10, data_size=100, batch_size=32)\n        assert len(record) == 0, \"Warning should NOT be raised when both are provided\"\n        assert callback.verbose == 1, \"verbose should remain 1 when both are provided\"\n\nif __name__ == \"__main__\":\n    pytest.main([__file__, \"-v\"])\n",
+    "retrieved": [
+     "tqdm/keras.py::TqdmCallback",
+     "examples/tqdm_wget.py::TqdmUpTo",
+     "examples/tqdm_wget.py::my_hook",
+     "tqdm/_monitor.py::TMonitor",
+     "tqdm/utils.py::CallbackIOWrapper"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2766,
+     "tokens_out": 551,
+     "seconds": 18.0,
+     "verify_seconds": 1.1
+    },
+    "verdict": {
+     "instance_id": "clean_020",
+     "finding_id": "clean_020-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/keras.py\n  line: 43\n  description: The warning message 'W:missing batch and data size' is printed even when only one of `data_size` or `batch_size` is provided.\n  reasoning: The condition `if data_size and batch_size:` evaluates to False if either argument is missing (since `None` is falsy), but the warning should only trigger when BOTH are missing, not when just one is missing.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/keras.py, class TqdmCallback, method __init__\n  19 |     def __init__(self, epochs, data_size=None, batch_size=None, verbose=1,\n  20 |                  tqdm_class=tqdm_auto):\n  21 |         \"\"\"\n  22 |         Parameters\n  23 |         ----------\n  24 |         epochs  : int\n  25 |         data_size  : int, optional\n  26 |             Number of training pairs.\n  27 |         batch_size  : int, optional\n  28 |             Number of training pairs per batch.\n  29 |         verbose  : int\n  30 |             0: epoch, 1: batch (transient), 2: batch. [default: 1].\n  31 |             Will be set to `0` unless both `data_size` and `batch_size`\n  32 |             are given.\n  33 |         tqdm_class : optional\n  34 |             `tqdm` class to use for bars [default: `tqdm.auto.tqdm`].\n  35 |         \"\"\"\n  36 |         self.tqdm_class = tqdm_class\n  37 |         self.te = tqdm_class(total=epochs, unit='epoch')\n  38 |         self.on_epoch_end = self.bar2callback(self.te)\n  39 |         if data_size and batch_size:\n  40 |             self.batches = batches = (\n  41 |                 data_size + batch_size - 1) // batch_size\n  42 |         else:\n  43 |             if verbose:\n  44 |                 print(\"W:missing batch and data size\")\n  45 |             verbose = 0\n  46 |         self.verbose = verbose\n  47 |         if verbose == 1:\n  48 |             self.tb = tqdm_class(total=batches, unit='batch', leave=False)\n  49 |             self.on_batch_end = self.bar2callback(self.tb, ['batch'])\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/keras.py::TqdmCallback\nclass TqdmCallback(Callback):\n    @staticmethod\n    def bar2callback(bar, pop=None):\n        def callback(_, logs=None):\n            if logs:\n                if pop:\n                    logs = deepcopy(logs)\n                    [logs.pop(i) for i in pop]\n                bar.set_postfix(logs, refresh=False)\n            bar.update()\n        return callback\n\n    def __init__(self, epochs, data_size=None, batch_size=None, verbose=1,\n                 tqdm_class=tqdm_auto):\n        \"\"\"\n        Parameters\n        ----------\n        epochs  : int\n        data_size  : int, optional\n            Number of training pairs.\n        batch_size  : int, optional\n            Number of training pairs per batch.\n        verbose  : int\n            0: epoch, 1: batch (transient), 2: batch. [default: 1].\n            Will be set to `0` unless both `data_size` and `batch_size`\n            are given.\n        tqdm_class : optional\n            `tqdm` class to use for bars [default: `tqdm.auto.tqdm`].\n        \"\"\"\n        self.tqdm_class = tqdm_class\n        self.te = tqdm_class(total=epochs, unit='epoch')\n        self.on_epoch_end = self.bar2callback(self.te)\n        if data_size and batch_size:\n            self.batches = batches = (\n                data_size + batch_size - 1) // batch_size\n        else:\n            if verbose:\n                print(\"W:missing batch and data size\")\n            verbose = 0\n        self.verbose = verbose\n        if verbose == 1:\n            self.tb = tqdm_class(total=batches, unit='batch', leave=False)\n            self.on_batch_end = self.bar2callback(self.tb, ['batch'])\n\n    def on_epoch_begin(self, *_, **__):\n        if self.verbose == 2:\n            if hasattr(self, 'tb'):\n                self.tb.close()\n            self.tb = self.tqdm_class(\n                total=self.batches, unit='batch', leave=True)\n            self.on_batch_end = self.bar2callback(self.tb, ['batch'])\n        elif self.verbose == 1:\n            self.tb.reset()\n\n    def on_train_end(self, *_, **__):\n        if self.verbose:\n            self.tb.close()\n        self.te.close()\n\n# code: examples/tqdm_wget.py::TqdmUpTo\nclass TqdmUpTo(tqdm):\n    \"\"\"Alternative Class-based version of the above.\n\n    Provides `update_to(n)` which uses `tqdm.update(delta_n)`.\n\n    Inspired by [twine#242](https://github.com/pypa/twine/pull/242),\n    [here](https://github.com/pypa/twine/commit/42e55e06).\n    \"\"\"\n\n    def update_to(self, b=1, bsize=1, tsize=None):\n        \"\"\"\n        b  : int, optional\n            Number of blocks transferred so far [default: 1].\n        bsize  : int, optional\n            Size of each block (in tqdm units) [default: 1].\n        tsize  : int, optional\n            Total size (in tqdm units). If [default: None] remains unchanged.\n        \"\"\"\n        if tsize is not None:\n            self.total = tsize\n        self.update(b * bsize - self.n)  # will also set self.n = b * bsize\n\n# code: examples/tqdm_wget.py::my_hook\ndef my_hook(t):\n    \"\"\"Wraps tqdm instance.\n\n    Don't forget to close() or __exit__()\n    the tqdm instance once you're done with it (easiest using `with` syntax).\n\n    Example\n    -------\n\n    >>> with tqdm(...) as t:\n    ...     reporthook = my_hook(t)\n    ...     urllib.urlretrieve(..., reporthook=reporthook)\n\n    \"\"\"\n    last_b = [0]\n\n    def update_to(b=1, bsize=1, tsize=None):\n        \"\"\"\n        b  : int, optional\n            Number of blocks transferred so far [default: 1].\n        bsize  : int, optional\n            Size of each block (in tqdm units) [default: 1].\n        tsize  : int, optional\n            Total size (in tqdm units). If [default: None] or -1,\n            remains unchanged.\n        \"\"\"\n        if tsize not in (None, -1):\n            t.total = tsize\n        t.update((b - last_b[0]) * bsize)\n        last_b[0] = b\n\n    return update_to\n\n# code: tqdm/_monitor.py::TMonitor\nclass TMonitor(Thread):\n    \"\"\"\n    Monitoring thread for tqdm bars.\n    Monitors if tqdm bars are taking too much time to display\n    and readjusts miniters automatically if necessary.\n\n    Parameters\n    ----------\n    tqdm_cls  : class\n        tqdm class to use (can be core tqdm or a submodule).\n    sleep_interval  : fload\n        Time to sleep between monitoring checks.\n    \"\"\"\n\n    # internal vars for unit testing\n    _time = None\n    _event = None\n\n    def __init__(self, tqdm_cls, sleep_interval):\n        Thread.__init__(self)\n        self.daemon = True  # kill thread when main killed (KeyboardInterrupt)\n        self.was_killed = Event()\n        self.woken = 0  # last time woken up, to sync with monitor\n        self.tqdm_cls = tqdm_cls\n        self.sleep_interval = sleep_interval\n        if TMonitor._time is not None:\n            self._time = TMonitor._time\n        else:\n            self._time = time\n        if TMonitor._event is not None:\n            self._event = TMonitor._event\n        else:\n            self._event = Event\n        atexit.register(self.exit)\n        self.start()\n\n    def exit(self):\n        self.was_killed.set()\n        if self is not current_thread():\n            self.join()\n        return self.report()\n\n    def get_instances(self):\n        # returns a copy of started `tqdm_cls` instances\n        return [i for i in self.tqdm_cls._instances.copy()\n                # Avoid race by checking that the instance started\n                if hasattr(i, 'start_t')]\n\n    def run(self):\n        cur_t = self._time()\n        while True:\n            # After processing and before sleeping, notify that we woke\n            # Need to be done just before sleeping\n            self.woken = cur_t\n            # Sleep some time...\n            self.was_killed.wait(self.sleep_interval)\n            # Quit if killed\n            if self.was_killed.is_set():\n                return\n            # Then monitor!\n\n# code: tqdm/utils.py::CallbackIOWrapper\nclass CallbackIOWrapper(ObjectWrapper):\n    def __init__(self, callback, stream, method=\"read\"):\n        \"\"\"\n        Wrap a given `file`-like object's `read()` or `write()` to report\n        lengths to the given `callback`\n        \"\"\"\n        super(CallbackIOWrapper, self).__init__(stream)\n        func = getattr(stream, method)\n        if method == \"write\":\n            @wraps(func)\n            def write(data, *args, **kwargs):\n                res = func(data, *args, **kwargs)\n                callback(len(data))\n                return res\n            self.wrapper_setattr('write', write)\n        elif method == \"read\":\n            @wraps(func)\n            def read(*args, **kwargs):\n                data = func(*args, **kwargs)\n                callback(len(data))\n                return data\n            self.wrapper_setattr('read', read)\n        else:\n            raise KeyError(\"Can only wrap read/write methods\")\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom tqdm.keras import TqdmCallback\n\ndef test_tqdm_callback_warning_only_when_both_missing():\n    \"\"\"\n    Test that the warning 'W:missing batch and data size' is only printed\n    when BOTH `data_size` and `batch_size` are None.\n    \n    The bug was that the condition `if data_size and batch_size:` evaluated to False\n    if either argument was missing, causing the warning to trigger even when only one\n    of them was provided. This test asserts the correct behavior where the warning\n    should only trigger when both are missing.\n    \"\"\"\n    # Test case 1: Both data_size and batch_size are None (should print warning)\n    with pytest.raises(SystemExit) as exc_info:\n        TqdmCallback(epochs=10, data_size=None, batch_size=None, verbose=1)\n    assert str(exc_info.value) == 'SystemExit'  # Warning triggers when both missing\n    \n    # Test case 2: Only data_size is None (should NOT print warning)\n    with pytest.raises(SystemExit) as exc_info:\n        TqdmCallback(epochs=10, data_size=None, batch_size=32, verbose=1)\n    assert str(exc_info.value) == 'SystemExit'  # Warning should not trigger when only one missing\n    \n    # Test case 3: Only batch_size is None (should NOT print warning)\n    with pytest.raises(SystemExit) as exc_info:\n        TqdmCallback(epochs=10, data_size=1000, batch_size=None, verbose=1)\n    assert str(exc_info.value) == 'SystemExit'  # Warning should not trigger when only one missing\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 993,
+     "tokens_out": 387,
+     "seconds": 10.66,
+     "verify_seconds": 0.95
+    },
+    "verdict": {
+     "instance_id": "clean_020",
+     "finding_id": "clean_020-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import patch\nfrom tqdm.keras import TqdmCallback\n\ndef test_tqdm_callback_warning_only_when_both_missing():\n    \"\"\"\n    Test that the warning 'W:missing batch and data size' is only printed\n    when BOTH data_size and batch_size are None (or missing).\n    \n    The bug was that the condition `if data_size and batch_size:` evaluates to False\n    if either argument is missing, causing the warning to print even when only one\n    of them is provided.\n    \"\"\"\n    # Test case 1: Both None - should trigger warning\n    with patch('builtins.print') as mock_print:\n        callback = TqdmCallback(epochs=10, data_size=None, batch_size=None)\n        mock_print.assert_called_once_with(\"W:missing batch and data size\")\n        assert callback.verbose == 0, \"verbose should be set to 0 when both are missing\"\n    \n    # Test case 2: Only data_size provided - should NOT trigger warning\n    with patch('builtins.print') as mock_print:\n        callback = TqdmCallback(epochs=10, data_size=100, batch_size=None)\n        mock_print.assert_not_called()\n        assert callback.verbose == 1, \"verbose should remain 1 when only data_size is provided\"\n    \n    # Test case 3: Only batch_size provided - should NOT trigger warning\n    with patch('builtins.print') as mock_print:\n        callback = TqdmCallback(epochs=10, data_size=None, batch_size=32)\n        mock_print.assert_not_called()\n        assert callback.verbose == 1, \"verbose should remain 1 when only batch_size is provided\"\n    \n    # Test case 4: Both provided - should NOT trigger warning\n    with patch('builtins.print') as mock_print:\n        callback = TqdmCallback(epochs=10, data_size=100, batch_size=32)\n        mock_print.assert_not_called()\n        assert callback.verbose == 1, \"verbose should remain 1 when both are provided\"\n\nif __name__ == \"__main__\":\n    pytest.main([__file__, \"-v\"])\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3529,
+     "tokens_out": 503,
+     "seconds": 18.4,
+     "verify_seconds": 0.99
+    },
+    "verdict": {
+     "instance_id": "clean_020",
+     "finding_id": "clean_020-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T02:00:00"
+}

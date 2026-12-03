@@ -1,0 +1,43 @@
+{
+  "freeze_id": "2026-12-02",
+  "source": "dev",
+  "source_instances_sha256": "281be62c9f20ef78cfbe9886b29f66c733abfbd9b987dd5aa386d80ce8f1b11d",
+  "source_labels_sha256": "8cfc46b60cbe9d4d8832ce9c965a1e126395df2369b6c947f4cd2186dfb7a87f",
+  "practice_projects": [
+    "PySnooper",
+    "cookiecutter"
+  ],
+  "splits": {
+    "practice": {
+      "instances_sha256": "461bccd5051cf84f77a69fe9d583c3710cd5bdae28431bd05be065b21752e350",
+      "labels_sha256": "59b781ff70b6fad97f5ff09119a3b876b3845c171af080747ddc8fe71f8360da",
+      "count": 31,
+      "projects": [
+        "PySnooper",
+        "cookiecutter"
+      ],
+      "kinds": {
+        "clean": 14,
+        "inserted_bug": 10,
+        "real_bug": 7
+      }
+    },
+    "final": {
+      "instances_sha256": "bab1c2e2a676f023730669b5ab551e068b2c4bace26b095911def2fa9bf99950",
+      "labels_sha256": "0440f2a840cc1c3c1e39e9b396204c744634c12a0faf05f5244a6c96c093c30a",
+      "count": 69,
+      "projects": [
+        "httpie",
+        "thefuck",
+        "tornado",
+        "tqdm",
+        "youtube-dl"
+      ],
+      "kinds": {
+        "clean": 26,
+        "inserted_bug": 20,
+        "real_bug": 23
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "model": "qwen3.5:4b",
+  "model_url": "http://localhost:11434",
+  "think": false,
+  "temperature": 0.2,
+  "seed": 7,
+  "num_ctx": 16384,
+  "num_predict": 4096,
+  "request_timeout_seconds": 900,
+  "max_findings": 5,
+  "context_lines": 40,
+  "rag": "bm25",
+  "rag_top_k": 5,
+  "tests_per_finding": 1,
+  "retry_failed_tests": 1,
+  "check_coverage": true,
+  "verifier": "real",
+  "test_timeout_seconds": 60,
+  "instances": "benchmark/instances/final.jsonl",
+  "cases_root": "data/toy/cases",
+  "results_dir": "results/real_final",
+  "cache": true
+}

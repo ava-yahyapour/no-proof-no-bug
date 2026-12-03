@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_030",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:54:47",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_030-f1",
+    "file": "youtube_dl/jsinterp.py",
+    "line": 252,
+    "description": "The method call_function no longer returns the result of calling the extracted function.",
+    "reasoning": "The original code returned f(args), but the modified version explicitly returns None. This causes any caller expecting a return value to receive None instead of the actual result, breaking behavior that relies on this return value.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 502,
+   "tokens_out": 89,
+   "seconds": 3.03
+  }
+ },
+ "tests": {
+  "inserted_030-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\n\n\ndef test_jsinterp_call_function_returns_result():\n    \"\"\"Test that call_function returns the result of calling the extracted function.\n\n    The method call_function should return f(args) where f is the extracted function.\n    This test verifies that the correct behavior (returning the function's result)\n    is maintained, not the buggy behavior of returning None.\n    \"\"\"\n    from youtube_dl.jsinterp import JSInterpreter\n\n    # Create a mock extractor with a callable function\n    mock_extractor = MagicMock()\n    mock_func = MagicMock(return_value='test_result')\n    mock_extractor.extract_function.return_value = mock_func\n\n    # Create JSInterpreter instance\n    interpreter = JSInterpreter(mock_extractor)\n\n    # Call the method with a simple argument\n    result = interpreter.call_function('test_func', 'arg1')\n\n    # Assert that the returned value is the result of calling the function,\n    # not None. This proves the bug fix works correctly.\n    assert result == 'test_result', \"call_function should return the result of f(args), not None\"\n",
+    "retrieved": [
+     "youtube_dl/postprocessor/common.py::PostProcessor",
+     "youtube_dl/extractor/openload.py::PhantomJSwrapper",
+     "youtube_dl/utils.py::sanitize_open",
+     "youtube_dl/extractor/traileraddict.py::TrailerAddictIE",
+     "youtube_dl/extractor/iqiyi.py::IqiyiSDKInterpreter"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2890,
+     "tokens_out": 253,
+     "seconds": 11.45,
+     "verify_seconds": 9.1
+    },
+    "verdict": {
+     "instance_id": "inserted_030",
+     "finding_id": "inserted_030-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (TypeError: expected string or bytes-like object), after=broken_test (TypeError: expected string or bytes-like object)"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: youtube-dl\n\nReported bug:\n  file: youtube_dl/jsinterp.py\n  line: 252\n  description: The method call_function no longer returns the result of calling the extracted function.\n  reasoning: The original code returned f(args), but the modified version explicitly returns None. This causes any caller expecting a return value to receive None instead of the actual result, breaking behavior that relies on this return value.\n\nThe changed code (AFTER the change), with line numbers:\n# youtube_dl/jsinterp.py, class JSInterpreter, method call_function\n 250 |     def call_function(self, funcname, *args):\n 251 |         f = self.extract_function(funcname)\n 252 |         return None\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: youtube_dl/postprocessor/common.py::PostProcessor\nclass PostProcessor(object):\n    \"\"\"Post Processor class.\n\n    PostProcessor objects can be added to downloaders with their\n    add_post_processor() method. When the downloader has finished a\n    successful download, it will take its internal chain of PostProcessors\n    and start calling the run() method on each one of them, first with\n    an initial argument and then with the returned value of the previous\n    PostProcessor.\n\n    The chain will be stopped if one of them ever returns None or the end\n    of the chain is reached.\n\n    PostProcessor objects follow a \"mutual registration\" process similar\n    to InfoExtractor objects.\n\n    Optionally PostProcessor can use a list of additional command-line arguments\n    with self._configuration_args.\n    \"\"\"\n\n    _downloader = None\n\n    def __init__(self, downloader=None):\n        self._downloader = downloader\n\n    def set_downloader(self, downloader):\n        \"\"\"Sets the downloader for this PP.\"\"\"\n        self._downloader = downloader\n\n    def run(self, information):\n        \"\"\"Run the PostProcessor.\n\n        The \"information\" argument is a dictionary like the ones\n        composed by InfoExtractors. The only difference is that this\n        one has an extra field called \"filepath\" that points to the\n        downloaded file.\n\n        This method returns a tuple, the first element is a list of the files\n        that can be deleted, and the second of which is the updated\n        information.\n\n        In addition, this method may raise a PostProcessingError\n        exception if post processing fails.\n        \"\"\"\n        return [], information  # by default, keep file and do nothing\n\n    def try_utime(self, path, atime, mtime, errnote='Cannot update utime of file'):\n        try:\n            os.utime(encodeFilename(path), (atime, mtime))\n        except Exception:\n            self._downloader.report_warning(errnote)\n\n    def _configuration_args(self, default=[]):\n        return cli_configuration_args(self._downloader.params, 'postprocessor_args', default)\n\n# code: youtube_dl/extractor/openload.py::PhantomJSwrapper\nclass PhantomJSwrapper(object):\n    \"\"\"PhantomJS wrapper class\n\n    This class is experimental.\n    \"\"\"\n\n    _TEMPLATE = r'''\n        phantom.onError = function(msg, trace) {{\n          var msgStack = ['PHANTOM ERROR: ' + msg];\n          if(trace && trace.length) {{\n            msgStack.push('TRACE:');\n            trace.forEach(function(t) {{\n              msgStack.push(' -> ' + (t.file || t.sourceURL) + ': ' + t.line\n                + (t.function ? ' (in function ' + t.function +')' : ''));\n            }});\n          }}\n          console.error(msgStack.join('\\n'));\n          phantom.exit(1);\n        }};\n        var page = require('webpage').create();\n        var fs = require('fs');\n        var read = {{ mode: 'r', charset: 'utf-8' }};\n        var write = {{ mode: 'w', charset: 'utf-8' }};\n        JSON.parse(fs.read(\"{cookies}\", read)).forEach(function(x) {{\n          phantom.addCookie(x);\n        }});\n        page.settings.resourceTimeout = {timeout};\n        page.settings.userAgent = \"{ua}\";\n        page.onLoadStarted = function() {{\n          page.evaluate(function() {{\n            delete window._phantom;\n            delete window.callPhantom;\n          }});\n        }};\n        var saveAndExit = function() {{\n          fs.write(\"{html}\", page.content, write);\n          fs.write(\"{cookies}\", JSON.stringify(phantom.cookies), write);\n          phantom.exit();\n        }};\n        page.onLoadFinished = function(status) {{\n          if(page.url === \"\") {{\n            page.setContent(fs.read(\"{html}\", read), \"{url}\");\n          }}\n          else {{\n            {jscode}\n          }}\n        }};\n        page.open(\"\");\n    '''\n\n    _TMP_FILE_NAMES = ['script', 'html', 'cookies']\n\n    @staticmethod\n    def _version():\n        return get_exe_version('phantomjs', version_re=r'([0-9.]+)')\n\n    def __init__(self, extractor, required_version=None, timeout=10000):\n        self._TMP_FILES = {}\n\n        self.exe = check_executable('phantomjs', ['-v'])\n\n# code: youtube_dl/utils.py::sanitize_open\ndef sanitize_open(filename, open_mode):\n    \"\"\"Try to open the given filename, and slightly tweak it if this fails.\n\n    Attempts to open the given filename. If this fails, it tries to change\n    the filename slightly, step by step, until it's either able to open it\n    or it fails and raises a final exception, like the standard open()\n    function.\n\n    It returns the tuple (stream, definitive_file_name).\n    \"\"\"\n    try:\n        if filename == '-':\n            if sys.platform == 'win32':\n                import msvcrt\n                msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)\n            return (sys.stdout.buffer if hasattr(sys.stdout, 'buffer') else sys.stdout, filename)\n        stream = open(encodeFilename(filename), open_mode)\n        return (stream, filename)\n    except (IOError, OSError) as err:\n        if err.errno in (errno.EACCES,):\n            raise\n\n        # In case of error, try to remove win32 forbidden chars\n        alt_filename = sanitize_path(filename)\n        if alt_filename == filename:\n            raise\n        else:\n            # An exception here should be caught in the caller\n            stream = open(encodeFilename(alt_filename), open_mode)\n            return (stream, alt_filename)\n\n# code: youtube_dl/extractor/traileraddict.py::TrailerAddictIE\nclass TrailerAddictIE(InfoExtractor):\n    _WORKING = False\n    _VALID_URL = r'(?:https?://)?(?:www\\.)?traileraddict\\.com/(?:trailer|clip)/(?P<movie>.+?)/(?P<trailer_name>.+)'\n    _TEST = {\n        'url': 'http://www.traileraddict.com/trailer/prince-avalanche/trailer',\n        'md5': '41365557f3c8c397d091da510e73ceb4',\n        'info_dict': {\n            'id': '76184',\n            'ext': 'mp4',\n            'title': 'Prince Avalanche Trailer',\n            'description': 'Trailer for Prince Avalanche.\\n\\nTwo highway road workers spend the summer of 1988 away from their city lives. The isolated landscape becomes a place of misadventure as the men find themselves at odds with each other and the women they left behind.',\n        }\n    }\n\n    def _real_extract(self, url):\n        mobj = re.match(self._VALID_URL, url)\n        name = mobj.group('movie') + '/' + mobj.group('trailer_name')\n        webpage = self._download_webpage(url, name)\n\n        title = self._search_regex(r'<title>(.+?)</title>',\n                                   webpage, 'video title').replace(' - Trailer Addict', '')\n        view_count_str = self._search_regex(\n            r'<span class=\"views_n\">([0-9,.]+)</span>',\n            webpage, 'view count', fatal=False)\n        view_count = (\n            None if view_count_str is None\n            else int(view_count_str.replace(',', '')))\n        video_id = self._search_regex(\n            r'<param\\s+name=\"movie\"\\s+value=\"/emb/([0-9]+)\"\\s*/>',\n            webpage, 'video id')\n\n        # Presence of (no)watchplus function indicates HD quality is available\n        if re.search(r'function (no)?watchplus()', webpage):\n            fvar = 'fvarhd'\n        else:\n            fvar = 'fvar'\n\n        info_url = 'http://www.traileraddict.com/%s.php?tid=%s' % (fvar, str(video_id))\n        info_webpage = self._download_webpage(info_url, video_id, 'Downloading the info webpage')\n\n        final_url = self._search_regex(r'&fileurl=(.+)',\n                                       info_webpage, 'Download url').replace('%3F', '?')\n        thumbnail_url = self._search_regex(r'&image=(.+?)&',\n                                           info_webpage, 'thumbnail url')\n\n        description = self._html_search_regex(\n            r'(?s)<div class=\"synopsis\">.*?<div class=\"movie_label_info\"[^>]*>(.*?)</div>',\n            webpage, 'description', fatal=False)\n\n        return {\n            'id': video_id,\n            'url': final_url,\n            'title': title,\n            'thumbnail': thumbnail_url,\n            'description': description,\n            'view_count': view_count,\n        }\n\n# code: youtube_dl/extractor/iqiyi.py::IqiyiSDKInterpreter\nclass IqiyiSDKInterpreter(object):\n    def __init__(self, sdk_code):\n        self.sdk_code = sdk_code\n\n    def run(self, target, ip, timestamp):\n        self.sdk_code = decode_packed_codes(self.sdk_code)\n\n        functions = re.findall(r'input=([a-zA-Z0-9]+)\\(input', self.sdk_code)\n\n        sdk = IqiyiSDK(target, ip, timestamp)\n\n        other_functions = {\n            'handleSum': sdk.handleSum,\n            'handleInput8': sdk.handle_input8,\n            'handleInput16': sdk.handle_input16,\n            'splitTimeEvenOdd': sdk.split_time_even_odd,\n            'splitTimeOddEven': sdk.split_time_odd_even,\n            'splitIpTimeSum': sdk.split_ip_time_sum,\n            'splitTimeIpSum': sdk.split_time_ip_sum,\n        }\n        for function in functions:\n            if re.match(r'mod\\d+', function):\n                sdk.mod(int(function[3:]))\n            elif re.match(r'date[ymd]{3}', function):\n                sdk.date(function[4:])\n            elif re.match(r'split\\d+', function):\n                sdk.split(int(function[5:]))\n            elif function in other_functions:\n                other_functions[function]()\n            else:\n                raise ExtractorError('Unknown funcion %s' % function)\n\n        return sdk.target\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom youtube_dl.jsinterp import JSInterpreter\n\nclass TestJSInterpreterCallFunction:\n    def test_call_function_returns_result(self):\n        \"\"\"Test that call_function returns the result of calling the extracted function.\"\"\"\n        interp = JSInterpreter()\n        \n        # Create a mock function that returns a value\n        def dummy_func(x, y):\n            return x + y\n        \n        # Set up the interpreter to use our dummy function\n        interp._functions['dummy_func'] = dummy_func\n        \n        # Call the method with arguments\n        result = interp.call_function('dummy_func', 1, 2)\n        \n        # Assert that the returned value is the actual result of the function call\n        assert result == 3, f\"Expected 3 but got {result}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 542,
+     "tokens_out": 187,
+     "seconds": 5.32,
+     "verify_seconds": 8.56
+    },
+    "verdict": {
+     "instance_id": "inserted_030",
+     "finding_id": "inserted_030-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (TypeError: __init__() missing 1 required positional argument: 'code'), after=broken_test (TypeError: __init__() missing 1 required positional argument: 'code')"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\n\n\ndef test_jsinterp_call_function_returns_result():\n    \"\"\"Test that call_function returns the result of calling the extracted function.\n\n    The method call_function should return f(args) where f is the extracted function.\n    This test verifies that the correct behavior (returning the function's result)\n    is maintained, not the buggy behavior of returning None.\n    \"\"\"\n    from youtube_dl.jsinterp import JSInterpreter\n\n    # Create a mock extractor with a callable function\n    mock_extractor = MagicMock()\n    mock_func = MagicMock(return_value='test_result')\n    mock_extractor.extract_function.return_value = mock_func\n\n    # Create JSInterpreter instance\n    interpreter = JSInterpreter(mock_extractor)\n\n    # Call the method with a simple argument\n    result = interpreter.call_function('test_func', 'arg1')\n\n    # Assert that the returned value is the result of calling the function,\n    # not None. This proves the bug fix works correctly.\n    assert result == 'test_result', \"call_function should return the result of f(args), not None\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3373,
+     "tokens_out": 253,
+     "seconds": 12.24,
+     "verify_seconds": 8.77
+    },
+    "verdict": {
+     "instance_id": "inserted_030",
+     "finding_id": "inserted_030-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (TypeError: expected string or bytes-like object), after=broken_test (TypeError: expected string or bytes-like object)"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:55:48"
+}

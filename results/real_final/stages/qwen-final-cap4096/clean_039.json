@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_039",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T02:07:04",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_039-f1",
+    "file": "tqdm/std.py",
+    "line": 90,
+    "description": "The lock.acquire() call passes arbitrary arguments to a method that only accepts no arguments.",
+    "reasoning": "Most standard locks (like threading.Lock) do not accept *a or **k; passing them will raise TypeError for any input other than empty.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 602,
+   "tokens_out": 78,
+   "seconds": 2.98
+  }
+ },
+ "tests": {
+  "clean_039-f1": {
+   "rag": {
+    "test_code": "import sys\nfrom unittest.mock import patch\nfrom tqdm.std import TqdmDefaultWriteLock\n\ndef test_acquire_no_args():\n    \"\"\"Test that acquire() works without arguments.\n    \n    The correct behavior is that TqdmDefaultWriteLock.acquire() should accept no arguments\n    and delegate to the underlying locks (multiprocessing RLock and threading RLock) which also\n    do not accept any arguments. Passing arbitrary arguments should raise TypeError.\n    \"\"\"\n    lock = TqdmDefaultWriteLock()\n    \n    # Correct behavior: acquire() with no arguments should succeed\n    assert lock.acquire() is None, \"acquire() should return None when called with no arguments\"\n    \n    # Buggy code would pass arbitrary args to underlying locks, causing TypeError\n    # This test verifies that passing args raises TypeError as expected for standard locks\n    fake_lock = type('FakeLock', (), {'acquire': lambda *a, **k: (_ for _ in ()).throw(TypeError(\"*args\"),) if a else None})()\n    with patch.object(lock, 'locks', new=[fake_lock]):\n        try:\n            lock.acquire(1)\n            assert False, \"Should have raised TypeError\"\n        except TypeError:\n            pass  # Expected\n    \n    fake_lock2 = type('FakeLock', (), {'acquire': lambda *a, **k: (_ for _ in ()).throw(TypeError(\"**kwargs\"),) if k else None})()\n    with patch.object(lock, 'locks', new=[fake_lock2]):\n        try:\n            lock.acquire(**{'foo': 'bar'})\n            assert False, \"Should have raised TypeError\"\n        except TypeError:\n            pass  # Expected\n",
+    "retrieved": [
+     "tqdm/std.py::TqdmDefaultWriteLock",
+     "tqdm/tests/tests_tqdm.py::test_threading",
+     "tqdm/std.py::TqdmWarning",
+     "tqdm/utils.py::SimpleTextIOWrapper",
+     "examples/redirect_print.py::DummyTqdmFile"
+    ],
+    "usage": {
+     "llm_calls": 2,
+     "tokens_in": 3642,
+     "tokens_out": 761,
+     "seconds": 21.31,
+     "verify_seconds": 1.01
+    },
+    "verdict": {
+     "instance_id": "clean_039",
+     "finding_id": "clean_039-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/std.py\n  line: 90\n  description: The lock.acquire() call passes arbitrary arguments to a method that only accepts no arguments.\n  reasoning: Most standard locks (like threading.Lock) do not accept *a or **k; passing them will raise TypeError for any input other than empty.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/std.py, class TqdmDefaultWriteLock, method acquire\n  88 |     def acquire(self, *a, **k):\n  89 |         for lock in self.locks:\n  90 |             lock.acquire(*a, **k)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/std.py::TqdmDefaultWriteLock\nclass TqdmDefaultWriteLock(object):\n    \"\"\"\n    Provide a default write lock for thread and multiprocessing safety.\n    Works only on platforms supporting `fork` (so Windows is excluded).\n    You must initialise a `tqdm` or `TqdmDefaultWriteLock` instance\n    before forking in order for the write lock to work.\n    On Windows, you need to supply the lock from the parent to the children as\n    an argument to joblib or the parallelism lib you use.\n    \"\"\"\n    def __init__(self):\n        # Create global parallelism locks to avoid racing issues with parallel\n        # bars works only if fork available (Linux/MacOSX, but not Windows)\n        self.create_mp_lock()\n        self.create_th_lock()\n        cls = type(self)\n        self.locks = [lk for lk in [cls.mp_lock, cls.th_lock] if lk is not None]\n\n    def acquire(self, *a, **k):\n        for lock in self.locks:\n            lock.acquire(*a, **k)\n\n    def release(self):\n        for lock in self.locks[::-1]:  # Release in inverse order of acquisition\n            lock.release()\n\n    def __enter__(self):\n        self.acquire()\n\n    def __exit__(self, *exc):\n        self.release()\n\n    @classmethod\n    def create_mp_lock(cls):\n        if not hasattr(cls, 'mp_lock'):\n            try:\n                from multiprocessing import RLock\n                cls.mp_lock = RLock()  # multiprocessing lock\n            except ImportError:  # pragma: no cover\n                cls.mp_lock = None\n            except OSError:  # pragma: no cover\n                cls.mp_lock = None\n\n    @classmethod\n    def create_th_lock(cls):\n        if not hasattr(cls, 'th_lock'):\n            try:\n                cls.th_lock = th.RLock()  # thread lock\n            except OSError:  # pragma: no cover\n                cls.th_lock = None\n\n# test: tqdm/tests/tests_tqdm.py::test_threading\nimport sys\nimport csv\nimport re\nimport os\nfrom nose import with_setup\nfrom nose.plugins.skip import SkipTest\nfrom nose.tools import assert_raises\nfrom contextlib import contextmanager\nfrom tqdm import tqdm\nfrom tqdm import trange\nfrom tqdm import TqdmDeprecationWarning\nfrom tqdm.std import Bar\nfrom io import BytesIO\nfrom io import IOBase  # to support unicode strings\n\n@with_setup(pretest, posttest)\ndef test_threading():\n    \"\"\"Test multiprocess/thread-realted features\"\"\"\n    from multiprocessing import RLock\n    try:\n        mp_lock = RLock()\n    except OSError:\n        pass\n    else:\n        tqdm.set_lock(mp_lock)\n\n# code: tqdm/std.py::TqdmWarning\nclass TqdmWarning(Warning):\n    \"\"\"base class for all tqdm warnings.\n\n    Used for non-external-code-breaking errors, such as garbled printing.\n    \"\"\"\n    def __init__(self, msg, fp_write=None, *a, **k):\n        if fp_write is not None:\n            fp_write(\"\\n\" + self.__class__.__name__ + \": \" +\n                     str(msg).rstrip() + '\\n')\n        else:\n            super(TqdmWarning, self).__init__(msg, *a, **k)\n\n# code: tqdm/utils.py::SimpleTextIOWrapper\nclass SimpleTextIOWrapper(object):\n    \"\"\"\n    Change only `.write()` of the wrapped object by encoding the passed\n    value and passing the result to the wrapped object's `.write()` method.\n    \"\"\"\n    # pylint: disable=too-few-public-methods\n    def __init__(self, wrapped, encoding):\n        object.__setattr__(self, '_wrapped', wrapped)\n        object.__setattr__(self, 'encoding', encoding)\n\n    def write(self, s):\n        \"\"\"\n        Encode `s` and pass to the wrapped object's `.write()` method.\n        \"\"\"\n        return getattr(self, '_wrapped').write(s.encode(getattr(\n            self, 'encoding')))\n\n    def __getattr__(self, name):\n        return getattr(self._wrapped, name)\n\n    def __setattr__(self, name, value):  # pragma: no cover\n        return setattr(self._wrapped, name, value)\n\n# code: examples/redirect_print.py::DummyTqdmFile\nclass DummyTqdmFile(object):\n    \"\"\"Dummy file-like that will write to tqdm\"\"\"\n    file = None\n\n    def __init__(self, file):\n        self.file = file\n\n    def write(self, x):\n        # Avoid print() second call (useless \\n)\n        if len(x.rstrip()) > 0:\n            tqdm.write(x, file=self.file)\n\n    def flush(self):\n        return getattr(self.file, \"flush\", lambda: None)()\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import threading\nfrom tqdm.std import TqdmDefaultWriteLock\n\ndef test_acquire_no_args():\n    \"\"\"Test that acquire() works correctly with no arguments.\"\"\"\n    lock = TqdmDefaultWriteLock()\n    # The correct behavior is that acquire() should call the underlying locks' acquire() without any arguments.\n    # If it passes arbitrary arguments, it will raise TypeError for standard locks like threading.Lock.\n    assert not isinstance(lock.locks[0], type(lambda: None))  # Ensure lock exists\n    try:\n        lock.acquire()\n    except Exception as e:\n        assert False, f\"Expected no exception on correct code, got {e}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 532,
+     "tokens_out": 155,
+     "seconds": 4.62,
+     "verify_seconds": 0.89
+    },
+    "verdict": {
+     "instance_id": "clean_039",
+     "finding_id": "clean_039-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import sys\nfrom unittest.mock import patch\nfrom tqdm.std import TqdmDefaultWriteLock\n\ndef test_acquire_no_args():\n    \"\"\"Test that acquire() works without arguments.\n    \n    The correct behavior is that TqdmDefaultWriteLock.acquire() should accept no arguments\n    and delegate to the underlying locks (multiprocessing RLock and threading RLock) which also\n    do not accept any arguments. Passing arbitrary arguments should raise TypeError.\n    \"\"\"\n    lock = TqdmDefaultWriteLock()\n    \n    # Correct behavior: acquire() with no arguments should succeed\n    result = lock.acquire()\n    assert result is None, f\"acquire() should return None when called with no arguments, got {result}\"\n    \n    # Buggy code would pass arbitrary args to underlying locks, causing TypeError\n    # This test verifies that passing args raises TypeError as expected for standard locks\n    fake_lock = type('FakeLock', (), {'acquire': lambda *a, **k: (_ for _ in ()).throw(TypeError(\"*args\"),) if a else None})()\n    with patch.object(lock, 'locks', new=[fake_lock]):\n        try:\n            lock.acquire(1)\n            assert False, \"Should have raised TypeError\"\n        except TypeError:\n            pass  # Expected\n    \n    fake_lock2 = type('FakeLock', (), {'acquire': lambda *a, **k: (_ for _ in ()).throw(TypeError(\"**kwargs\"),) if k else None})()\n    with patch.object(lock, 'locks', new=[fake_lock2]):\n        try:\n            lock.acquire(**{'foo': 'bar'})\n            assert False, \"Should have raised TypeError\"\n        except TypeError:\n            pass  # Expected\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2209,
+     "tokens_out": 397,
+     "seconds": 13.23,
+     "verify_seconds": 0.92
+    },
+    "verdict": {
+     "instance_id": "clean_039",
+     "finding_id": "clean_039-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T02:07:50"
+}

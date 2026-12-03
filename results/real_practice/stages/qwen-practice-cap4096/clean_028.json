@@ -1,0 +1,87 @@
+{
+ "instance_id": "clean_028",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:13:17",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_028-f1",
+    "file": "pysnooper/pysnooper.py",
+    "line": 37,
+    "description": "The 'open' method is called directly on 'output' without first checking if it is a file-like object or path.",
+    "reasoning": "If 'output' is a string (e.g., 'file.txt'), the code will attempt to call 'open' on a string, which raises an AttributeError because strings do not have an 'open' method. This causes a crash for any input that is a string but was not caught by the earlier isinstance check.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1102,
+   "tokens_out": 125,
+   "seconds": 4.98
+  }
+ },
+ "tests": {
+  "clean_028-f1": {
+   "rag": {
+    "test_code": null,
+    "retrieved": [
+     "pysnooper/pysnooper.py::snoop",
+     "pysnooper/tracer.py::Tracer",
+     "tests/test_pysnooper.py::test_unavailable_source",
+     "tests/test_pysnooper.py::test_no_overwrite_by_default",
+     "tests/test_pysnooper.py::test_overwrite"
+    ],
+    "usage": {
+     "llm_calls": 2,
+     "tokens_in": 6607,
+     "tokens_out": 1046,
+     "seconds": 30.79
+    },
+    "verdict": {
+     "verdict": "inconclusive",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": null,
+     "reason": "the model did not produce a valid test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/pysnooper.py\n  line: 37\n  description: The 'open' method is called directly on 'output' without first checking if it is a file-like object or path.\n  reasoning: If 'output' is a string (e.g., 'file.txt'), the code will attempt to call 'open' on a string, which raises an AttributeError because strings do not have an 'open' method. This causes a crash for any input that is a string but was not caught by the earlier isinstance check.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/pysnooper.py, function get_write_and_truncate_functions\n  13 | def get_write_and_truncate_functions(output):\n  14 |     if output is None:\n  15 |         def write(s):\n  16 |             stderr = sys.stderr\n  17 |             try:\n  18 |                 stderr.write(s)\n  19 |             except UnicodeEncodeError:\n  20 |                  # God damn Python 2\n  21 |                 stderr.write(utils.shitcode(s))\n  22 |         truncate = None\n  23 |     elif isinstance(output, (pycompat.PathLike, str)):\n  24 |         def write(s):\n  25 |             with open(output, 'a') as output_file:\n  26 |                 output_file.write(s)\n  27 |         def truncate():\n  28 |             with open(output, 'w') as output_file:\n  29 |                 pass\n  30 |     elif callable(output):\n  31 |         write = output\n  32 |         truncate = None\n  33 |     elif isinstance(output, utils.WritableStream):\n  34 |         def write(s):\n  35 |             output.write(s)\n  36 |         truncate = None\n  37 |     elif hasattr(output, 'open'):\n  38 |         def write(s):\n  39 |             with output.open('a') as output_file:\n  40 |                 output_file.write(s)\n  41 | \n  42 |         def truncate():\n  43 |             with output.open('w'):\n  44 |                 pass\n  45 | \n  46 |     return (write, truncate)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/pysnooper.py::snoop\ndef snoop(output=None, watch=(), watch_explode=(), depth=1,\n          prefix='', overwrite=False):\n    '''\n    Snoop on the function, writing everything it's doing to stderr.\n\n    This is useful for debugging.\n\n    When you decorate a function with `@pysnooper.snoop()`, you'll get a log of\n    every line that ran in the function and a play-by-play of every local\n    variable that changed.\n\n    If stderr is not easily accessible for you, you can redirect the output to\n    a file::\n\n        @pysnooper.snoop('/my/log/file.log')\n\n    See values of some expressions that aren't local variables::\n\n        @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n\n    Expand values to see all their attributes or items of lists/dictionaries:\n\n        @pysnooper.snoop(watch_explode=('foo', 'self'))\n\n    (see Advanced Usage in the README for more control)\n\n    Show snoop lines for functions that your function calls::\n\n        @pysnooper.snoop(depth=2)\n\n    Start all snoop lines with a prefix, to grep for them easily::\n\n        @pysnooper.snoop(prefix='ZZZ ')\n\n    '''\n    write, truncate = get_write_and_truncate_functions(output)\n    if truncate is None and overwrite:\n        raise Exception(\"`overwrite=True` can only be used when writing \"\n                        \"content to file.\")\n    def decorate(function):\n        target_code_object = function.__code__\n        tracer = Tracer(\n            target_code_object=target_code_object, write=write,\n            truncate=truncate, watch=watch, watch_explode=watch_explode,\n            depth=depth, prefix=prefix, overwrite=overwrite\n        )\n\n        def inner(function_, *args, **kwargs):\n            with tracer:\n                return function(*args, **kwargs)\n        return decorator.decorate(function, inner)\n\n    return decorate\n\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    def __init__(self, target_code_object, write, truncate, watch=(),\n                 watch_explode=(), depth=1, prefix='', overwrite=False):\n        self.target_code_object = target_code_object\n        self._write = write\n        self.truncate = truncate\n        self.watch = [\n            v if isinstance(v, BaseVariable) else CommonVariable(v)\n            for v in utils.ensure_tuple(watch)\n         ] + [\n             v if isinstance(v, BaseVariable) else Exploding(v)\n             for v in utils.ensure_tuple(watch_explode)\n        ]\n        self.frame_to_old_local_reprs = collections.defaultdict(lambda: {})\n        self.frame_to_local_reprs = collections.defaultdict(lambda: {})\n        self.depth = depth\n        self.prefix = prefix\n        self.overwrite = overwrite\n        self._did_overwrite = False\n        assert self.depth >= 1\n\n    def write(self, s):\n        if self.overwrite and not self._did_overwrite:\n            self.truncate()\n            self._did_overwrite = True\n        s = u'{self.prefix}{s}\\n'.format(**locals())\n        self._write(s)\n\n    def __enter__(self):\n        self.original_trace_function = sys.gettrace()\n        sys.settrace(self.trace)\n\n    def __exit__(self, exc_type, exc_value, exc_traceback):\n        sys.settrace(self.original_trace_function)\n\n    def trace(self, frame, event, arg):\n\n        ### Checking whether we should trace this line: #######################\n        #                                                                     #\n        # We should trace this line either if it's in the decorated function,\n        # or the user asked to go a few levels deeper and we're within that\n        # number of levels deeper.\n\n        if frame.f_code is not self.target_code_object:\n            if self.depth == 1:\n                # We did the most common and quickest check above, because the\n                # trace function runs so incredibly often, therefore it's\n                # crucial to hyper-optimize it for the common case.\n                return self.trace\n            else:\n                _frame_candidate = frame\n                for i in range(1, self.depth):\n                    _frame_candidate = _frame_candidate.f_back\n                    if _frame_candidate is None:\n                        return self.trace\n                    elif _frame_candidate.f_code is self.target_code_object:\n                        indent = ' ' * 4 * i\n                        break\n                else:\n                    return self.trace\n\n# test: tests/test_pysnooper.py::test_unavailable_source\nimport io\nimport textwrap\nimport types\nfrom python_toolbox import sys_tools, temp_file_tools\nimport pytest\nimport pysnooper\nfrom .utils import (assert_output, VariableEntry, CallEntry, LineEntry,\n\ndef test_unavailable_source():\n    with temp_file_tools.create_temp_folder(prefix='pysnooper') as folder, \\\n            sys_tools.TempSysPathAdder(str(folder)):\n        module_name = 'iaerojajsijf'\n        python_file_path = folder / ('%s.py' % (module_name,))\n        content = textwrap.dedent(u'''\n            import pysnooper\n            @pysnooper.snoop()\n            def f(x):\n                return x\n        ''')\n        with python_file_path.open('w') as python_file:\n            python_file.write(content)\n        module = __import__(module_name)\n        python_file_path.unlink()\n        with sys_tools.OutputCapturer(stdout=False,\n                                      stderr=True) as output_capturer:\n            result = getattr(module, 'f')(7)\n        assert result == 7\n        output = output_capturer.output\n        assert_output(\n            output,\n            (\n                VariableEntry(stage='starting'),\n                CallEntry('SOURCE IS UNAVAILABLE'),\n                LineEntry('SOURCE IS UNAVAILABLE'),\n                ReturnEntry('SOURCE IS UNAVAILABLE'),\n                ReturnValueEntry('7'),\n            )\n        )\n\n# test: tests/test_pysnooper.py::test_no_overwrite_by_default\nimport io\nimport textwrap\nimport types\nfrom python_toolbox import sys_tools, temp_file_tools\nimport pytest\nimport pysnooper\nfrom .utils import (assert_output, VariableEntry, CallEntry, LineEntry,\n\ndef test_no_overwrite_by_default():\n    with temp_file_tools.create_temp_folder(prefix='pysnooper') as folder:\n        path = folder / 'foo.log'\n        with path.open('w') as output_file:\n            output_file.write(u'lala')\n        @pysnooper.snoop(str(path))\n        def my_function(foo):\n            x = 7\n            y = 8\n            return y + x\n        result = my_function('baba')\n        assert result == 15\n        with path.open() as output_file:\n            output = output_file.read()\n        assert output.startswith('lala')\n        shortened_output = output[4:]\n        assert_output(\n            shortened_output,\n            (\n                VariableEntry('foo', value_regex=\"u?'baba'\"),\n                CallEntry('def my_function(foo):'),\n                LineEntry('x = 7'),\n                VariableEntry('x', '7'),\n                LineEntry('y = 8'),\n                VariableEntry('y', '8'),\n                LineEntry('return y + x'),\n                ReturnEntry('return y + x'),\n                ReturnValueEntry('15'),\n            )\n        )\n\n# test: tests/test_pysnooper.py::test_overwrite\nimport io\nimport textwrap\nimport types\nfrom python_toolbox import sys_tools, temp_file_tools\nimport pytest\nimport pysnooper\nfrom .utils import (assert_output, VariableEntry, CallEntry, LineEntry,\n\ndef test_overwrite():\n    with temp_file_tools.create_temp_folder(prefix='pysnooper') as folder:\n        path = folder / 'foo.log'\n        with path.open('w') as output_file:\n            output_file.write(u'lala')\n        @pysnooper.snoop(str(path), overwrite=True)\n        def my_function(foo):\n            x = 7\n            y = 8\n            return y + x\n        result = my_function('baba')\n        result = my_function('baba')\n        assert result == 15\n        with path.open() as output_file:\n            output = output_file.read()\n        assert 'lala' not in output\n        assert_output(\n            output,\n            (\n                VariableEntry('foo', value_regex=\"u?'baba'\"),\n                CallEntry('def my_function(foo):'),\n                LineEntry('x = 7'),\n                VariableEntry('x', '7'),\n                LineEntry('y = 8'),\n                VariableEntry('y', '8'),\n                LineEntry('return y + x'),\n                ReturnEntry('return y + x'),\n                ReturnValueEntry('15'),\n\n                VariableEntry('foo', value_regex=\"u?'baba'\"),\n                CallEntry('def my_function(foo):'),\n                LineEntry('x = 7'),\n                VariableEntry('x', '7'),\n                LineEntry('y = 8'),\n                VariableEntry('y', '8'),\n                LineEntry('return y + x'),\n                ReturnEntry('return y + x'),\n                ReturnValueEntry('15'),\n            )\n        )\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import sys\nfrom unittest.mock import patch\n\n\ndef test_get_write_and_truncate_functions_string_output():\n    \"\"\"\n    Test that get_write_and_truncate_functions handles string paths correctly.\n    \n    Expected behavior:\n    When output is a string (e.g., 'file.txt'), the function should return write and truncate\n    functions that use open() to handle the file path. This is the correct behavior because\n    strings represent file paths, not file-like objects.\n    \"\"\"\n    \n    # Import the function from the module\n    from pysnooper.pysnooper import get_write_and_truncate_functions\n    \n    # Test with a string path (the reported bug scenario)\n    output = 'file.txt'\n    \n    # Call the function with string input\n    write_func, truncate_func = get_write_and_truncate_functions(output)\n    \n    # Verify that write and truncate functions are returned\n    assert callable(write_func), \"write should be a callable\"\n    assert callable(truncate_func), \"truncate should be a callable\"\n    \n    # Verify that the write function uses open() with 'a' mode\n    # We check by inspecting the source code or mocking to ensure it opens the file\n    with patch('builtins.open') as mock_open:\n        mock_file = type('MockFile', (), {'write': lambda s: None})()\n        mock_open.return_value.__enter__.return_value = mock_file\n        \n        # Call write_func which should open the file in append mode\n        write_func('test string')\n        \n        # Verify that open was called with the correct arguments\n        mock_open.assert_called_once_with('file.txt', 'a')\n        \n        # Verify that the mock file's write method was called\n        mock_file.write.assert_called_once_with('test string')\n    \n    # Verify that truncate function uses open() with 'w' mode\n    with patch('builtins.open') as mock_open:\n        mock_file = type('MockFile', (), {'write': lambda s: None})()\n        mock_open.return_value.__enter__.return_value = mock_file\n        \n        # Call truncate_func which should open the file in write mode\n        truncate_func()\n        \n        # Verify that open was called with the correct arguments\n        mock_open.assert_called_once_with('file.txt', 'w')\n    \n    print(\"Test passed: String output correctly handled by get_write_and_truncate_functions\")\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 943,
+     "tokens_out": 552,
+     "seconds": 14.12,
+     "verify_seconds": 2.72
+    },
+    "verdict": {
+     "instance_id": "clean_028",
+     "finding_id": "clean_028-f1",
+     "before_result": "crashed",
+     "after_result": "crashed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:14:11"
+}

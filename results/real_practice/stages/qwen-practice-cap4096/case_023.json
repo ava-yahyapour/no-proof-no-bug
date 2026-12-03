@@ -1,0 +1,97 @@
+{
+ "instance_id": "case_023",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:06:06",
+ "static": {
+  "ruff": [],
+  "pylint": [
+   {
+    "finding_id": "case_023-pylint1",
+    "file": "pysnooper/tracer.py",
+    "line": 133,
+    "description": "unspecified-encoding: Using open without explicitly specifying an encoding",
+    "reasoning": "",
+    "test_code": null,
+    "retrieved": []
+   }
+  ]
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_023-f1",
+    "file": "pysnooper/tracer.py",
+    "line": 86,
+    "description": "The encoding is hardcoded to 'ascii' instead of 'utf-8', causing source code with UTF-8 characters (e.g., emojis or non-ASCII text) to be incorrectly decoded.",
+    "reasoning": "Python's tokenize.detect_encoding returns the actual file encoding. Hardcoding 'ascii' ignores files using other encodings like utf-8, leading to garbled source code when such files are processed.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1630,
+   "tokens_out": 112,
+   "seconds": 5.73
+  }
+ },
+ "tests": {
+  "case_023-f1": {
+   "rag": {
+    "test_code": null,
+    "retrieved": [
+     "pysnooper/variables.py::BaseVariable",
+     "tests/test_pysnooper.py::test_unavailable_source",
+     "pysnooper/variables.py::CommonVariable",
+     "pysnooper/tracer.py::Tracer",
+     "pysnooper/tracer.py::get_write_function"
+    ],
+    "usage": {
+     "llm_calls": 2,
+     "tokens_in": 5991,
+     "tokens_out": 972,
+     "seconds": 28.42
+    },
+    "verdict": {
+     "verdict": "inconclusive",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": null,
+     "reason": "the model did not produce a valid test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/tracer.py\n  line: 86\n  description: The encoding is hardcoded to 'ascii' instead of 'utf-8', causing source code with UTF-8 characters (e.g., emojis or non-ASCII text) to be incorrectly decoded.\n  reasoning: Python's tokenize.detect_encoding returns the actual file encoding. Hardcoding 'ascii' ignores files using other encodings like utf-8, leading to garbled source code when such files are processed.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/tracer.py, function get_source_from_frame\n  43 | def get_source_from_frame(frame):\n  44 |     globs = frame.f_globals or {}\n  45 |     module_name = globs.get('__name__')\n  46 |     file_name = frame.f_code.co_filename\n  47 |     cache_key = (module_name, file_name)\n  48 |     try:\n  49 |         return source_cache[cache_key]\n  50 |     except KeyError:\n  51 |         pass\n  52 |     loader = globs.get('__loader__')\n  53 | \n  54 |     source = None\n  55 |     if hasattr(loader, 'get_source'):\n  56 |         try:\n  57 |             source = loader.get_source(module_name)\n  58 |         except ImportError:\n  59 |             pass\n  60 |         if source is not None:\n  61 |             source = source.splitlines()\n  62 |     if source is None:\n  63 |         ipython_filename_match = ipython_filename_pattern.match(file_name)\n  64 |         if ipython_filename_match:\n  65 |             entry_number = int(ipython_filename_match.group(1))\n  66 |             try:\n  67 |                 import IPython\n  68 |                 ipython_shell = IPython.get_ipython()\n  69 |                 ((_, _, source_chunk),) = ipython_shell.history_manager. \\\n  70 |                                   get_range(0, entry_number, entry_number + 1)\n  71 |                 source = source_chunk.splitlines()\n  72 |             except Exception:\n  73 |                 pass\n  74 |         else:\n  75 |             try:\n  76 |                 with open(file_name, 'rb') as fp:\n  77 |                     source = fp.read().splitlines()\n  78 |             except utils.file_reading_errors:\n  79 |                 pass\n  80 |     if source is None:\n  81 |         source = UnavailableSource()\n\n# pysnooper/tracer.py, class FileWriter, method write\n 132 |     def write(self, s):\n 133 |         with open(self.path, 'w' if self.overwrite else 'a') as output_file:\n 134 |             output_file.write(s)\n 135 |         self.overwrite = False\n\n# pysnooper/tracer.py, lines 6-16\n   6 | import opcode\n   7 | import sys\n   8 | import re\n   9 | import collections\n  10 | import datetime as datetime_module\n  11 | import itertools\n  12 | import threading\n  13 | import traceback\n  14 | \n  15 | from .variables import CommonVariable, Exploding, BaseVariable\n  16 | from . import utils, pycompat\n\n# pysnooper/tracer.py, lines 12-22\n  12 | import threading\n  13 | import traceback\n  14 | \n  15 | from .variables import CommonVariable, Exploding, BaseVariable\n  16 | from . import utils, pycompat\n  17 | \n  18 | \n  19 | ipython_filename_pattern = re.compile('^<ipython-input-([0-9]+)-.*>$')\n  20 | \n  21 | \n  22 | def get_local_reprs(frame, watch=()):\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/variables.py::BaseVariable\nclass BaseVariable(pycompat.ABC):\n    def __init__(self, source, exclude=()):\n        self.source = source\n        self.exclude = utils.ensure_tuple(exclude)\n        self.code = compile(source, '<variable>', 'eval')\n        if needs_parentheses(source):\n            self.unambiguous_source = '({})'.format(source)\n        else:\n            self.unambiguous_source = source\n\n    def items(self, frame):\n        try:\n            main_value = eval(self.code, frame.f_globals or {}, frame.f_locals)\n        except Exception:\n            return ()\n        return self._items(main_value)\n\n    @abc.abstractmethod\n    def _items(self, key):\n        raise NotImplementedError\n\n# test: tests/test_pysnooper.py::test_unavailable_source\nimport io\nimport textwrap\nimport threading\nimport types\nimport sys\nfrom pysnooper.utils import truncate\nfrom python_toolbox import sys_tools, temp_file_tools\nimport pytest\nimport pysnooper\nfrom pysnooper.variables import needs_parentheses\nfrom .utils import (assert_output, assert_sample_output, VariableEntry,\n\ndef test_unavailable_source():\n    with temp_file_tools.create_temp_folder(prefix='pysnooper') as folder, \\\n            sys_tools.TempSysPathAdder(str(folder)):\n        module_name = 'iaerojajsijf'\n        python_file_path = folder / ('%s.py' % (module_name,))\n        content = textwrap.dedent(u'''\n            import pysnooper\n            @pysnooper.snoop()\n            def f(x):\n                return x\n        ''')\n        with python_file_path.open('w') as python_file:\n            python_file.write(content)\n        module = __import__(module_name)\n        python_file_path.unlink()\n        with sys_tools.OutputCapturer(stdout=False,\n                                      stderr=True) as output_capturer:\n            result = getattr(module, 'f')(7)\n        assert result == 7\n        output = output_capturer.output\n        assert_output(\n            output,\n            (\n                VariableEntry(stage='starting'),\n                CallEntry('SOURCE IS UNAVAILABLE'),\n                LineEntry('SOURCE IS UNAVAILABLE'),\n                ReturnEntry('SOURCE IS UNAVAILABLE'),\n                ReturnValueEntry('7'),\n            )\n        )\n\n# code: pysnooper/variables.py::CommonVariable\nclass CommonVariable(BaseVariable):\n    def _items(self, main_value):\n        result = [(self.source, utils.get_shortish_repr(main_value))]\n        for key in self._safe_keys(main_value):\n            try:\n                if key in self.exclude:\n                    continue\n                value = self._get_value(main_value, key)\n            except Exception:\n                continue\n            result.append((\n                '{}{}'.format(self.unambiguous_source, self._format_key(key)),\n                utils.get_shortish_repr(value)\n            ))\n        return result\n\n    def _safe_keys(self, main_value):\n        try:\n            for key in self._keys(main_value):\n                yield key\n        except Exception:\n            pass\n\n    def _keys(self, main_value):\n        return ()\n\n    def _format_key(self, key):\n        raise NotImplementedError\n\n    def _get_value(self, main_value, key):\n        raise NotImplementedError\n\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    '''\n    Snoop on the function, writing everything it's doing to stderr.\n\n    This is useful for debugging.\n\n    When you decorate a function with `@pysnooper.snoop()`\n    or wrap a block of code in `with pysnooper.snoop():`, you'll get a log of\n    every line that ran in the function and a play-by-play of every local\n    variable that changed.\n\n    If stderr is not easily accessible for you, you can redirect the output to\n    a file::\n\n        @pysnooper.snoop('/my/log/file.log')\n\n    See values of some expressions that aren't local variables::\n\n        @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n\n    Expand values to see all their attributes or items of lists/dictionaries:\n\n        @pysnooper.snoop(watch_explode=('foo', 'self'))\n\n    (see Advanced Usage in the README for more control)\n\n    Show snoop lines for functions that your function calls::\n\n        @pysnooper.snoop(depth=2)\n\n    Start all snoop lines with a prefix, to grep for them easily::\n\n        @pysnooper.snoop(prefix='ZZZ ')\n\n    On multi-threaded apps identify which thread are snooped in output::\n\n        @pysnooper.snoop(thread_info=True)\n\n    '''\n    def __init__(\n            self,\n            output=None,\n            watch=(),\n            watch_explode=(),\n            depth=1,\n            prefix='',\n            overwrite=False,\n            thread_info=False,\n    ):\n        self._write = get_write_function(output, overwrite)\n\n        self.watch = [\n            v if isinstance(v, BaseVariable) else CommonVariable(v)\n            for v in utils.ensure_tuple(watch)\n         ] + [\n             v if isinstance(v, BaseVariable) else Exploding(v)\n             for v in utils.ensure_tuple(watch_explode)\n        ]\n        self.frame_to_local_reprs = {}\n        self.depth = depth\n\n# code: pysnooper/tracer.py::get_write_function\ndef get_write_function(output, overwrite):\n    is_path = isinstance(output, (pycompat.PathLike, str))\n    if overwrite and not is_path:\n        raise Exception('`overwrite=True` can only be used when writing '\n                        'content to file.')\n    if output is None:\n        def write(s):\n            stderr = sys.stderr\n            try:\n                stderr.write(s)\n            except UnicodeEncodeError:\n                # God damn Python 2\n                stderr.write(utils.shitcode(s))\n    elif is_path:\n        return FileWriter(output, overwrite).write\n    elif callable(output):\n        write = output\n    else:\n        assert isinstance(output, utils.WritableStream)\n\n        def write(s):\n            output.write(s)\n    return write\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\n\n\ndef test_get_source_from_frame_utf8_encoding():\n    \"\"\"Test that get_source_from_frame correctly handles UTF-8 encoded source files.\"\"\"\n    \n    # Create a mock frame with a UTF-8 encoded file path\n    mock_code = MagicMock()\n    mock_code.co_filename = 'test_file.py'\n    \n    mock_globals = {'__name__': 'test_module'}\n    \n    mock_loader = MagicMock()\n    mock_loader.get_source = MagicMock(side_effect=ImportError)\n    \n    frame = type('Frame', (), {'f_globals': mock_globals, 'f_code': mock_code})()\n    \n    # Mock the utils module to simulate UTF-8 content\n    with patch('pysnooper.tracer.utils.file_reading_errors') as mock_errors:\n        with patch('builtins.open') as mock_open:\n            # Simulate reading a UTF-8 encoded file with emoji characters\n            utf8_content = 'def hello_world():\\n    return \"Hello \u4e16\u754c \ud83c\udf0d\"'\n            mock_open.return_value.__enter__.return_value.read.return_value = utf8_content.encode('utf-8')\n            \n            # Call the function under test\n            result = pysnooper.tracer.get_source_from_frame(frame)\n            \n            # Verify that UTF-8 encoding was used (not ASCII) by checking if emoji is preserved\n            assert '\ud83c\udf0d' in result, f\"Expected UTF-8 emoji to be preserved, but got: {result}\"\n            assert '\u4e16\u754c' in result, f\"Expected Chinese characters to be preserved, but got: {result}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1358,
+     "tokens_out": 376,
+     "seconds": 11.08,
+     "verify_seconds": 2.6
+    },
+    "verdict": {
+     "instance_id": "case_023",
+     "finding_id": "case_023-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:06:55"
+}

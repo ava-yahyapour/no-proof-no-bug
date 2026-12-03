@@ -1,0 +1,119 @@
+{
+ "instance_id": "clean_032",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:15:54",
+ "static": {
+  "ruff": [],
+  "pylint": [
+   {
+    "finding_id": "clean_032-pylint1",
+    "file": "pysnooper/tracer.py",
+    "line": 50,
+    "description": "redundant-u-string-prefix: The u prefix for strings is no longer necessary in Python >=3.0",
+    "reasoning": "",
+    "test_code": null,
+    "retrieved": []
+   }
+  ]
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_032-f1",
+    "file": "pysnooper/tracer.py",
+    "line": 50,
+    "description": "The return value is a unicode string literal (u'...') which may not be available in Python 3 where all strings are unicode by default.",
+    "reasoning": "In Python 3, the u-prefix is unnecessary and can cause syntax errors if the file doesn't declare 'from __future__ import unicode_literals'. The old code explicitly handled Python 2's bytes vs unicode distinction, but the new code assumes a string type that might not exist in the target environment.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 565,
+   "tokens_out": 125,
+   "seconds": 3.92
+  }
+ },
+ "tests": {
+  "clean_032-f1": {
+   "rag": {
+    "test_code": "import sys\nfrom unittest.mock import patch, MagicMock\nfrom pysnooper.tracer import UnavailableSource\n\ndef test_unavailable_source_returns_string():\n    \"\"\"\n    Test that UnavailableSource.__getitem__ returns a string.\n    \n    Expected behavior: The method should return the string 'SOURCE IS UNAVAILABLE'.\n    In Python 3, this must be a regular str (unicode), not bytes.\n    \"\"\"\n    # Create an instance of UnavailableSource\n    source = UnavailableSource()\n    \n    # Call __getitem__ with any valid index\n    result = source.__getitem__(0)\n    \n    # Assert that the result is a string (str type in Python 3)\n    assert isinstance(result, str), \"Result should be a str instance\"\n    \n    # Assert that the content matches the expected literal\n    assert result == 'SOURCE IS UNAVAILABLE', \"Result should contain the correct message\"\n",
+    "retrieved": [
+     "pysnooper/third_party/six.py::python_2_unicode_compatible",
+     "pysnooper/tracer.py::get_source_from_frame",
+     "pysnooper/pysnooper.py::snoop",
+     "pysnooper/tracer.py::Tracer",
+     "README.md#0:PySnooper - Never use print for debugging again #"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2454,
+     "tokens_out": 215,
+     "seconds": 9.6,
+     "verify_seconds": 2.63
+    },
+    "verdict": {
+     "instance_id": "clean_032",
+     "finding_id": "clean_032-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/tracer.py\n  line: 50\n  description: The return value is a unicode string literal (u'...') which may not be available in Python 3 where all strings are unicode by default.\n  reasoning: In Python 3, the u-prefix is unnecessary and can cause syntax errors if the file doesn't declare 'from __future__ import unicode_literals'. The old code explicitly handled Python 2's bytes vs unicode distinction, but the new code assumes a string type that might not exist in the target environment.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/tracer.py, class UnavailableSource, method __getitem__\n  49 |     def __getitem__(self, i):\n  50 |         return u'SOURCE IS UNAVAILABLE'\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/third_party/six.py::python_2_unicode_compatible\ndef python_2_unicode_compatible(klass):\n    \"\"\"\n    A decorator that defines __unicode__ and __str__ methods under Python 2.\n    Under Python 3 it does nothing.\n\n    To support Python 2 and 3 with a single code base, define a __str__ method\n    returning text and apply this decorator to the class.\n    \"\"\"\n    if PY2:\n        if '__str__' not in klass.__dict__:\n            raise ValueError(\"@python_2_unicode_compatible cannot be applied \"\n                             \"to %s because it doesn't define __str__().\" %\n                             klass.__name__)\n        klass.__unicode__ = klass.__str__\n        klass.__str__ = lambda self: self.__unicode__().encode('utf-8')\n    return klass\n\n# code: pysnooper/tracer.py::get_source_from_frame\ndef get_source_from_frame(frame):\n    module_name = frame.f_globals.get('__name__') or ''\n    if module_name:\n        try:\n            return source_cache_by_module_name[module_name]\n        except KeyError:\n            pass\n    file_name = frame.f_code.co_filename\n    if file_name:\n        try:\n            return source_cache_by_file_name[file_name]\n        except KeyError:\n            pass\n    function = frame.f_code.co_name\n    loader = frame.f_globals.get('__loader__')\n\n    source = None\n    if hasattr(loader, 'get_source'):\n        try:\n            source = loader.get_source(module_name)\n        except ImportError:\n            pass\n        if source is not None:\n            source = source.splitlines()\n    if source is None:\n        ipython_filename_match = ipython_filename_pattern.match(file_name)\n        if ipython_filename_match:\n            entry_number = int(ipython_filename_match.group(1))\n            try:\n                import IPython\n                ipython_shell = IPython.get_ipython()\n                ((_, _, source_chunk),) = ipython_shell.history_manager. \\\n                                  get_range(0, entry_number, entry_number + 1)\n                source = source_chunk.splitlines()\n            except Exception:\n                pass\n        else:\n            try:\n                with open(file_name, 'rb') as fp:\n                    source = fp.read().splitlines()\n            except (OSError, IOError):\n                pass\n    if source is None:\n        source = UnavailableSource()\n\n    # If we just read the source from a file, or if the loader did not\n    # apply tokenize.detect_encoding to decode the source into a\n    # string, then we should do that ourselves.\n    if isinstance(source[0], bytes):\n        encoding = 'ascii'\n        for line in source[:2]:\n            # File coding may be specified. Match pattern from PEP-263\n            # (https://www.python.org/dev/peps/pep-0263/)\n            match = re.search(br'coding[:=]\\s*([-\\w.]+)', line)\n            if match:\n                encoding = match.group(1).decode('ascii')\n                break\n        source = [six.text_type(sline, encoding, 'replace') for sline in\n                  source]\n\n\n# code: pysnooper/pysnooper.py::snoop\ndef snoop(output=None, variables=(), depth=1, prefix=''):\n    '''\n    Snoop on the function, writing everything it's doing to stderr.\n\n    This is useful for debugging.\n\n    When you decorate a function with `@pysnooper.snoop()`, you'll get a log of\n    every line that ran in the function and a play-by-play of every local\n    variable that changed.\n\n    If stderr is not easily accessible for you, you can redirect the output to\n    a file::\n\n        @pysnooper.snoop('/my/log/file.log')\n\n    See values of some variables that aren't local variables::\n\n        @pysnooper.snoop(variables=('foo.bar', 'self.whatever'))\n\n    Show snoop lines for functions that your function calls::\n\n        @pysnooper.snoop(depth=2)\n\n    Start all snoop lines with a prefix, to grep for them easily::\n\n        @pysnooper.snoop(prefix='ZZZ ')\n\n    '''\n    write = get_write_function(output)\n    @decorator.decorator\n    def decorate(function, *args, **kwargs):\n        target_code_object = function.__code__\n        with Tracer(target_code_object=target_code_object,\n                    write=write, variables=variables,\n                    depth=depth, prefix=prefix):\n            return function(*args, **kwargs)\n\n    return decorate\n\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    def __init__(self, target_code_object, write, variables=(), depth=1,\n                 prefix=''):\n        self.target_code_object = target_code_object\n        self._write = write\n        self.variables = variables\n        self.frame_to_old_local_reprs = collections.defaultdict(lambda: {})\n        self.frame_to_local_reprs = collections.defaultdict(lambda: {})\n        self.depth = depth\n        self.prefix = prefix\n        assert self.depth >= 1\n\n    def write(self, s):\n        s = '{self.prefix}{s}\\n'.format(**locals())\n        if isinstance(s, bytes): # Python 2 compatibility\n            s = s.decode()\n        self._write(s)\n\n    def __enter__(self):\n        self.original_trace_function = sys.gettrace()\n        sys.settrace(self.trace)\n\n    def __exit__(self, exc_type, exc_value, exc_traceback):\n        sys.settrace(self.original_trace_function)\n\n\n    def trace(self, frame, event, arg):\n\n        ### Checking whether we should trace this line: #######################\n        #                                                                     #\n        # We should trace this line either if it's in the decorated function,\n        # or the user asked to go a few levels deeper and we're within that\n        # number of levels deeper.\n\n        if frame.f_code is not self.target_code_object:\n            if self.depth == 1:\n                # We did the most common and quickest check above, because the\n                # trace function runs so incredibly often, therefore it's\n                # crucial to hyper-optimize it for the common case.\n                return self.trace\n            else:\n                _frame_candidate = frame\n                for i in range(1, self.depth):\n                    _frame_candidate = _frame_candidate.f_back\n                    if _frame_candidate is None:\n                        return self.trace\n                    elif _frame_candidate.f_code is self.target_code_object:\n                        indent = ' ' * 4 * i\n                        break\n                else:\n                    return self.trace\n        else:\n            indent = ''\n        #                                                                     #\n        ### Finished checking whether we should trace this line. ##############\n\n        ### Reporting newish and modified variables: ##########################\n        #                                                                     #\n        self.frame_to_old_local_reprs[frame] = old_local_reprs = \\\n                                               self.frame_to_local_reprs[frame]\n\n# doc: README.md#0:PySnooper - Never use print for debugging again #\n# PySnooper - Never use print for debugging again #\n\n[![Travis CI](https://img.shields.io/travis/cool-RR/PySnooper/master.svg)](https://travis-ci.org/cool-RR/PySnooper)\n\n**PySnooper** is a poor man's debugger.\n\nYou're trying to figure out why your Python code isn't doing what you think it should be doing. You'd love to use a full-fledged debugger with breakpoints and watches, but you can't be bothered to set one up right now.\n\nYou want to know which lines are running and which aren't, and what the values of the local variables are.\n\nMost people would use `print` lines, in strategic locations, some of them showing the values of variables.\n\n**PySnooper** lets you do the same, except instead of carefully crafting the right `print` lines, you just add one decorator line to the function you're interested in. You'll get a play-by-play log of your function, including which lines ran and   when, and exactly when local variables were changed.\n\nWhat makes **PySnooper** stand out from all other code intelligence tools? You can use it in your shitty, sprawling enterprise codebase without having to do any setup. Just slap the decorator on, as shown below, and redirect the output to a dedicated log file by specifying its path as the first argument.\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_tracer_unavailable_source():\n    \"\"\"Test that UnavailableSource returns a string compatible with Python 3.\"\"\"\n    from pysnooper.tracer import UnavailableSource\n    source = UnavailableSource()\n    result = source['0']\n    # In Python 3, strings are unicode by default; the return value should be a str.\n    assert isinstance(result, str), f\"Expected str type, got {type(result)}\"\n    assert result == 'SOURCE IS UNAVAILABLE', f\"Expected 'SOURCE IS UNAVAILABLE', got '{result}'\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 569,
+     "tokens_out": 136,
+     "seconds": 4.19,
+     "verify_seconds": 2.41
+    },
+    "verdict": {
+     "instance_id": "clean_032",
+     "finding_id": "clean_032-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    }
+   },
+   "retry": {
+    "test_code": "import sys\nfrom unittest.mock import patch, MagicMock\nfrom pysnooper.tracer import UnavailableSource\n\ndef test_unavailable_source_returns_string():\n    \"\"\"\n    Test that UnavailableSource.__getitem__ returns a string.\n    \n    Expected behavior: The method should return the string 'SOURCE IS UNAVAILABLE'.\n    In Python 3, this must be a regular str (unicode), not bytes.\n    \"\"\"\n    # Create an instance of UnavailableSource\n    source = UnavailableSource()\n    \n    # Call __getitem__ with any valid index\n    result = source.__getitem__(0)\n    \n    # Assert that the result is a string (str type in Python 3)\n    assert isinstance(result, str), \"Result should be a str instance\"\n    \n    # Assert that the content matches the expected literal\n    assert result == 'SOURCE IS UNAVAILABLE', \"Result should contain the correct message\"\n    \n    # Additional check: ensure it's not bytes (which would happen if u'...' was interpreted as bytes in some contexts)\n    assert not isinstance(result, bytes), \"Result should not be bytes\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2877,
+     "tokens_out": 261,
+     "seconds": 10.48,
+     "verify_seconds": 2.43
+    },
+    "verdict": {
+     "instance_id": "clean_032",
+     "finding_id": "clean_032-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:16:30"
+}

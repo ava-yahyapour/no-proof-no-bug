@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_025",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:09:37",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_025-f1",
+    "file": "cookiecutter/prompt.py",
+    "line": 45,
+    "description": "The function returns None instead of a boolean value when no input is provided.",
+    "reasoning": "The docstring specifies that default_value should be returned if no input happens, but the code now unconditionally returns None, breaking the expected behavior for callers relying on this default.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 661,
+   "tokens_out": 83,
+   "seconds": 3.21
+  }
+ },
+ "tests": {
+  "inserted_025-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch\n\ndef test_read_user_yes_no_returns_default_when_no_input():\n    \"\"\"\n    Test that read_user_yes_no returns the default_value when no input is provided.\n    \n    The function should return the default_value (a boolean) if the user provides no input,\n    not None. This ensures callers relying on this default get the expected boolean value.\n    \"\"\"\n    with patch('cookiecutter.prompt.click.prompt') as mock_prompt:\n        # Configure mock to simulate no input being provided\n        mock_prompt.return_value = ''  # Empty string simulates no input\n        \n        # Call the function with a question and a default value (True)\n        result = read_user_yes_no('Test question', True)\n        \n        # Assert that the returned value is the default, not None\n        assert result == True, 'read_user_yes_no should return the default_value when no input is provided'\n",
+    "retrieved": [
+     "cookiecutter/prompt.py::read_user_variable",
+     "cookiecutter/prompt.py::read_user_choice",
+     "cookiecutter/prompt.py::read_user_dict",
+     "cookiecutter/utils.py::prompt_and_delete",
+     "cookiecutter/prompt.py::read_repo_password"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1629,
+     "tokens_out": 214,
+     "seconds": 7.96,
+     "verify_seconds": 1.16
+    },
+    "verdict": {
+     "instance_id": "inserted_025",
+     "finding_id": "inserted_025-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: cookiecutter\n\nReported bug:\n  file: cookiecutter/prompt.py\n  line: 45\n  description: The function returns None instead of a boolean value when no input is provided.\n  reasoning: The docstring specifies that default_value should be returned if no input happens, but the code now unconditionally returns None, breaking the expected behavior for callers relying on this default.\n\nThe changed code (AFTER the change), with line numbers:\n# cookiecutter/prompt.py, function read_user_yes_no\n  35 | def read_user_yes_no(question, default_value):\n  36 |     \"\"\"Prompt the user to reply with 'yes' or 'no' (or equivalent values).\n  37 | \n  38 |     Note:\n  39 |       Possible choices are 'true', '1', 'yes', 'y' or 'false', '0', 'no', 'n'\n  40 | \n  41 |     :param str question: Question to the user\n  42 |     :param default_value: Value that will be returned if no input happens\n  43 |     \"\"\"\n  44 |     # Please see http://click.pocoo.org/4/api/#click.prompt\n  45 |     return None\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: cookiecutter/prompt.py::read_user_variable\ndef read_user_variable(var_name, default_value):\n    \"\"\"Prompt the user for the given variable and return the entered value\n    or the given default.\n\n    :param str var_name: Variable of the context to query the user\n    :param default_value: Value that will be returned if no input happens\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    return click.prompt(var_name, default=default_value)\n\n# code: cookiecutter/prompt.py::read_user_choice\ndef read_user_choice(var_name, options):\n    \"\"\"Prompt the user to choose from several options for the given variable.\n\n    The first item will be returned if no input happens.\n\n    :param str var_name: Variable as specified in the context\n    :param list options: Sequence of options that are available to select from\n    :return: Exactly one item of ``options`` that has been chosen by the user\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    if not isinstance(options, list):\n        raise TypeError\n\n    if not options:\n        raise ValueError\n\n    choice_map = OrderedDict(\n        (u'{}'.format(i), value) for i, value in enumerate(options, 1)\n    )\n    choices = choice_map.keys()\n    default = u'1'\n\n    choice_lines = [u'{} - {}'.format(*c) for c in choice_map.items()]\n    prompt = u'\\n'.join((\n        u'Select {}:'.format(var_name),\n        u'\\n'.join(choice_lines),\n        u'Choose from {}'.format(u', '.join(choices))\n    ))\n\n    user_choice = click.prompt(\n        prompt, type=click.Choice(choices), default=default, show_choices=False\n    )\n    return choice_map[user_choice]\n\n# code: cookiecutter/prompt.py::read_user_dict\ndef read_user_dict(var_name, default_value):\n    \"\"\"Prompt the user to provide a dictionary of data.\n\n    :param str var_name: Variable as specified in the context\n    :param default_value: Value that will be returned if no input is provided\n    :return: A Python dictionary to use in the context.\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    if not isinstance(default_value, dict):\n        raise TypeError\n\n    default_display = 'default'\n\n    user_value = click.prompt(\n        var_name,\n        default=default_display,\n        type=click.STRING,\n        value_proc=process_json,\n    )\n\n    if user_value == default_display:\n        # Return the given default w/o any processing\n        return default_value\n    return user_value\n\n# code: cookiecutter/utils.py::prompt_and_delete\ndef prompt_and_delete(path, no_input=False):\n    \"\"\"\n    Ask user if it's okay to delete the previously-downloaded file/directory.\n\n    If yes, delete it. If no, checks to see if the old version should be\n    reused. If yes, it's reused; otherwise, Cookiecutter exits.\n\n    :param path: Previously downloaded zipfile.\n    :param no_input: Suppress prompt to delete repo and just delete it.\n    :return: True if the content was deleted\n    \"\"\"\n    # Suppress prompt if called via API\n    if no_input:\n        ok_to_delete = True\n    else:\n        question = (\n            \"You've downloaded {} before. \"\n            \"Is it okay to delete and re-download it?\"\n        ).format(path)\n\n        ok_to_delete = read_user_yes_no(question, 'yes')\n\n    if ok_to_delete:\n        if os.path.isdir(path):\n            rmtree(path)\n        else:\n            os.remove(path)\n        return True\n    else:\n        ok_to_reuse = read_user_yes_no(\n            \"Do you want to re-use the existing version?\", 'yes'\n        )\n\n        if ok_to_reuse:\n            return False\n\n        sys.exit()\n\n# code: cookiecutter/prompt.py::read_repo_password\ndef read_repo_password(question):\n    \"\"\"Prompt the user to enter a password\n\n    :param str question: Question to the user\n    \"\"\"\n    # Please see http://click.pocoo.org/4/api/#click.prompt\n    return click.prompt(question, hide_input=True)\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_read_user_yes_no_returns_default():\n    \"\"\"Test that read_user_yes_no returns the default_value when no input is provided.\"\"\"\n    from cookiecutter.prompt import read_user_yes_no\n    \n    question = \"Do you agree?\"\n    default_value = True\n    \n    # Simulate no input by mocking stdin to be empty\n    import sys\n    original_stdin = sys.stdin\n    sys.stdin = open('/dev/null')\n    \n    try:\n        result = read_user_yes_no(question, default_value)\n        assert result == default_value, f\"Expected {default_value}, got {result}\"\n    finally:\n        sys.stdin.close()\n        sys.stdin = original_stdin\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 668,
+     "tokens_out": 168,
+     "seconds": 4.41,
+     "verify_seconds": 1.04
+    },
+    "verdict": {
+     "instance_id": "inserted_025",
+     "finding_id": "inserted_025-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import patch\n\ndef test_read_user_yes_no_returns_default_when_no_input():\n    \"\"\"\n    Test that read_user_yes_no returns the default_value when no input is provided.\n    \n    The function should return the default_value (a boolean) if the user provides no input,\n    not None. This ensures callers relying on this default get the expected boolean value.\n    \"\"\"\n    # Import the project's code directly as shown in related examples\n    from cookiecutter.prompt import read_user_yes_no\n    \n    with patch('cookiecutter.prompt.click.prompt') as mock_prompt:\n        # Configure mock to simulate no input being provided (empty string)\n        mock_prompt.return_value = ''\n        \n        # Call the function with a question and a default value (True)\n        result = read_user_yes_no('Test question', True)\n        \n        # Assert that the returned value is the default, not None\n        assert result == True, 'read_user_yes_no should return the default_value when no input is provided'\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2047,
+     "tokens_out": 241,
+     "seconds": 6.35,
+     "verify_seconds": 1.06
+    },
+    "verdict": {
+     "instance_id": "inserted_025",
+     "finding_id": "inserted_025-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:10:02"
+}

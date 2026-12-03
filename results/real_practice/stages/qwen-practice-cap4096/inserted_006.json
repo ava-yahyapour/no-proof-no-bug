@@ -1,0 +1,119 @@
+{
+ "instance_id": "inserted_006",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T00:57:02",
+ "static": {
+  "ruff": [],
+  "pylint": [
+   {
+    "finding_id": "inserted_006-pylint1",
+    "file": "pysnooper/utils.py",
+    "line": 66,
+    "description": "redundant-u-string-prefix: The u prefix for strings is no longer necessary in Python >=3.0",
+    "reasoning": "",
+    "test_code": null,
+    "retrieved": []
+   }
+  ]
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_006-f1",
+    "file": "pysnooper/utils.py",
+    "line": 66,
+    "description": "The slice `string[:(left - 1)]` excludes one character from the intended left portion when `max_length` is even.",
+    "reasoning": "When max_length is even (e.g., 10), left becomes 3 and right becomes 4. The original code correctly sliced up to index 2 (exclusive) and took the last 4 characters, preserving a total of 7 characters plus '...'. The new code slices up to index 1 (exclusive), losing one character from the left side, resulting in only 6 characters instead of 7.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 580,
+   "tokens_out": 147,
+   "seconds": 4.5
+  }
+ },
+ "tests": {
+  "inserted_006-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom pysnooper.utils import truncate, MAX_VARIABLE_LENGTH\n\ndef test_truncate_even_max_length():\n    \"\"\"\n    Test that truncate correctly preserves characters when max_length is even.\n    \n    When max_length is 10 (even), the function should:\n    - Take left = (10 - 3) // 2 = 3 characters from the start\n    - Take right = 10 - 3 - 3 = 4 characters from the end\n    - Format as: first 3 chars + '...' + last 4 chars = total 8 chars + 3 dots = 11 chars\n    \n    The bug causes left to be 2 instead of 3 when max_length is even, losing one character.\n    This test asserts the correct behavior where we get exactly 10 characters (7 data + 3 dots).\n    \"\"\"\n    # Use a string long enough to trigger truncation\n    input_string = 'a' * 20\n    \n    # max_length is 10 (even), so the bug affects this case\n    result = truncate(input_string, MAX_VARIABLE_LENGTH)\n    \n    # Expected: first 3 chars + '...' + last 4 chars = 3 + 3 + 4 = 10 characters\n    expected = 'aaa...aaaa'\n    assert result == expected, f\"Expected '{expected}' but got '{result}'\"\n",
+    "retrieved": [
+     "README.md#1:Example #",
+     "README.md#0:PySnooper - Never use print for debugging again #",
+     "pysnooper/utils.py::get_shortish_repr",
+     "README.md#4:Advanced Usage #",
+     "pysnooper/tracer.py::get_source_from_frame"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2758,
+     "tokens_out": 321,
+     "seconds": 12.67,
+     "verify_seconds": 2.49
+    },
+    "verdict": {
+     "instance_id": "inserted_006",
+     "finding_id": "inserted_006-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/utils.py\n  line: 66\n  description: The slice `string[:(left - 1)]` excludes one character from the intended left portion when `max_length` is even.\n  reasoning: When max_length is even (e.g., 10), left becomes 3 and right becomes 4. The original code correctly sliced up to index 2 (exclusive) and took the last 4 characters, preserving a total of 7 characters plus '...'. The new code slices up to index 1 (exclusive), losing one character from the left side, resulting in only 6 characters instead of 7.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/utils.py, function truncate\n  62 | def truncate(string, max_length):\n  63 |     if len(string) > max_length:\n  64 |         left = (max_length - 3) // 2\n  65 |         right = max_length - 3 - left\n  66 |         string = u'{}...{}'.format(string[:(left - 1)], string[-right:])\n  67 |     return string\n\nRelated code and existing tests from the project (copy their imports and style):\n# doc: README.md#1:Example #\n# Example #\n\nWe're writing a function that converts a number to binary, by returning a list of bits. Let's snoop on it by adding the `@pysnooper.snoop()` decorator:\n\n```python\nimport pysnooper\n\n@pysnooper.snoop()\ndef number_to_bits(number):\n    if number:\n        bits = []\n        while number:\n            number, remainder = divmod(number, 2)\n            bits.insert(0, remainder)\n        return bits\n    else:\n        return [0]\n\nnumber_to_bits(6)\n```\nThe output to stderr is:\n\n```\nStarting var:.. number = 6\n15:29:11.327032 call         4 def number_to_bits(number):\n15:29:11.327032 line         5     if number:\n15:29:11.327032 line         6         bits = []\nNew var:....... bits = []\n15:29:11.327032 line         7         while number:\n15:29:11.327032 line         8             number, remainder = divmod(number, 2)\nNew var:....... remainder = 0\nModified var:.. number = 3\n15:29:11.327032 line         9             bits.insert(0, remainder)\nModified var:.. bits = [0]\n15:29:11.327032 line         7         while number:\n15:29:11.327032 line         8             number, remainder = divmod(number, 2)\nModified var:.. number = 1\nModified var:.. remainder = 1\n15:29:11.327032 line         9             bits.insert(0, remainder)\nModified var:.. bits = [1, 0]\n15:29:11.327032 line         7         while number:\n15:29:11.327032 line         8             number, remainder = divmod(number, 2)\nModified var:.. number = 0\n15:29:11.327032 line         9             bits.insert(0, remainder)\nModified var:.. bits = [1, 1, 0]\n15:29:11.327032 line         7         while number:\n15:29:11.327032 line        10         return bits\n15:29:11.327032 return      10         return bits\nReturn value:.. [1, 1, 0]\n```\n\nOr if you don't want to trace an entire function, you can wrap the relevant part in a `with` block:\n\n```python\nimport pysnooper\nimport random\n\ndef foo():\n    lst = []\n    for i in range(10):\n        lst.append(random.randrange(1, 1000))\n\n    with pysnooper.snoop():\n        lower = min(lst)\n        upper = max(lst)\n        mid = (lower + upper) / 2\n        print(lower, mid, upper)\n\nfoo()\n```\n\nwhich outputs something like:\n\n```\nNew var:....... i = 9\nNew var:....... lst = [681, 267, 74, 832, 284, 678, ...]\n09:37:35.881721 line        10         lower = min(lst)\nNew var:....... lower = 74\n09:37:35.882137 line        11         upper = max(lst)\nNew var:....... upper = 832\n09:37:35.882304 line        12         mid = (lower + upper) / 2\n74 453.0 832\nNew var:....... mid = 453.0\n09:37:35.882486 line        13         print(lower, mid, upper)\n```\n\n# doc: README.md#0:PySnooper - Never use print for debugging again #\n# PySnooper - Never use print for debugging again #\n\n[![Travis CI](https://img.shields.io/travis/cool-RR/PySnooper/master.svg)](https://travis-ci.org/cool-RR/PySnooper)\n\n**PySnooper** is a poor man's debugger.\n\nYou're trying to figure out why your Python code isn't doing what you think it should be doing. You'd love to use a full-fledged debugger with breakpoints and watches, but you can't be bothered to set one up right now.\n\nYou want to know which lines are running and which aren't, and what the values of the local variables are.\n\nMost people would use `print` lines, in strategic locations, some of them showing the values of variables.\n\n**PySnooper** lets you do the same, except instead of carefully crafting the right `print` lines, you just add one decorator line to the function you're interested in. You'll get a play-by-play log of your function, including which lines ran and   when, and exactly when local variables were changed.\n\nWhat makes **PySnooper** stand out from all other code intelligence tools? You can use it in your shitty, sprawling enterprise codebase without having to do any setup. Just slap the decorator on, as shown below, and redirect the output to a dedicated log file by specifying its path as the first argument.\n\n# code: pysnooper/utils.py::get_shortish_repr\ndef get_shortish_repr(item):\n    try:\n        r = repr(item)\n    except Exception:\n        r = 'REPR FAILED'\n    r = r.replace('\\r', '').replace('\\n', '')\n    r = truncate(r, MAX_VARIABLE_LENGTH)\n    return r\n\n# doc: README.md#4:Advanced Usage #\n# Advanced Usage #\n\n`watch_explode` will automatically guess how to expand the expression passed to it based on its class. You can be more specific by using one of the following classes:\n\n```python\nimport pysnooper\n\n@pysnooper.snoop(watch=(\n    pysnooper.Attrs('x'),    # attributes\n    pysnooper.Keys('y'),     # mapping (e.g. dict) items\n    pysnooper.Indices('z'),  # sequence (e.g. list/tuple) items\n))\n```\n\nExclude specific keys/attributes/indices with the `exclude` parameter, e.g. `Attrs('x', exclude=('_foo', '_bar'))`.\n\nAdd a slice after `Indices` to only see the values within that slice, e.g. `Indices('z')[-3:]`.\n\n# code: pysnooper/tracer.py::get_source_from_frame\ndef get_source_from_frame(frame):\n    globs = frame.f_globals or {}\n    module_name = globs.get('__name__')\n    file_name = frame.f_code.co_filename\n    cache_key = (module_name, file_name)\n    try:\n        return source_cache[cache_key]\n    except KeyError:\n        pass\n    loader = globs.get('__loader__')\n\n    source = None\n    if hasattr(loader, 'get_source'):\n        try:\n            source = loader.get_source(module_name)\n        except ImportError:\n            pass\n        if source is not None:\n            source = source.splitlines()\n    if source is None:\n        ipython_filename_match = ipython_filename_pattern.match(file_name)\n        if ipython_filename_match:\n            entry_number = int(ipython_filename_match.group(1))\n            try:\n                import IPython\n                ipython_shell = IPython.get_ipython()\n                ((_, _, source_chunk),) = ipython_shell.history_manager. \\\n                                  get_range(0, entry_number, entry_number + 1)\n                source = source_chunk.splitlines()\n            except Exception:\n                pass\n        else:\n            try:\n                with open(file_name, 'rb') as fp:\n                    source = fp.read().splitlines()\n            except utils.file_reading_errors:\n                pass\n    if source is None:\n        source = UnavailableSource()\n\n    # If we just read the source from a file, or if the loader did not\n    # apply tokenize.detect_encoding to decode the source into a\n    # string, then we should do that ourselves.\n    if isinstance(source[0], bytes):\n        encoding = 'utf-8'\n        for line in source[:2]:\n            # File coding may be specified. Match pattern from PEP-263\n            # (https://www.python.org/dev/peps/pep-0263/)\n            match = re.search(br'coding[:=]\\s*([-\\w.]+)', line)\n            if match:\n                encoding = match.group(1).decode('ascii')\n                break\n        source = [pycompat.text_type(sline, encoding, 'replace') for sline in\n                  source]\n\n    source_cache[cache_key] = source\n    return source\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_truncate_even_max_length():\n    \"\"\"Test that truncate preserves correct character count when max_length is even.\n\n    When max_length is even (e.g., 10), the function should split the string such that:\n    - left = (10 - 3) // 2 = 3\n    - right = 10 - 3 - 3 = 4\n    - The slice string[:(left - 1)] becomes string[:2], taking characters at indices 0 and 1.\n    - The suffix string[-right:] takes the last 4 characters.\n    - Total length should be 2 (from left) + 4 (from right) + 3 ('...') = 9 characters.\n\n    This test verifies that the buggy behavior (losing one character from the left side) is avoided.\n    \"\"\"\n    string = \"0123456789\"\n    max_length = 10\n    \n    # Expected: 2 chars from left + 4 chars from right + 3 dots = 9 total\n    expected_result = \"01...6789\"\n    \n    assert len(expected_result) == 9, f\"Expected length 9, got {len(expected_result)}\"\n    assert expected_result == string[:2] + \"...\" + string[-4:], f\"Expected '{expected_result}', got '{string[:2] + '...' + string[-4:]}'\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 652,
+     "tokens_out": 330,
+     "seconds": 8.94,
+     "verify_seconds": 2.33
+    },
+    "verdict": {
+     "instance_id": "inserted_006",
+     "finding_id": "inserted_006-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom pysnooper.utils import truncate, MAX_VARIABLE_LENGTH\n\ndef test_truncate_even_max_length():\n    \"\"\"\n    Test that truncate correctly preserves characters when max_length is even.\n    \n    When max_length is 10 (even), the function should:\n    - Take left = (10 - 3) // 2 = 3 characters from the start\n    - Take right = 10 - 3 - 3 = 4 characters from the end\n    - Format as: first 3 chars + '...' + last 4 chars = total 8 chars + 3 dots = 11 chars\n    \n    The bug causes left to be 2 instead of 3 when max_length is even, losing one character.\n    This test asserts the correct behavior where we get exactly 10 characters (7 data + 3 dots).\n    \"\"\"\n    # Use a string long enough to trigger truncation\n    input_string = 'a' * 20\n    \n    # max_length is 10 (even), so the bug affects this case\n    result = truncate(input_string, MAX_VARIABLE_LENGTH)\n    \n    # Expected: first 3 chars + '...' + last 4 chars = 3 + 3 + 4 = 10 characters\n    expected = 'aaa...aaaa'\n    assert result == expected, f\"Expected '{expected}' but got '{result}'\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3279,
+     "tokens_out": 322,
+     "seconds": 13.87,
+     "verify_seconds": 2.59
+    },
+    "verdict": {
+     "instance_id": "inserted_006",
+     "finding_id": "inserted_006-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T00:57:49"
+}

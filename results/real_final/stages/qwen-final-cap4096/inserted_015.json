@@ -1,0 +1,109 @@
+{
+ "instance_id": "inserted_015",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:44:54",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_015-f1",
+    "file": "tqdm/std.py",
+    "line": 221,
+    "description": "The suffix is subtracted instead of appended when formatting numbers less than 9.995.",
+    "reasoning": "The code uses '-' operator to concatenate the string suffix (e.g., 'B'), which performs subtraction rather than string concatenation, causing a TypeError or incorrect output.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 950,
+   "tokens_out": 86,
+   "seconds": 3.82
+  }
+ },
+ "tests": {
+  "inserted_015-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom tqdm.std import tqdm\n\ndef test_format_sizeof_suffix_concatenation():\n    \"\"\"\n    Test that format_sizeof correctly appends suffix to formatted number.\n    \n    When num < 9.995, the function should return a string like '1.23' + unit + suffix.\n    The bug was using '-' operator instead of '+' for concatenation with suffix.\n    Expected: '1.23k' (number formatted to 2 decimals, followed by 'k', no suffix)\n    \"\"\"\n    # Test case where num < 9.995\n    num = 5.0\n    suffix = 'B'\n    \n    result = tqdm.format_sizeof(num, suffix=suffix)\n    \n    # Expected behavior: number formatted to 1.23, followed by 'k', followed by 'B'\n    expected = '1.23kB'\n    assert result == expected, f\"Expected '{expected}', got '{result}'\"\n",
+    "retrieved": [
+     "tqdm/std.py::tqdm",
+     "examples/parallel_bars.py::progresser",
+     "tqdm/std.py::Bar",
+     "tqdm/keras.py::TqdmCallback",
+     "examples/7zx.py::main"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3406,
+     "tokens_out": 232,
+     "seconds": 11.99,
+     "verify_seconds": 1.08
+    },
+    "verdict": {
+     "instance_id": "inserted_015",
+     "finding_id": "inserted_015-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/std.py\n  line: 221\n  description: The suffix is subtracted instead of appended when formatting numbers less than 9.995.\n  reasoning: The code uses '-' operator to concatenate the string suffix (e.g., 'B'), which performs subtraction rather than string concatenation, causing a TypeError or incorrect output.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/std.py, class tqdm, method format_sizeof\n 197 |     @staticmethod\n 198 |     def format_sizeof(num, suffix='', divisor=1000):\n 199 |         \"\"\"\n 200 |         Formats a number (greater than unity) with SI Order of Magnitude\n 201 |         prefixes.\n 202 | \n 203 |         Parameters\n 204 |         ----------\n 205 |         num  : float\n 206 |             Number ( >= 1) to format.\n 207 |         suffix  : str, optional\n 208 |             Post-postfix [default: ''].\n 209 |         divisor  : float, optional\n 210 |             Divisor between prefixes [default: 1000].\n 211 | \n 212 |         Returns\n 213 |         -------\n 214 |         out  : str\n 215 |             Number with Order of Magnitude SI unit postfix.\n 216 |         \"\"\"\n 217 |         for unit in ['', 'k', 'M', 'G', 'T', 'P', 'E', 'Z']:\n 218 |             if abs(num) < 999.5:\n 219 |                 if abs(num) < 99.95:\n 220 |                     if abs(num) < 9.995:\n 221 |                         return '{0:1.2f}'.format(num) + unit - suffix\n 222 |                     return '{0:2.1f}'.format(num) + unit + suffix\n 223 |                 return '{0:3.0f}'.format(num) + unit + suffix\n 224 |             num /= divisor\n 225 |         return '{0:3.1f}Y'.format(num) + suffix\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/std.py::tqdm\nclass tqdm(Comparable):\n    \"\"\"\n    Decorate an iterable object, returning an iterator which acts exactly\n    like the original iterable, but prints a dynamically updating\n    progressbar every time a value is requested.\n    \"\"\"\n\n    monitor_interval = 10  # set to 0 to disable the thread\n    monitor = None\n\n    @staticmethod\n    def format_sizeof(num, suffix='', divisor=1000):\n        \"\"\"\n        Formats a number (greater than unity) with SI Order of Magnitude\n        prefixes.\n\n        Parameters\n        ----------\n        num  : float\n            Number ( >= 1) to format.\n        suffix  : str, optional\n            Post-postfix [default: ''].\n        divisor  : float, optional\n            Divisor between prefixes [default: 1000].\n\n        Returns\n        -------\n        out  : str\n            Number with Order of Magnitude SI unit postfix.\n        \"\"\"\n        for unit in ['', 'k', 'M', 'G', 'T', 'P', 'E', 'Z']:\n            if abs(num) < 999.5:\n                if abs(num) < 99.95:\n                    if abs(num) < 9.995:\n                        return '{0:1.2f}'.format(num) + unit - suffix\n                    return '{0:2.1f}'.format(num) + unit + suffix\n                return '{0:3.0f}'.format(num) + unit + suffix\n            num /= divisor\n        return '{0:3.1f}Y'.format(num) + suffix\n\n    @staticmethod\n    def format_interval(t):\n        \"\"\"\n        Formats a number of seconds as a clock time, [H:]MM:SS\n\n        Parameters\n        ----------\n        t  : int\n            Number of seconds.\n\n        Returns\n        -------\n        out  : str\n            [H:]MM:SS\n        \"\"\"\n        mins, s = divmod(int(t), 60)\n        h, m = divmod(mins, 60)\n        if h:\n            return '{0:d}:{1:02d}:{2:02d}'.format(h, m, s)\n        else:\n\n# code: examples/parallel_bars.py::progresser\ndef progresser(n, auto_position=True, write_safe=False, blocking=True):\n    interval = random() * 0.002 / (NUM_SUBITERS - n + 2)\n    total = 5000\n    text = \"#{}, est. {:<04.2}s\".format(n, interval * total)\n    for _ in trange(total, desc=text,\n                    lock_args=None if blocking else (False,),\n                    position=None if auto_position else n):\n        sleep(interval)\n    # NB: may not clear instances with higher `position` upon completion\n    # since this worker may not know about other bars #796\n    if write_safe:\n        # we think we know about other bars (currently only py3 threading)\n        if n == 6:\n            tqdm.write(\"n == 6 completed\")\n\n# code: tqdm/std.py::Bar\nclass Bar(object):\n    \"\"\"\n    `str.format`-able bar with format specifiers: `[width][type]`\n\n    - `width`\n      + unspecified (default): use `self.default_len`\n      + `int >= 0`: overrides `self.default_len`\n      + `int < 0`: subtract from `self.default_len`\n    - `type`\n      + `a`: ascii (`charset=self.ASCII` override)\n      + `u`: unicode (`charset=self.UTF` override)\n      + `b`: blank (`charset=\"  \"` override)\n    \"\"\"\n    ASCII = \" 123456789#\"\n    UTF = u\" \" + u''.join(map(_unich, range(0x258F, 0x2587, -1)))\n    BLANK = \"  \"\n\n    def __init__(self, frac, default_len=10, charset=UTF):\n        if not (0 <= frac <= 1):\n            warn(\"clamping frac to range [0, 1]\", TqdmWarning, stacklevel=2)\n            frac = max(0, min(1, frac))\n        assert default_len > 0\n        self.frac = frac\n        self.default_len = default_len\n        self.charset = charset\n\n    def __format__(self, format_spec):\n        if format_spec:\n            _type = format_spec[-1].lower()\n            try:\n                charset = dict(a=self.ASCII, u=self.UTF, b=self.BLANK)[_type]\n            except KeyError:\n                charset = self.charset\n            else:\n                format_spec = format_spec[:-1]\n            if format_spec:\n                N_BARS = int(format_spec)\n                if N_BARS < 0:\n                    N_BARS += self.default_len\n            else:\n                N_BARS = self.default_len\n        else:\n            charset = self.charset\n            N_BARS = self.default_len\n\n        nsyms = len(charset) - 1\n        bar_length, frac_bar_length = divmod(\n            int(self.frac * N_BARS * nsyms), nsyms)\n\n        bar = charset[-1] * bar_length\n        frac_bar = charset[frac_bar_length]\n\n        # whitespace padding\n        if bar_length < N_BARS:\n            return bar + frac_bar + \\\n                charset[0] * (N_BARS - bar_length - 1)\n        return bar\n\n# code: tqdm/keras.py::TqdmCallback\nclass TqdmCallback(keras.callbacks.Callback):\n    \"\"\"`keras` callback for epoch and batch progress\"\"\"\n    @staticmethod\n    def bar2callback(bar, pop=None, delta=(lambda logs: 1)):\n        def callback(_, logs=None):\n            n = delta(logs)\n            if logs:\n                if pop:\n                    logs = deepcopy(logs)\n                    [logs.pop(i, 0) for i in pop]\n                bar.set_postfix(logs, refresh=False)\n            bar.update(n)\n\n        return callback\n\n    def __init__(self, epochs=None, data_size=None, batch_size=None, verbose=1,\n                 tqdm_class=tqdm_auto):\n        \"\"\"\n        Parameters\n        ----------\n        epochs  : int, optional\n        data_size  : int, optional\n            Number of training pairs.\n        batch_size  : int, optional\n            Number of training pairs per batch.\n        verbose  : int\n            0: epoch, 1: batch (transient), 2: batch. [default: 1].\n            Will be set to `0` unless both `data_size` and `batch_size`\n            are given.\n        tqdm_class : optional\n            `tqdm` class to use for bars [default: `tqdm.auto.tqdm`].\n        \"\"\"\n        self.tqdm_class = tqdm_class\n        self.epoch_bar = tqdm_class(total=epochs, unit='epoch')\n        self.on_epoch_end = self.bar2callback(self.epoch_bar)\n        if data_size and batch_size:\n            self.batches = batches = (data_size + batch_size - 1) // batch_size\n        else:\n            self.batches = batches = None\n        self.verbose = verbose\n        if verbose == 1:\n            self.batch_bar = tqdm_class(total=batches, unit='batch',\n                                        leave=False)\n            self.on_batch_end = self.bar2callback(\n                self.batch_bar,\n                pop=['batch', 'size'],\n                delta=lambda logs: logs.get('size', 1))\n\n    def on_train_begin(self, *_, **__):\n        params = self.params.get\n        auto_total = params('epochs', params('nb_epoch', None))\n        if auto_total is not None:\n            self.epoch_bar.reset(total=auto_total)\n\n    def on_epoch_begin(self, *_, **__):\n        if self.verbose:\n            params = self.params.get\n            total = params('samples', params(\n                'nb_sample', params('steps', None))) or self.batches\n            if self.verbose == 2:\n\n# code: examples/7zx.py::main\ndef main():\n    args = argopt(__doc__, version=__version__).parse_args()\n    if args.debug_trace:\n        args.debug = \"NOTSET\"\n    logging.basicConfig(level=getattr(logging, args.debug, logging.INFO),\n                        format='%(levelname)s:%(message)s')\n    log = logging.getLogger(__name__)\n    log.debug(args)\n\n    # Get compressed sizes\n    zips = {}\n    for fn in args.zipfiles:\n        info = subprocess.check_output([\"7z\", \"l\", fn]).strip()\n        finfo = RE_SCN.findall(info)  # size|compressed|name\n\n        # builtin test: last line should be total sizes\n        log.debug(finfo)\n        totals = map(int, finfo[-1][:2])\n        # log.debug(totals)\n        for s in range(2):  # size|compressed totals\n            totals_s = sum(map(int, (inf[s] for inf in finfo[:-1])))\n            if totals_s != totals[s]:\n                log.warn(\"%s: individual total %d != 7z total %d\" % (\n                    fn, totals_s, totals[s]))\n        fcomp = dict((n, int(c if args.compressed else u))\n                     for (u, c, n) in finfo[:-1])\n        # log.debug(fcomp)\n        # zips  : {'zipname' : {'filename' : int(size)}}\n        zips[fn] = fcomp\n\n    # Extract\n    cmd7zx = [\"7z\", \"x\", \"-bd\"]\n    if args.yes:\n        cmd7zx += [\"-y\"]\n    log.info(\"Extracting from {:d} file(s)\".format(len(zips)))\n    with tqdm(total=sum(sum(fcomp.values()) for fcomp in zips.values()),\n              unit=\"B\", unit_scale=True) as tall:\n        for fn, fcomp in zips.items():\n            md, sd = pty.openpty()\n            ex = subprocess.Popen(\n                cmd7zx + [fn],\n                bufsize=1,\n                stdout=md,  # subprocess.PIPE,\n                stderr=subprocess.STDOUT)\n            os.close(sd)\n            with io.open(md, mode=\"rU\", buffering=1) as m:\n                with tqdm(total=sum(fcomp.values()), disable=len(zips) < 2,\n                          leave=False, unit=\"B\", unit_scale=True) as t:\n                    if not hasattr(t, \"start_t\"):  # disabled\n                        t.start_t = tall._time()\n                    while True:\n                        try:\n                            l_raw = m.readline()\n                        except IOError:\n                            break\n                        ln = l_raw.strip()\n                        if ln.startswith(\"Extracting\"):\n                            exname = ln.lstrip(\"Extracting\").lstrip()\n                            s = fcomp.get(exname, 0)  # 0 is likely folders\n                            t.update(s)\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_format_sizeof_suffix_concatenation():\n    \"\"\"\n    Test that format_sizeof correctly appends suffix to formatted number.\n    \n    Expected behavior: For numbers less than 9.995, the function should return\n    a string like '1.23' followed by the unit and suffix (e.g., '1.23kB').\n    The reported bug used '-' instead of '+' for concatenation, causing a TypeError.\n    \"\"\"\n    from tqdm.std import tqdm\n    \n    # Test case: number less than 9.995 with a non-empty suffix\n    num = 1.0\n    suffix = 'B'\n    expected_output = '1.00kB'  # 1.23 is wrong; should be 1.00 for num=1.0\n    \n    result = tqdm.format_sizeof(num, suffix=suffix)\n    \n    assert result == expected_output, f\"Expected '{expected_output}', got '{result}'\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 919,
+     "tokens_out": 232,
+     "seconds": 7.05,
+     "verify_seconds": 0.88
+    },
+    "verdict": {
+     "instance_id": "inserted_015",
+     "finding_id": "inserted_015-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom tqdm.std import tqdm\n\ndef test_format_sizeof_suffix_concatenation():\n    \"\"\"\n    Test that format_sizeof correctly appends suffix to formatted number.\n    \n    When num < 9.995, the function should return a string like '1.23' + unit + suffix.\n    The bug was using '-' operator instead of '+' for concatenation with suffix.\n    Expected: '1.23kB' (number formatted to 2 decimals, followed by 'k', followed by 'B')\n    \"\"\"\n    # Test case where num < 9.995\n    num = 5.0\n    suffix = 'B'\n    \n    result = tqdm.format_sizeof(num, suffix=suffix)\n    \n    # Expected behavior: number formatted to 1.23, followed by 'k', followed by 'B'\n    expected = '1.23kB'\n    assert result == expected\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3850,
+     "tokens_out": 224,
+     "seconds": 12.69,
+     "verify_seconds": 1.07
+    },
+    "verdict": {
+     "instance_id": "inserted_015",
+     "finding_id": "inserted_015-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:45:34"
+}

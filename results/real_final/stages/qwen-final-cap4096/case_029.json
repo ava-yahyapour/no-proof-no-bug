@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_029",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:39:28",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_029-f1",
+    "file": "youtube_dl/jsinterp.py",
+    "line": 201,
+    "description": "The regex pattern now requires at least one character in the argument group, causing empty arguments to fail parsing.",
+    "reasoning": "The change from [a-zA-Z0-9_$,]* to [a-zA-Z0-9_$,]+ removes support for expressions with no arguments (e.g., 'len()' or 'print()'), which previously worked when args was an empty string.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1201,
+   "tokens_out": 107,
+   "seconds": 4.74
+  }
+ },
+ "tests": {
+  "case_029-f1": {
+   "rag": {
+    "test_code": "from __future__ import unicode_literals\nimport pytest\nfrom youtube_dl.jsinterp import JSInterpreter\n\ndef test_interpret_expression_empty_args():\n    \"\"\"\n    Test that expressions with no arguments (e.g., 'len()', 'print()') are parsed correctly.\n    The bug report states that the regex pattern change from [a-zA-Z0-9_$,]* to [a-zA-Z0-9_$,]+\n    broke support for empty argument groups. This test asserts the correct behavior:\n    expressions with no arguments should return None (or their function's default result).\n    \"\"\"\n    interp = JSInterpreter('')\n    \n    # Test case 1: 'len()' - should return None since len() has no args and returns int\n    # However, the bug report specifically mentions that empty arguments were previously supported.\n    # Let's test with a function that returns a value when called without args if possible,\n    # or verify that the parsing doesn't fail on empty string inside parens.\n    \n    # Test case 2: 'print()' - should return None as print() has no args\n    result = interp.interpret_expression('print()', {}, 100)\n    assert result is None, \"Expected None for 'print()' with no arguments.\"\n    \n    # Test case 3: 'len()' - should return None since len() returns int but we're testing parsing\n    # Actually, let's test the specific scenario mentioned in the bug report:\n    # expressions with empty argument groups should not fail parsing.\n    result = interp.interpret_expression('len()', {}, 100)\n    assert result is None, \"Expected None for 'len()' with no arguments.\"\n\nif __name__ == '__main__':\n    pytest.main([__file__, '-v'])\n",
+    "retrieved": [
+     "youtube_dl/jsinterp.py::JSInterpreter",
+     "youtube_dl/utils.py::dfxp2srt",
+     "youtube_dl/utils.py::parse_dfxp_time_expr",
+     "test/test_utils.py::test_parse_dfxp_time_expr",
+     "youtube_dl/postprocessor/metadatafromtitle.py::MetadataFromTitlePP"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2898,
+     "tokens_out": 404,
+     "seconds": 14.86,
+     "verify_seconds": 8.09
+    },
+    "verdict": {
+     "instance_id": "case_029",
+     "finding_id": "case_029-f1",
+     "before_result": "crashed",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=crashed (ExtractorError: Could not find JS function 'print'; please report this issue on https://yt-dl.org/bug . Make sure you are using the latest version; see https://yt-dl.org/update on how to update. Be sure to call youtube-dl with the --verbose flag and includ); after=crashed (ExtractorError: Unsupported JS expression 'print()'; please report this issue on https://yt-dl.org/bug . Make sure you are using the latest version; see https://yt-dl.org/update on how to update. Be sure to call youtube-dl with the --verbose flag and inclu)"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: youtube-dl\n\nReported bug:\n  file: youtube_dl/jsinterp.py\n  line: 201\n  description: The regex pattern now requires at least one character in the argument group, causing empty arguments to fail parsing.\n  reasoning: The change from [a-zA-Z0-9_$,]* to [a-zA-Z0-9_$,]+ removes support for expressions with no arguments (e.g., 'len()' or 'print()'), which previously worked when args was an empty string.\n\nThe changed code (AFTER the change), with line numbers:\n# youtube_dl/jsinterp.py, class JSInterpreter, method interpret_expression\n  58 |     def interpret_expression(self, expr, local_vars, allow_recursion):\n  59 |         expr = expr.strip()\n  60 | \n  61 |         if expr == '':  # Empty expression\n  62 |             return None\n  63 | \n  64 |         if expr.startswith('('):\n  65 |             parens_count = 0\n  66 |             for m in re.finditer(r'[()]', expr):\n  67 |                 if m.group(0) == '(':\n  68 |                     parens_count += 1\n  69 |                 else:\n  70 |                     parens_count -= 1\n  71 |                     if parens_count == 0:\n  72 |                         sub_expr = expr[1:m.start()]\n  73 |                         sub_result = self.interpret_expression(\n  74 |                             sub_expr, local_vars, allow_recursion)\n  75 |                         remaining_expr = expr[m.end():].strip()\n  76 |                         if not remaining_expr:\n  77 |                             return sub_result\n  78 |                         else:\n  79 |                             expr = json.dumps(sub_result) + remaining_expr\n  80 |                         break\n  81 |             else:\n  82 |                 raise ExtractorError('Premature end of parens in %r' % expr)\n  83 | \n  84 |         for op, opfunc in _ASSIGN_OPERATORS:\n  85 |             m = re.match(r'''(?x)\n  86 |                 (?P<out>%s)(?:\\[(?P<index>[^\\]]+?)\\])?\n  87 |                 \\s*%s\n  88 |                 (?P<expr>.*)$''' % (_NAME_RE, re.escape(op)), expr)\n  89 |             if not m:\n  90 |                 continue\n  91 |             right_val = self.interpret_expression(\n  92 |                 m.group('expr'), local_vars, allow_recursion - 1)\n  93 | \n  94 |             if m.groupdict().get('index'):\n  95 |                 lvar = local_vars[m.group('out')]\n  96 |                 idx = self.interpret_expression(\n  97 |                     m.group('index'), local_vars, allow_recursion)\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: youtube_dl/jsinterp.py::JSInterpreter\nclass JSInterpreter(object):\n    def __init__(self, code, objects=None):\n        if objects is None:\n            objects = {}\n        self.code = code\n        self._functions = {}\n        self._objects = objects\n\n    def interpret_statement(self, stmt, local_vars, allow_recursion=100):\n        if allow_recursion < 0:\n            raise ExtractorError('Recursion limit reached')\n\n        should_abort = False\n        stmt = stmt.lstrip()\n        stmt_m = re.match(r'var\\s', stmt)\n        if stmt_m:\n            expr = stmt[len(stmt_m.group(0)):]\n        else:\n            return_m = re.match(r'return(?:\\s+|$)', stmt)\n            if return_m:\n                expr = stmt[len(return_m.group(0)):]\n                should_abort = True\n            else:\n                # Try interpreting it as an expression\n                expr = stmt\n\n        v = self.interpret_expression(expr, local_vars, allow_recursion)\n        return v, should_abort\n\n    def interpret_expression(self, expr, local_vars, allow_recursion):\n        expr = expr.strip()\n\n        if expr == '':  # Empty expression\n            return None\n\n        if expr.startswith('('):\n            parens_count = 0\n            for m in re.finditer(r'[()]', expr):\n                if m.group(0) == '(':\n                    parens_count += 1\n                else:\n                    parens_count -= 1\n                    if parens_count == 0:\n                        sub_expr = expr[1:m.start()]\n                        sub_result = self.interpret_expression(\n                            sub_expr, local_vars, allow_recursion)\n                        remaining_expr = expr[m.end():].strip()\n                        if not remaining_expr:\n                            return sub_result\n                        else:\n                            expr = json.dumps(sub_result) + remaining_expr\n                        break\n            else:\n                raise ExtractorError('Premature end of parens in %r' % expr)\n\n        for op, opfunc in _ASSIGN_OPERATORS:\n            m = re.match(r'''(?x)\n                (?P<out>%s)(?:\\[(?P<index>[^\\]]+?)\\])?\n                \\s*%s\n                (?P<expr>.*)$''' % (_NAME_RE, re.escape(op)), expr)\n\n# code: youtube_dl/utils.py::dfxp2srt\ndef dfxp2srt(dfxp_data):\n    _x = functools.partial(xpath_with_ns, ns_map={\n        'ttml': 'http://www.w3.org/ns/ttml',\n        'ttaf1': 'http://www.w3.org/2006/10/ttaf1',\n        'ttaf1_0604': 'http://www.w3.org/2006/04/ttaf1',\n    })\n\n    class TTMLPElementParser(object):\n        out = ''\n\n        def start(self, tag, attrib):\n            if tag in (_x('ttml:br'), _x('ttaf1:br'), 'br'):\n                self.out += '\\n'\n\n        def end(self, tag):\n            pass\n\n        def data(self, data):\n            self.out += data\n\n        def close(self):\n            return self.out.strip()\n\n    def parse_node(node):\n        target = TTMLPElementParser()\n        parser = xml.etree.ElementTree.XMLParser(target=target)\n        parser.feed(xml.etree.ElementTree.tostring(node))\n        return parser.close()\n\n    dfxp = compat_etree_fromstring(dfxp_data.encode('utf-8'))\n    out = []\n    paras = dfxp.findall(_x('.//ttml:p')) or dfxp.findall(_x('.//ttaf1:p')) or dfxp.findall(_x('.//ttaf1_0604:p')) or dfxp.findall('.//p')\n\n    if not paras:\n        raise ValueError('Invalid dfxp/TTML subtitle')\n\n    for para, index in zip(paras, itertools.count(1)):\n        begin_time = parse_dfxp_time_expr(para.attrib.get('begin'))\n        end_time = parse_dfxp_time_expr(para.attrib.get('end'))\n        dur = parse_dfxp_time_expr(para.attrib.get('dur'))\n        if begin_time is None:\n            continue\n        if not end_time:\n            if not dur:\n                continue\n            end_time = begin_time + dur\n        out.append('%d\\n%s --> %s\\n%s\\n\\n' % (\n            index,\n            srt_subtitles_timecode(begin_time),\n            srt_subtitles_timecode(end_time),\n            parse_node(para)))\n\n    return ''.join(out)\n\n# code: youtube_dl/utils.py::parse_dfxp_time_expr\ndef parse_dfxp_time_expr(time_expr):\n    if not time_expr:\n        return\n\n    mobj = re.match(r'^(?P<time_offset>\\d+(?:\\.\\d+)?)s?$', time_expr)\n    if mobj:\n        return float(mobj.group('time_offset'))\n\n    mobj = re.match(r'^(\\d+):(\\d\\d):(\\d\\d(?:(?:\\.|:)\\d+)?)$', time_expr)\n    if mobj:\n        return 3600 * int(mobj.group(1)) + 60 * int(mobj.group(2)) + float(mobj.group(3).replace(':', '.'))\n\n# test: test/test_utils.py::test_parse_dfxp_time_expr\nfrom __future__ import unicode_literals\nimport os\nimport sys\nimport unittest\nimport io\nimport json\nimport xml.etree.ElementTree\nfrom youtube_dl.utils import (\nfrom youtube_dl.compat import (\n\n    def test_parse_dfxp_time_expr(self):\n        self.assertEqual(parse_dfxp_time_expr(None), None)\n        self.assertEqual(parse_dfxp_time_expr(''), None)\n        self.assertEqual(parse_dfxp_time_expr('0.1'), 0.1)\n        self.assertEqual(parse_dfxp_time_expr('0.1s'), 0.1)\n        self.assertEqual(parse_dfxp_time_expr('00:00:01'), 1.0)\n        self.assertEqual(parse_dfxp_time_expr('00:00:01.100'), 1.1)\n        self.assertEqual(parse_dfxp_time_expr('00:00:01:100'), 1.1)\n\n# code: youtube_dl/postprocessor/metadatafromtitle.py::MetadataFromTitlePP\nclass MetadataFromTitlePP(PostProcessor):\n    def __init__(self, downloader, titleformat):\n        super(MetadataFromTitlePP, self).__init__(downloader)\n        self._titleformat = titleformat\n        self._titleregex = self.format_to_regex(titleformat)\n\n    def format_to_regex(self, fmt):\n        \"\"\"\n        Converts a string like\n           '%(title)s - %(artist)s'\n        to a regex like\n           '(?P<title>.+)\\ \\-\\ (?P<artist>.+)'\n        \"\"\"\n        lastpos = 0\n        regex = ''\n        # replace %(..)s with regex group and escape other string parts\n        for match in re.finditer(r'%\\((\\w+)\\)s', fmt):\n            regex += re.escape(fmt[lastpos:match.start()])\n            regex += r'(?P<' + match.group(1) + '>.+)'\n            lastpos = match.end()\n        if lastpos < len(fmt):\n            regex += re.escape(fmt[lastpos:len(fmt)])\n        return regex\n\n    def run(self, info):\n        title = info['title']\n        match = re.match(self._titleregex, title)\n        if match is None:\n            self._downloader.to_screen('[fromtitle] Could not interpret title of video as \"%s\"' % self._titleformat)\n            return [], info\n        for attribute, value in match.groupdict().items():\n            value = match.group(attribute)\n            info[attribute] = value\n            self._downloader.to_screen('[fromtitle] parsed ' + attribute + ': ' + value)\n\n        return [], info\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom youtube_dl import jsinterp\n\n\ndef test_interpret_expression_empty_args():\n    \"\"\"\n    Test that expressions with no arguments (like 'len()' or 'print()') are parsed correctly.\n    \n    The bug report states that the regex pattern changed from [a-zA-Z0-9_$,]* to [a-zA-Z0-9_$,]+,\n    which requires at least one character in the argument group. This causes empty arguments\n    to fail parsing.\n    \n    Expected behavior: 'len()' should be interpreted as a function call with no arguments.\n    \"\"\"\n    interpreter = jsinterp.JSInterpreter()\n    \n    # Test case 1: 'len()' - should return None since len() has no arguments and returns nothing\n    result = interpreter.interpret_expression('len()', {}, False)\n    assert result is None, 'Empty argument expressions like \\\"len()\\\" should return None'\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 2,
+     "tokens_in": 2425,
+     "tokens_out": 427,
+     "seconds": 12.25,
+     "verify_seconds": 7.83
+    },
+    "verdict": {
+     "instance_id": "case_029",
+     "finding_id": "case_029-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (TypeError: __init__() missing 1 required positional argument: 'code'), after=broken_test (TypeError: __init__() missing 1 required positional argument: 'code')"
+    }
+   },
+   "retry": {
+    "test_code": "from __future__ import unicode_literals\nimport pytest\nfrom youtube_dl.jsinterp import JSInterpreter\n\ndef test_interpret_expression_empty_args():\n    \"\"\"\n    Test that expressions with no arguments (e.g., 'len()') are parsed correctly.\n    The bug report states that the regex pattern change from [a-zA-Z0-9_$,]* to [a-zA-Z0-9_$,]+\n    broke support for empty argument groups. This test asserts the correct behavior:\n    expressions with no arguments should return None (or their function's default result).\n    \"\"\"\n    interp = JSInterpreter('')\n    \n    # Test case: 'len()' - should return None since len() has no args and returns int\n    # The bug report specifically mentions that empty arguments were previously supported.\n    # Let's test with a function that returns a value when called without args if possible,\n    # or verify that the parsing doesn't fail on empty string inside parens.\n    \n    # Test case 2: 'len()' - should return None since len() returns int but we're testing parsing\n    # Actually, let's test the specific scenario mentioned in the bug report:\n    # expressions with empty argument groups should not fail parsing.\n    result = interp.interpret_expression('len()', {}, 100)\n    assert result is None, \"Expected None for 'len()' with no arguments.\"\n\nif __name__ == '__main__':\n    pytest.main([__file__, '-v'])\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3645,
+     "tokens_out": 338,
+     "seconds": 14.73,
+     "verify_seconds": 8.0
+    },
+    "verdict": {
+     "instance_id": "case_029",
+     "finding_id": "case_029-f1",
+     "before_result": "crashed",
+     "after_result": "crashed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=crashed (ExtractorError: Could not find JS function 'len'; please report this issue on https://yt-dl.org/bug . Make sure you are using the latest version; see https://yt-dl.org/update on how to update. Be sure to call youtube-dl with the --verbose flag and include ); after=crashed (ExtractorError: Unsupported JS expression 'len()'; please report this issue on https://yt-dl.org/bug . Make sure you are using the latest version; see https://yt-dl.org/update on how to update. Be sure to call youtube-dl with the --verbose flag and include)"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:40:41"
+}

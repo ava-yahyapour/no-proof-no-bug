@@ -1,0 +1,31 @@
+{"instance_id":"case_006","system":"pylint","findings":[{"finding_id":"case_006-pylint1","file":"pysnooper/tracer.py","line":133,"description":"unspecified-encoding: Using open without explicitly specifying an encoding","reasoning":"","test_code":null,"retrieved":[]},{"finding_id":"case_006-pylint2","file":"pysnooper/tracer.py","line":383,"description":"possibly-unused-variable: Possibly unused variable 'return_value_repr'","reasoning":"","test_code":null,"retrieved":[]}],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"case_007","system":"pylint","findings":[{"finding_id":"case_007-pylint1","file":"pysnooper/pysnooper.py","line":26,"description":"unspecified-encoding: Using open without explicitly specifying an encoding","reasoning":"","test_code":null,"retrieved":[]},{"finding_id":"case_007-pylint2","file":"pysnooper/pysnooper.py","line":26,"description":"undefined-variable: Undefined variable 'output_path'","reasoning":"","test_code":null,"retrieved":[]}],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"case_018","system":"pylint","findings":[{"finding_id":"case_018-pylint1","file":"cookiecutter/generate.py","line":85,"description":"unspecified-encoding: Using open without explicitly specifying an encoding","reasoning":"","test_code":null,"retrieved":[]}],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"case_019","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"case_020","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"case_021","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"case_023","system":"pylint","findings":[{"finding_id":"case_023-pylint1","file":"pysnooper/tracer.py","line":133,"description":"unspecified-encoding: Using open without explicitly specifying an encoding","reasoning":"","test_code":null,"retrieved":[]}],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_001","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_002","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_003","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_004","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_005","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_008","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_009","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_010","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_026","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_028","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_029","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_030","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_031","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"clean_032","system":"pylint","findings":[{"finding_id":"clean_032-pylint1","file":"pysnooper/tracer.py","line":50,"description":"redundant-u-string-prefix: The u prefix for strings is no longer necessary in Python >=3.0","reasoning":"","test_code":null,"retrieved":[]}],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_006","system":"pylint","findings":[{"finding_id":"inserted_006-pylint1","file":"pysnooper/utils.py","line":66,"description":"redundant-u-string-prefix: The u prefix for strings is no longer necessary in Python >=3.0","reasoning":"","test_code":null,"retrieved":[]}],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_007","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_008","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_009","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_010","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_021","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_022","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_023","system":"pylint","findings":[{"finding_id":"inserted_023-pylint1","file":"cookiecutter/prompt.py","line":78,"description":"redundant-u-string-prefix: The u prefix for strings is no longer necessary in Python >=3.0","reasoning":"","test_code":null,"retrieved":[]}],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_024","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}
+{"instance_id":"inserted_025","system":"pylint","findings":[],"usage":{"model":null,"llm_calls":0,"tokens_in":0,"tokens_out":0,"seconds":0.0}}

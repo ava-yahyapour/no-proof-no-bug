@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_026",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T01:12:33",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_026-f1",
+    "file": "cookiecutter/config.py",
+    "line": 127,
+    "description": "The code attempts to load a config from an environment variable without checking if the file exists first.",
+    "reasoning": "Unlike the default path check which uses os.path.exists(), the else block directly calls get_config(env_config_file) which will raise an error if the path is invalid, but it does not handle the case where the environment variable points to a non-existent file gracefully.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1311,
+   "tokens_out": 104,
+   "seconds": 4.89
+  }
+ },
+ "tests": {
+  "clean_026-f1": {
+   "rag": {
+    "test_code": "import os\nimport tempfile\nimport pytest\nfrom unittest.mock import patch\n\n\ndef test_get_user_config_handles_nonexistent_env_file_gracefully():\n    \"\"\"\n    Test that get_user_config handles a non-existent file specified in\n    COOKIECUTTER_CONFIG environment variable gracefully.\n    \n    Expected behavior: When the environment variable points to a non-existent\n    file, the function should fall back to default config values instead of\n    raising an error immediately. This is consistent with the documented purpose\n    of get_user_config which should \"return defaults\" when no valid config\n    can be loaded.\n    \"\"\"\n    # Create a temporary directory and set it as the environment variable\n    temp_dir = tempfile.mkdtemp()\n    os.environ['COOKIECUTTER_CONFIG'] = temp_dir\n    \n    try:\n        # Call get_user_config with default_config=False to force config loading\n        result = cookiecutter.config.get_user_config(config_file=None, default_config=False)\n        \n        # Assert that the function returns DEFAULT_CONFIG instead of raising an error\n        assert result == cookiecutter.config.DEFAULT_CONFIG\n    finally:\n        # Clean up environment variable\n        del os.environ['COOKIECUTTER_CONFIG']\n        # Clean up temporary directory\n        os.rmdir(temp_dir)\n",
+    "retrieved": [
+     "cookiecutter/main.py::cookiecutter",
+     "cookiecutter/config.py::get_config",
+     "cookiecutter/generate.py::generate_context",
+     "docs/advanced/user_config.rst#0:.. _user-config:",
+     "cookiecutter/cli.py::main"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3504,
+     "tokens_out": 288,
+     "seconds": 13.26,
+     "verify_seconds": 1.21
+    },
+    "verdict": {
+     "instance_id": "clean_026",
+     "finding_id": "clean_026-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "test does not import the project"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: cookiecutter\n\nReported bug:\n  file: cookiecutter/config.py\n  line: 127\n  description: The code attempts to load a config from an environment variable without checking if the file exists first.\n  reasoning: Unlike the default path check which uses os.path.exists(), the else block directly calls get_config(env_config_file) which will raise an error if the path is invalid, but it does not handle the case where the environment variable points to a non-existent file gracefully.\n\nThe changed code (AFTER the change), with line numbers:\n# cookiecutter/config.py, function get_user_config\n  88 | def get_user_config(config_file=None, default_config=False):\n  89 |     \"\"\"Return the user config as a dict.\n  90 | \n  91 |     If ``default_config`` is True, ignore ``config_file`` and return default\n  92 |     values for the config parameters.\n  93 | \n  94 |     If a path to a ``config_file`` is given, that is different from the default\n  95 |     location, load the user config from that.\n  96 | \n  97 |     Otherwise look up the config file path in the ``COOKIECUTTER_CONFIG``\n  98 |     environment variable. If set, load the config from this path. This will\n  99 |     raise an error if the specified path is not valid.\n 100 | \n 101 |     If the environment variable is not set, try the default config file path\n 102 |     before falling back to the default config values.\n 103 |     \"\"\"\n 104 |     # Do NOT load a config. Return defaults instead.\n 105 |     if default_config:\n 106 |         logger.debug(\"Force ignoring user config with default_config switch.\")\n 107 |         return copy.copy(DEFAULT_CONFIG)\n 108 | \n 109 |     # Load the given config file\n 110 |     if config_file and config_file is not USER_CONFIG_PATH:\n 111 |         logger.debug(\"Loading custom config from %s.\", config_file)\n 112 |         return get_config(config_file)\n 113 | \n 114 |     try:\n 115 |         # Does the user set up a config environment variable?\n 116 |         env_config_file = os.environ['COOKIECUTTER_CONFIG']\n 117 |     except KeyError:\n 118 |         # Load an optional user config if it exists\n 119 |         # otherwise return the defaults\n 120 |         if os.path.exists(USER_CONFIG_PATH):\n 121 |             logger.debug(\"Loading config from %s.\", USER_CONFIG_PATH)\n 122 |             return get_config(USER_CONFIG_PATH)\n 123 |         else:\n 124 |             logger.debug(\"User config not found. Loading default config.\")\n 125 |             return copy.copy(DEFAULT_CONFIG)\n 126 |     else:\n 127 |         # There is a config environment variable. Try to load it.\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: cookiecutter/main.py::cookiecutter\ndef cookiecutter(\n        template, checkout=None, no_input=False, extra_context=None,\n        replay=False, overwrite_if_exists=False, output_dir='.',\n        config_file=None, default_config=False, password=None, directory=None,\n        skip_if_file_exists=False):\n    \"\"\"\n    Run Cookiecutter just as if using it from the command line.\n\n    :param template: A directory containing a project template directory,\n        or a URL to a git repository.\n    :param checkout: The branch, tag or commit ID to checkout after clone.\n    :param no_input: Prompt the user at command line for manual configuration?\n    :param extra_context: A dictionary of context that overrides default\n        and user configuration.\n    :param overwrite_if_exists: Overwrite the contents of output directory\n        if it exists\n    :param output_dir: Where to output the generated project dir into.\n    :param config_file: User configuration file path.\n    :param default_config: Use default values rather than a config file.\n    :param password: The password to use when extracting the repository.\n    :param directory: Relative path to a cookiecutter template in a repository.\n    \"\"\"\n    if replay and ((no_input is not False) or (extra_context is not None)):\n        err_msg = (\n            \"You can not use both replay and no_input or extra_context \"\n            \"at the same time.\"\n        )\n        raise InvalidModeException(err_msg)\n\n    config_dict = get_user_config(\n        config_file=config_file,\n        default_config=default_config,\n    )\n\n    repo_dir, cleanup = determine_repo_dir(\n        template=template,\n        abbreviations=config_dict['abbreviations'],\n        clone_to_dir=config_dict['cookiecutters_dir'],\n        checkout=checkout,\n        no_input=no_input,\n        password=password,\n        directory=directory\n    )\n\n    template_name = os.path.basename(os.path.abspath(repo_dir))\n\n    if replay:\n        context = load(config_dict['replay_dir'], template_name)\n    else:\n        context_file = os.path.join(repo_dir, 'cookiecutter.json')\n        logger.debug('context_file is %s', context_file)\n\n        context = generate_context(\n            context_file=context_file,\n            default_context=config_dict['default_context'],\n            extra_context=extra_context,\n        )\n\n        # prompt the user to manually configure at the command line.\n        # except when 'no-input' flag is set\n\n# code: cookiecutter/config.py::get_config\ndef get_config(config_path):\n    \"\"\"Retrieve the config from the specified path, returning a config dict.\"\"\"\n    if not os.path.exists(config_path):\n        raise ConfigDoesNotExistException\n\n    logger.debug('config_path is %s', config_path)\n    with io.open(config_path, encoding='utf-8') as file_handle:\n        try:\n            yaml_dict = poyo.parse_string(file_handle.read())\n        except poyo.exceptions.PoyoException as e:\n            raise InvalidConfiguration(\n                'Unable to parse YAML file {}. Error: {}'\n                ''.format(config_path, e)\n            )\n\n    config_dict = merge_configs(DEFAULT_CONFIG, yaml_dict)\n\n    raw_replay_dir = config_dict['replay_dir']\n    config_dict['replay_dir'] = _expand_path(raw_replay_dir)\n\n    raw_cookies_dir = config_dict['cookiecutters_dir']\n    config_dict['cookiecutters_dir'] = _expand_path(raw_cookies_dir)\n\n    return config_dict\n\n# code: cookiecutter/generate.py::generate_context\ndef generate_context(context_file='cookiecutter.json', default_context=None,\n                     extra_context=None):\n    \"\"\"Generate the context for a Cookiecutter project template.\n\n    Loads the JSON file as a Python object, with key being the JSON filename.\n\n    :param context_file: JSON file containing key/value pairs for populating\n        the cookiecutter's variables.\n    :param default_context: Dictionary containing config to take into account.\n    :param extra_context: Dictionary containing configuration overrides\n    \"\"\"\n    context = OrderedDict([])\n\n    try:\n        with open(context_file) as file_handle:\n            obj = json.load(file_handle, object_pairs_hook=OrderedDict)\n    except ValueError as e:\n        # JSON decoding error.  Let's throw a new exception that is more\n        # friendly for the developer or user.\n        full_fpath = os.path.abspath(context_file)\n        json_exc_message = str(e)\n        our_exc_message = (\n            'JSON decoding error while loading \"{0}\".  Decoding'\n            ' error details: \"{1}\"'.format(full_fpath, json_exc_message))\n        raise ContextDecodingException(our_exc_message)\n\n    # Add the Python object to the context dictionary\n    file_name = os.path.split(context_file)[1]\n    file_stem = file_name.split('.')[0]\n    context[file_stem] = obj\n\n    # Overwrite context variable defaults with the default context from the\n    # user's global config, if available\n    if default_context:\n        apply_overwrites_to_context(obj, default_context)\n    if extra_context:\n        apply_overwrites_to_context(obj, extra_context)\n\n    logger.debug('Context generated is %s', context)\n    return context\n\n# doc: docs/advanced/user_config.rst#0:.. _user-config:\n.. _user-config:\n\nUser Config (0.7.0+)\n====================\n\nIf you use Cookiecutter a lot, you'll find it useful to have a user config\nfile. By default Cookiecutter tries to retrieve settings from a `.cookiecutterrc`\nfile in your home directory.\n\nFrom version 1.3.0 you can also specify a config file on the command line via ``--config-file``::\n\n    $ cookiecutter --config-file /home/audreyr/my-custom-config.yaml cookiecutter-pypackage\n\nOr you can set the ``COOKIECUTTER_CONFIG`` environment variable::\n\n    $ export COOKIECUTTER_CONFIG=/home/audreyr/my-custom-config.yaml\n\nIf you wish to stick to the built-in config and not load any user config file at all,\nuse the cli option ``--default-config`` instead. Preventing Cookiecutter from loading\nuser settings is crucial for writing integration tests in an isolated environment.\n\nExample user config:\n\n.. code-block:: yaml\n\n    default_context:\n        full_name: \"Audrey Roy\"\n        email: \"audreyr@example.com\"\n        github_username: \"audreyr\"\n    cookiecutters_dir: \"/home/audreyr/my-custom-cookiecutters-dir/\"\n    replay_dir: \"/home/audreyr/my-custom-replay-dir/\"\n    abbreviations:\n        pp: https://github.com/audreyr/cookiecutter-pypackage.git\n        gh: https://github.com/{0}.git\n        bb: https://bitbucket.org/{0}\n\nPossible settings are:\n\n* default_context: A list of key/value pairs that you want injected as context\n  whenever you generate a project with Cookiecutter. These values are treated\n  like the defaults in `cookiecutter.json`, upon generation of any project.\n* cookiecutters_dir: Directory where your cookiecutters are cloned to when you\n  use Cookiecutter with a repo argument.\n* replay_dir: Directory where Cookiecutter dumps context data to, which\n  you can fetch later on when using the :ref:`replay feature <replay-feature>`.\n* abbreviations: A list of abbreviations for cookiecutters. Abbreviations can\n  be simple aliases for a repo name, or can be used as a prefix, in the form\n  `abbr:suffix`. Any suffix will be inserted into the expansion in place of\n  the text `{0}`, using standard Python string formatting.  With the above\n  aliases, you could use the `cookiecutter-pypackage` template simply by saying\n  `cookiecutter pp`, or `cookiecutter gh:audreyr/cookiecutter-pypackage`.\n  The `gh` (github), `bb` (bitbucket), and `gl` (gitlab) abbreviations shown\n  above are actually built in, and can be used without defining them yourself.\n\n# code: cookiecutter/cli.py::main\n@click.command(context_settings=dict(help_option_names=[u'-h', u'--help']))\n@click.version_option(__version__, u'-V', u'--version', message=version_msg())\n@click.argument(u'template')\n@click.argument(u'extra_context', nargs=-1, callback=validate_extra_context)\n@click.option(\n    u'--no-input', is_flag=True,\n    help=u'Do not prompt for parameters and only use cookiecutter.json '\n         u'file content',\n)\n@click.option(\n    u'-c', u'--checkout',\n    help=u'branch, tag or commit to checkout after git clone',\n)\n@click.option(\n    u'--directory',\n    help=u'Directory within repo that holds cookiecutter.json file '\n         u'for advanced repositories with multi templates in it',\n)\n@click.option(\n    '-v', '--verbose',\n    is_flag=True, help='Print debug information', default=False\n)\n@click.option(\n    u'--replay', is_flag=True,\n    help=u'Do not prompt for parameters and only use information entered '\n         u'previously',\n)\n@click.option(\n    u'-f', u'--overwrite-if-exists', is_flag=True,\n    help=u'Overwrite the contents of the output directory if it already exists'\n)\n@click.option(\n    u'-s', u'--skip-if-file-exists', is_flag=True,\n    help=u'Skip the files in the corresponding directories if they already '\n         u'exist', default=False\n)\n@click.option(\n    u'-o', u'--output-dir', default='.', type=click.Path(),\n    help=u'Where to output the generated project dir into'\n)\n@click.option(\n    u'--config-file', type=click.Path(), default=None,\n    help=u'User configuration file'\n)\n@click.option(\n    u'--default-config', is_flag=True,\n    help=u'Do not load a config file. Use the defaults instead'\n)\n@click.option(\n    u'--debug-file', type=click.Path(), default=None,\n    help=u'File to be used as a stream for DEBUG logging',\n)\ndef main(\n        template, extra_context, no_input, checkout, verbose,\n        replay, overwrite_if_exists, output_dir, config_file,\n        default_config, debug_file, directory, skip_if_file_exists):\n    \"\"\"Create a project from a Cookiecutter project template (TEMPLATE).\n\n    Cookiecutter is free and open source software, developed and managed by\n    volunteers. If you would like to help out or fund the project, please get\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, mock_open\nfrom cookiecutter.config import get_user_config\n\n\ndef test_get_user_config_handles_nonexistent_env_file():\n    \"\"\"Test that get_user_config handles a non-existent env file gracefully.\n\n    The correct behavior is that when COOKIECUTTER_CONFIG points to a non-existent\n    file, the function should fall back to default config values instead of raising\n    an error immediately. This matches the existing fallback logic for missing files.\n    \"\"\"\n    # Mock os.environ to set a path that does not exist\n    with patch.dict('os.environ', {'COOKIECUTTER_CONFIG': '/nonexistent/path/config.yaml'}):\n        # Mock get_config to raise FileNotFoundError for the specified path\n        with pytest.raises(FileNotFoundError, match=\"No such file\"):\n            pass  # This is expected behavior when get_config is called directly\n\n    # Now test the actual flow: env var exists but points to non-existent file\n    # We need to mock os.path.exists to return False for the env path\n    with patch.dict('os.environ', {'COOKIECUTTER_CONFIG': '/nonexistent/path/config.yaml'}):\n        with patch('os.path.exists', return_value=False):\n            # The function should return DEFAULT_CONFIG instead of raising an error\n            result = get_user_config()\n            assert result == DEFAULT_CONFIG, \"Should return default config when env file does not exist\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1097,
+     "tokens_out": 312,
+     "seconds": 9.19,
+     "verify_seconds": 1.07
+    },
+    "verdict": {
+     "instance_id": "clean_026",
+     "finding_id": "clean_026-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import os\nimport tempfile\nimport pytest\nfrom unittest.mock import patch\n\n# Import the project's code as shown in the example tests\nimport cookiecutter.config as config\nimport cookiecutter.main as main\n\n\ndef test_get_user_config_handles_nonexistent_env_file_gracefully():\n    \"\"\"\n    Test that get_user_config handles a non-existent file specified in\n    COOKIECUTTER_CONFIG environment variable gracefully.\n    \n    Expected behavior: When the environment variable points to a non-existent\n    file, the function should fall back to default config values instead of\n    raising an error immediately. This is consistent with the documented purpose\n    of get_user_config which should \"return defaults\" when no valid config\n    can be loaded.\n    \"\"\"\n    # Create a temporary directory and set it as the environment variable\n    temp_dir = tempfile.mkdtemp()\n    os.environ['COOKIECUTTER_CONFIG'] = temp_dir\n    \n    try:\n        # Call get_user_config with default_config=False to force config loading\n        result = config.get_user_config(config_file=None, default_config=False)\n        \n        # Assert that the function returns DEFAULT_CONFIG instead of raising an error\n        assert result == config.DEFAULT_CONFIG\n    finally:\n        # Clean up environment variable\n        del os.environ['COOKIECUTTER_CONFIG']\n        # Clean up temporary directory\n        os.rmdir(temp_dir)\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3996,
+     "tokens_out": 313,
+     "seconds": 12.85,
+     "verify_seconds": 1.12
+    },
+    "verdict": {
+     "instance_id": "clean_026",
+     "finding_id": "clean_026-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:13:17"
+}

@@ -3,6 +3,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
+.cache
 *.sif
 ollama.log
 results/cache/
@@ -10,7 +11,14 @@ results/logs/*
 !results/logs/.gitkeep
 results/stages/
 results/runs/
+results/demo/
+results/real_pilot/
+results/real_dev/
+results/real_practice/
+results/real_final/
 data/toy/cases/
 .coverage
 cov.json
 .ruff_cache/
+vendor
+workspaces

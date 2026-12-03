@@ -1,0 +1,87 @@
+{
+ "instance_id": "clean_002",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T00:53:39",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_002-f1",
+    "file": "pysnooper/tracer.py",
+    "line": 145,
+    "description": "The docstring now incorrectly implies that using 'with pysnooper.snoop():' logs every line and variable change in the same way as function decoration.",
+    "reasoning": "The original text only mentioned function decoration. The new sentence structure suggests both methods produce identical logging behavior ('you'll get a log of...'), but context managers typically only log entry/exit or specific events, not necessarily every line execution and local variable changes like decorators do.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1066,
+   "tokens_out": 120,
+   "seconds": 4.79
+  }
+ },
+ "tests": {
+  "clean_002-f1": {
+   "rag": {
+    "test_code": null,
+    "retrieved": [
+     "pysnooper/tracer.py::Tracer",
+     "README.md#2:Features #",
+     "README.md#0:PySnooper - Never use print for debugging again #",
+     "README.md#4:Advanced Usage #",
+     "tests/test_pysnooper.py::test_with_block"
+    ],
+    "usage": {
+     "llm_calls": 2,
+     "tokens_in": 6147,
+     "tokens_out": 1146,
+     "seconds": 32.72
+    },
+    "verdict": {
+     "verdict": "inconclusive",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": null,
+     "reason": "the model did not produce a valid test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/tracer.py\n  line: 145\n  description: The docstring now incorrectly implies that using 'with pysnooper.snoop():' logs every line and variable change in the same way as function decoration.\n  reasoning: The original text only mentioned function decoration. The new sentence structure suggests both methods produce identical logging behavior ('you'll get a log of...'), but context managers typically only log entry/exit or specific events, not necessarily every line execution and local variable changes like decorators do.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/tracer.py, class Tracer, method __init__\n 131 |     def __init__(\n 132 |             self,\n 133 |             output=None,\n 134 |             watch=(),\n 135 |             watch_explode=(),\n 136 |             depth=1,\n 137 |             prefix='',\n 138 |             overwrite=False,\n 139 |     ):\n 140 |         '''\n 141 |         Snoop on the function, writing everything it's doing to stderr.\n 142 | \n 143 |         This is useful for debugging.\n 144 | \n 145 |         When you decorate a function with `@pysnooper.snoop()`\n 146 |         or wrap a block of code in `with pysnooper.snoop():`, you'll get a log of\n 147 |         every line that ran in the function and a play-by-play of every local\n 148 |         variable that changed.\n 149 | \n 150 |         If stderr is not easily accessible for you, you can redirect the output to\n 151 |         a file::\n 152 | \n 153 |             @pysnooper.snoop('/my/log/file.log')\n 154 | \n 155 |         See values of some expressions that aren't local variables::\n 156 | \n 157 |             @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n 158 | \n 159 |         Expand values to see all their attributes or items of lists/dictionaries:\n 160 | \n 161 |             @pysnooper.snoop(watch_explode=('foo', 'self'))\n 162 | \n 163 |         (see Advanced Usage in the README for more control)\n 164 | \n 165 |         Show snoop lines for functions that your function calls::\n 166 | \n 167 |             @pysnooper.snoop(depth=2)\n 168 | \n 169 |         Start all snoop lines with a prefix, to grep for them easily::\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    def __init__(\n            self,\n            output=None,\n            watch=(),\n            watch_explode=(),\n            depth=1,\n            prefix='',\n            overwrite=False,\n    ):\n        '''\n        Snoop on the function, writing everything it's doing to stderr.\n\n        This is useful for debugging.\n\n        When you decorate a function with `@pysnooper.snoop()`\n        or wrap a block of code in `with pysnooper.snoop():`, you'll get a log of\n        every line that ran in the function and a play-by-play of every local\n        variable that changed.\n\n        If stderr is not easily accessible for you, you can redirect the output to\n        a file::\n\n            @pysnooper.snoop('/my/log/file.log')\n\n        See values of some expressions that aren't local variables::\n\n            @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n\n        Expand values to see all their attributes or items of lists/dictionaries:\n\n            @pysnooper.snoop(watch_explode=('foo', 'self'))\n\n        (see Advanced Usage in the README for more control)\n\n        Show snoop lines for functions that your function calls::\n\n            @pysnooper.snoop(depth=2)\n\n        Start all snoop lines with a prefix, to grep for them easily::\n\n            @pysnooper.snoop(prefix='ZZZ ')\n\n        '''\n        self._write, self.truncate = get_write_and_truncate_functions(output)\n\n        if self.truncate is None and overwrite:\n            raise Exception(\"`overwrite=True` can only be used when writing \"\n                            \"content to file.\")\n            \n        self.watch = [\n            v if isinstance(v, BaseVariable) else CommonVariable(v)\n            for v in utils.ensure_tuple(watch)\n         ] + [\n             v if isinstance(v, BaseVariable) else Exploding(v)\n             for v in utils.ensure_tuple(watch_explode)\n        ]\n        self.frame_to_old_local_reprs = collections.defaultdict(lambda: {})\n        self.frame_to_local_reprs = collections.defaultdict(lambda: {})\n        self.depth = depth\n\n# doc: README.md#2:Features #\n# Features #\n\nIf stderr is not easily accessible for you, you can redirect the output to a file:\n\n```python\n@pysnooper.snoop('/my/log/file.log')\n```\n\nYou can also pass a stream or a callable instead, and they'll be used.\n\nSee values of some expressions that aren't local variables:\n\n```python\n@pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n```\n\nExpand values to see all their attributes or items of lists/dictionaries:\n\n```python\n@pysnooper.snoop(watch_explode=('foo', 'self'))\n```\n\nThis will output lines like:\n\n```\nModified var:.. foo[2] = 'whatever'\nNew var:....... self.baz = 8\n```\n\n(see [Advanced Usage](#advanced-usage) for more control)\n\nShow snoop lines for functions that your function calls:\n\n```python\n@pysnooper.snoop(depth=2)\n```\n\nStart all snoop lines with a prefix, to grep for them easily:\n\n```python\n@pysnooper.snoop(prefix='ZZZ ')\n```\n\n# doc: README.md#0:PySnooper - Never use print for debugging again #\n# PySnooper - Never use print for debugging again #\n\n[![Travis CI](https://img.shields.io/travis/cool-RR/PySnooper/master.svg)](https://travis-ci.org/cool-RR/PySnooper)\n\n**PySnooper** is a poor man's debugger.\n\nYou're trying to figure out why your Python code isn't doing what you think it should be doing. You'd love to use a full-fledged debugger with breakpoints and watches, but you can't be bothered to set one up right now.\n\nYou want to know which lines are running and which aren't, and what the values of the local variables are.\n\nMost people would use `print` lines, in strategic locations, some of them showing the values of variables.\n\n**PySnooper** lets you do the same, except instead of carefully crafting the right `print` lines, you just add one decorator line to the function you're interested in. You'll get a play-by-play log of your function, including which lines ran and   when, and exactly when local variables were changed.\n\nWhat makes **PySnooper** stand out from all other code intelligence tools? You can use it in your shitty, sprawling enterprise codebase without having to do any setup. Just slap the decorator on, as shown below, and redirect the output to a dedicated log file by specifying its path as the first argument.\n\n# doc: README.md#4:Advanced Usage #\n# Advanced Usage #\n\n`watch_explode` will automatically guess how to expand the expression passed to it based on its class. You can be more specific by using one of the following classes:\n\n```python\nimport pysnooper\n\n@pysnooper.snoop(watch=(\n    pysnooper.Attrs('x'),    # attributes\n    pysnooper.Keys('y'),     # mapping (e.g. dict) items\n    pysnooper.Indices('z'),  # sequence (e.g. list/tuple) items\n))\n```\n\nExclude specific keys/attributes/indices with the `exclude` parameter, e.g. `Attrs('x', exclude=('_foo', '_bar'))`.\n\nAdd a slice after `Indices` to only see the values within that slice, e.g. `Indices('z')[-3:]`.\n\n# test: tests/test_pysnooper.py::test_with_block\nimport io\nimport textwrap\nimport types\nfrom python_toolbox import sys_tools, temp_file_tools\nimport pytest\nimport pysnooper\nfrom pysnooper.variables import needs_parentheses\nfrom .utils import (assert_output, VariableEntry, CallEntry, LineEntry,\n\ndef test_with_block():\n    # Testing that a single Tracer can handle many mixed uses\n    snoop = pysnooper.snoop()\n\n    def foo(x):\n        if x == 0:\n            bar1(x)\n            qux()\n            return\n\n        with snoop:\n            # There should be line entries for these three lines,\n            # no line entries for anything else in this function,\n            # but calls to all bar functions should be traced\n            foo(x - 1)\n            bar2(x)\n            qux()\n        int(4)\n        bar3(9)\n        return x\n\n    @snoop\n    def bar1(_x):\n        qux()\n\n    @snoop\n    def bar2(_x):\n        qux()\n\n    @snoop\n    def bar3(_x):\n        qux()\n\n    def qux():\n        return 9  # not traced, mustn't show up\n\n    with sys_tools.OutputCapturer(stdout=False,\n                                  stderr=True) as output_capturer:\n        result = foo(2)\n    assert result == 2\n    output = output_capturer.string_io.getvalue()\n    assert_output(\n        output,\n        (\n            # In first with\n            VariableEntry('bar1'),\n            VariableEntry('bar2'),\n            VariableEntry('bar3'),\n            VariableEntry('foo'),\n            VariableEntry('qux'),\n            VariableEntry('snoop'),\n            VariableEntry('x', '2'),\n            LineEntry('foo(x - 1)'),\n\n            # In with in recursive call\n            VariableEntry('bar1'),\n            VariableEntry('bar2'),\n            VariableEntry('bar3'),\n            VariableEntry('foo'),\n            VariableEntry('qux'),\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom pysnooper import snoop\n\n\ndef test_snoop_context_manager_does_not_log_every_line():\n    \"\"\"\n    Test that context manager mode does not log every line and variable change.\n    \n    The docstring incorrectly implies that 'with snoop()' logs everything like a decorator.\n    In reality, context managers typically only log entry/exit or specific watched events,\n    not every line execution or all local variable changes.\n    \"\"\"\n    \n    # Capture stderr to verify what gets logged\n    import io\n    import sys\n    \n    captured_output = io.StringIO()\n    sys.stderr = captured_output\n    \n    def simple_func():\n        x = 1\n        y = 2\n        return x + y\n    \n    # Use context manager mode (not decorator)\n    with snoop():\n        result = simple_func()\n    \n    sys.stderr = sys.__stderr__\n    output = captured_output.getvalue()\n    \n    # The bug is in the docstring claiming both modes log \"every line\" and \"every local variable that changed\"\n    # Context managers should NOT log every line or every variable change automatically.\n    # They only log what they are configured to watch (via 'watch' parameter).\n    # Therefore, without explicit 'watch' configuration, the output should be empty or minimal,\n    # not contain logs for every line or variable assignment.\n    \n    assert \"every line\" not in output.lower(), \"Context manager should not log every line automatically\"\n    assert \"variable that changed\" not in output.lower(), \"Context manager should not log every variable change automatically\"\n    assert len(output) == 0, f\"Context manager without watch config should produce no output, but got: {output}\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1039,
+     "tokens_out": 401,
+     "seconds": 11.01,
+     "verify_seconds": 2.75
+    },
+    "verdict": {
+     "instance_id": "clean_002",
+     "finding_id": "clean_002-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T00:54:31"
+}

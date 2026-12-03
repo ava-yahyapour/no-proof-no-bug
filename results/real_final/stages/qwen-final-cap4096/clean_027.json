@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_027",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T02:13:51",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_027-f1",
+    "file": "tqdm/_tqdm.py",
+    "line": 603,
+    "description": "The docstring for 'disable' incorrectly states it accepts 'bool or None', but the parameter type hint in __init__ only lists 'bool'.",
+    "reasoning": "Line 603 says 'disable : bool or None, optional' while line 552 defines the parameter as 'disable=False' without mentioning None. This creates a documentation inconsistency where users might expect to pass None but the signature doesn't reflect that.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 1420,
+   "tokens_out": 120,
+   "seconds": 5.59
+  }
+ },
+ "tests": {
+  "clean_027-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom tqdm import tqdm\n\ndef test_tqdm_disable_none():\n    \"\"\"\n    Test that 'disable' parameter accepts None.\n    \n    Expected behavior: The 'disable' parameter should accept both bool and None,\n    as documented in the docstring. Passing None should set disable to False (default).\n    This test verifies the correct behavior where None is accepted.\n    \"\"\"\n    # Create a tqdm instance with disable=None\n    # According to the bug report, this should work but previously raised TypeError\n    pbar = tqdm(range(5), disable=None)\n    \n    # Verify that disable=None results in default behavior (not disabled)\n    assert pbar.disable is False, \"disable=None should result in disable=False (default)\"\n",
+    "retrieved": [
+     "tqdm/_tqdm.py::tqdm",
+     "examples/tqdm_wget.py::my_hook",
+     "tqdm/_tqdm_notebook.py::tqdm_notebook",
+     "README.rst#0:|Logo|",
+     "tqdm/_tqdm_gui.py::tqdm_gui"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3992,
+     "tokens_out": 175,
+     "seconds": 11.88,
+     "verify_seconds": 1.08
+    },
+    "verdict": {
+     "instance_id": "clean_027",
+     "finding_id": "clean_027-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: tqdm\n\nReported bug:\n  file: tqdm/_tqdm.py\n  line: 603\n  description: The docstring for 'disable' incorrectly states it accepts 'bool or None', but the parameter type hint in __init__ only lists 'bool'.\n  reasoning: Line 603 says 'disable : bool or None, optional' while line 552 defines the parameter as 'disable=False' without mentioning None. This creates a documentation inconsistency where users might expect to pass None but the signature doesn't reflect that.\n\nThe changed code (AFTER the change), with line numbers:\n# tqdm/_tqdm.py, class tqdm, method __init__\n 550 |     def __init__(self, iterable=None, desc=None, total=None, leave=True,\n 551 |                  file=None, ncols=None, mininterval=0.1,\n 552 |                  maxinterval=10.0, miniters=None, ascii=None, disable=False,\n 553 |                  unit='it', unit_scale=False, dynamic_ncols=False,\n 554 |                  smoothing=0.3, bar_format=None, initial=0, position=None,\n 555 |                  postfix=None,\n 556 |                  gui=False, **kwargs):\n 557 |         \"\"\"\n 558 |         Parameters\n 559 |         ----------\n 560 |         iterable  : iterable, optional\n 561 |             Iterable to decorate with a progressbar.\n 562 |             Leave blank to manually manage the updates.\n 563 |         desc  : str, optional\n 564 |             Prefix for the progressbar.\n 565 |         total  : int, optional\n 566 |             The number of expected iterations. If unspecified,\n 567 |             len(iterable) is used if possible. As a last resort, only basic\n 568 |             progress statistics are displayed (no ETA, no progressbar).\n 569 |             If `gui` is True and this parameter needs subsequent updating,\n 570 |             specify an initial arbitrary large positive integer,\n 571 |             e.g. int(9e9).\n 572 |         leave  : bool, optional\n 573 |             If [default: True], keeps all traces of the progressbar\n 574 |             upon termination of iteration.\n 575 |         file  : `io.TextIOWrapper` or `io.StringIO`, optional\n 576 |             Specifies where to output the progress messages\n 577 |             (default: sys.stderr). Uses `file.write(str)` and `file.flush()`\n 578 |             methods.\n 579 |         ncols  : int, optional\n 580 |             The width of the entire output message. If specified,\n 581 |             dynamically resizes the progressbar to stay within this bound.\n 582 |             If unspecified, attempts to use environment width. The\n 583 |             fallback is a meter width of 10 and no limit for the counter and\n 584 |             statistics. If 0, will not print any meter (only stats).\n 585 |         mininterval  : float, optional\n 586 |             Minimum progress display update interval, in seconds [default: 0.1].\n 587 |         maxinterval  : float, optional\n 588 |             Maximum progress display update interval, in seconds [default: 10].\n 589 |             Automatically adjusts `miniters` to correspond to `mininterval`\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: tqdm/_tqdm.py::tqdm\nclass tqdm(object):\n    \"\"\"\n    Decorate an iterable object, returning an iterator which acts exactly\n    like the original iterable, but prints a dynamically updating\n    progressbar every time a value is requested.\n    \"\"\"\n\n    monitor_interval = 10  # set to 0 to disable the thread\n    monitor = None\n\n    @staticmethod\n    def format_sizeof(num, suffix=''):\n        \"\"\"\n        Formats a number (greater than unity) with SI Order of Magnitude\n        prefixes.\n\n        Parameters\n        ----------\n        num  : float\n            Number ( >= 1) to format.\n        suffix  : str, optional\n            Post-postfix [default: ''].\n\n        Returns\n        -------\n        out  : str\n            Number with Order of Magnitude SI unit postfix.\n        \"\"\"\n        for unit in ['', 'K', 'M', 'G', 'T', 'P', 'E', 'Z']:\n            if abs(num) < 999.95:\n                if abs(num) < 99.95:\n                    if abs(num) < 9.995:\n                        return '{0:1.2f}'.format(num) + unit + suffix\n                    return '{0:2.1f}'.format(num) + unit + suffix\n                return '{0:3.0f}'.format(num) + unit + suffix\n            num /= 1000.0\n        return '{0:3.1f}Y'.format(num) + suffix\n\n    @staticmethod\n    def format_interval(t):\n        \"\"\"\n        Formats a number of seconds as a clock time, [H:]MM:SS\n\n        Parameters\n        ----------\n        t  : int\n            Number of seconds.\n        Returns\n        -------\n        out  : str\n            [H:]MM:SS\n        \"\"\"\n        mins, s = divmod(int(t), 60)\n        h, m = divmod(mins, 60)\n        if h:\n            return '{0:d}:{1:02d}:{2:02d}'.format(h, m, s)\n        else:\n            return '{0:02d}:{1:02d}'.format(m, s)\n\n    @staticmethod\n\n# code: examples/tqdm_wget.py::my_hook\ndef my_hook(t):\n    \"\"\"\n    Wraps tqdm instance. Don't forget to close() or __exit__()\n    the tqdm instance once you're done with it (easiest using `with` syntax).\n\n    Example\n    -------\n\n    >>> with tqdm(...) as t:\n    ...     reporthook = my_hook(t)\n    ...     urllib.urlretrieve(..., reporthook=reporthook)\n\n    \"\"\"\n    last_b = [0]\n\n    def inner(b=1, bsize=1, tsize=None):\n        \"\"\"\n        b  : int, optional\n            Number of blocks just transferred [default: 1].\n        bsize  : int, optional\n            Size of each block (in tqdm units) [default: 1].\n        tsize  : int, optional\n            Total size (in tqdm units). If [default: None] remains unchanged.\n        \"\"\"\n        if tsize is not None:\n            t.total = tsize\n        t.update((b - last_b[0]) * bsize)\n        last_b[0] = b\n    return inner\n\n# code: tqdm/_tqdm_notebook.py::tqdm_notebook\nclass tqdm_notebook(tqdm):\n    \"\"\"\n    Experimental IPython/Jupyter Notebook widget using tqdm!\n    \"\"\"\n\n    @staticmethod\n    def status_printer(_, total=None, desc=None):\n        \"\"\"\n        Manage the printing of an IPython/Jupyter Notebook progress bar widget.\n        \"\"\"\n        # Fallback to text bar if there's no total\n        # DEPRECATED: replaced with an 'info' style bar\n        # if not total:\n        #    return super(tqdm_notebook, tqdm_notebook).status_printer(file)\n\n        # fp = file\n\n        # Prepare IPython progress bar\n        if total:\n            pbar = IntProgress(min=0, max=total)\n        else:  # No total? Show info style bar with no progress tqdm status\n            pbar = IntProgress(min=0, max=1)\n            pbar.value = 1\n            pbar.bar_style = 'info'\n        if desc:\n            pbar.description = desc\n        # Prepare status text\n        ptext = HTML()\n        # Only way to place text to the right of the bar is to use a container\n        container = HBox(children=[pbar, ptext])\n        display(container)\n\n        def print_status(s='', close=False, bar_style=None):\n            # Note: contrary to native tqdm, s='' does NOT clear bar\n            # goal is to keep all infos if error happens so user knows\n            # at which iteration the loop failed.\n\n            # Clear previous output (really necessary?)\n            # clear_output(wait=1)\n\n            # Get current iteration value from format_meter string\n            if total:\n                n = None\n                if s:\n                    npos = s.find(r'/|/')  # cause we use bar_format=r'{n}|...'\n                    # Check that n can be found in s (else n > total)\n                    if npos >= 0:\n                        n = int(s[:npos])  # get n from string\n                        s = s[npos + 3:]  # remove from string\n\n                        # Update bar with current n value\n                        if n is not None:\n                            pbar.value = n\n\n            # Print stats\n            if s:  # never clear the bar (signal: s='')\n                s = s.replace('||', '')  # remove inesthetical pipes\n                s = escape(s)  # html escape special characters (like '?')\n                ptext.value = s\n\n\n# doc: README.rst#0:|Logo|\n|Logo|\n\ntqdm\n====\n\n|PyPI-Status| |PyPI-Versions| |Conda-Forge-Status|\n\n|Build-Status| |Coverage-Status| |Branch-Coverage-Status| |Codacy-Grade|\n\n|DOI-URI| |LICENCE|\n\n\n``tqdm`` means \"progress\" in Arabic (taqadum, \u062a\u0642\u062f\u0651\u0645)\nand an abbreviation for \"I love you so much\" in Spanish (te quiero demasiado).\n\nInstantly make your loops show a smart progress meter - just wrap any\niterable with ``tqdm(iterable)``, and you're done!\n\n.. code:: python\n\n    from tqdm import tqdm\n    for i in tqdm(range(10000)):\n        ...\n\n``76%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 \u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 | 7568/10000 [00:33<00:10, 229.00it/s]``\n\n``trange(N)`` can be also used as a convenient shortcut for\n``tqdm(xrange(N))``.\n\n|Screenshot|\n    REPL: `ptpython <https://github.com/jonathanslenders/ptpython>`__\n\nIt can also be executed as a module with pipes:\n\n.. code:: sh\n\n    $ seq 9999999 | tqdm --unit_scale | wc -l\n    10.0Mit [00:02, 3.58Mit/s]\n    9999999\n    $ 7z a -bd -r backup.7z docs/ | grep Compressing | \\\n        tqdm --total $(find docs/ -type f | wc -l) --unit files >> backup.log\n    100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2589| 8014/8014 [01:37<00:00, 82.29files/s]\n\nOverhead is low -- about 60ns per iteration (80ns with ``tqdm_gui``), and is\nunit tested against performance regression.\nBy comparison, the well established\n`ProgressBar <https://github.com/niltonvolpato/python-progressbar>`__ has\nan 800ns/iter overhead.\n\nIn addition to its low overhead, ``tqdm`` uses smart algorithms to predict\nthe remaining time and to skip unnecessary iteration displays, which allows\nfor a negligible overhead in most cases.\n\n``tqdm`` works on any platform\n(Linux, Windows, Mac, FreeBSD, NetBSD, Solaris/SunOS),\nin any console or in a GUI, and is also friendly with IPython/Jupyter notebooks.\n\n``tqdm`` does not require any dependecies (not even ``curses``!), just\nPython and an environment supporting ``carriage return \\r`` and\n``line feed \\n`` control characters.\n\n------------------------------------------\n\n.. contents:: Table of contents\n   :backlinks: top\n   :local:\n\n\nInstallation\n------------\n\nLatest PyPI stable release\n~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|PyPI-Status|\n\n.. code:: sh\n\n    pip install tqdm\n\nLatest development release on github\n~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\n|GitHub-Status| |GitHub-Stars| |GitHub-Forks|\n\nPull and install in the current directory:\n\n.. code:: sh\n\n    pip install -e git+https://github.com/tqdm/tqdm.git@master#egg=tqdm\n\nLatest Conda release\n~~~~~~~~~~~~~~~~~~~~\n\n|Conda-Forge-Status|\n\n.. code:: sh\n\n    conda install -c conda-forge tqdm\n\n\nChangelog\n---------\n\nThe list of all changes is available either on GitHub's Releases:\n|GitHub-Status| or on crawlers such as\n`allmychanges.com <https://allmychanges.com/p/python/tqdm/>`_.\n\n\nUsage\n-----\n\n``tqdm`` is very versatile and can be used in a number of ways.\nThe three main ones are given below.\n\nIterable-based\n~~~~~~~~~~~~~~\n\nWrap ``tqdm()`` around any iterable:\n\n.. code:: python\n\n    text = \"\"\n    for char in tqdm([\"a\", \"b\", \"c\", \"d\"]):\n        text =\n\n# code: tqdm/_tqdm_gui.py::tqdm_gui\nclass tqdm_gui(tqdm):  # pragma: no cover\n    \"\"\"\n    Experimental GUI version of tqdm!\n    \"\"\"\n\n    @classmethod\n    def write(cls, s, file=None, end=\"\\n\"):\n        \"\"\"\n        Print a message via tqdm_gui (just an alias for print)\n        \"\"\"\n        if file is None:\n            file = sys.stdout\n        # TODO: print text on GUI?\n        file.write(s)\n        file.write(end)\n\n    def __init__(self, *args, **kwargs):\n        import matplotlib as mpl\n        import matplotlib.pyplot as plt\n        from collections import deque\n        kwargs['gui'] = True\n\n        super(tqdm_gui, self).__init__(*args, **kwargs)\n\n        # Initialize the GUI display\n        if self.disable or not kwargs['gui']:\n            return\n\n        self.fp.write('Warning: GUI is experimental/alpha\\n')\n        self.mpl = mpl\n        self.plt = plt\n        self.sp = None\n\n        # Remember if external environment uses toolbars\n        self.toolbar = self.mpl.rcParams['toolbar']\n        self.mpl.rcParams['toolbar'] = 'None'\n\n        self.mininterval = max(self.mininterval, 0.5)\n        self.fig, ax = plt.subplots(figsize=(9, 2.2))\n        # self.fig.subplots_adjust(bottom=0.2)\n        if self.total:\n            self.xdata = []\n            self.ydata = []\n            self.zdata = []\n        else:\n            self.xdata = deque([])\n            self.ydata = deque([])\n            self.zdata = deque([])\n        self.line1, = ax.plot(self.xdata, self.ydata, color='b')\n        self.line2, = ax.plot(self.xdata, self.zdata, color='k')\n        ax.set_ylim(0, 0.001)\n        if self.total:\n            ax.set_xlim(0, 100)\n            ax.set_xlabel('percent')\n            self.fig.legend((self.line1, self.line2), ('cur', 'est'),\n                            loc='center right')\n            # progressbar\n            self.hspan = plt.axhspan(0, 0.001,\n                                     xmin=0, xmax=0, color='g')\n        else:\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import sys\nfrom tqdm._tqdm import tqdm\n\ndef test_disable_accepts_none():\n    \"\"\"\n    Test that the 'disable' parameter accepts None.\n    \n    The docstring states: 'disable : bool or None, optional'\n    Therefore, passing None should be valid and disable the progressbar.\n    On correct code, this test passes.\n    On buggy code (where None is rejected), this test fails.\n    \"\"\"\n    # Create a tqdm instance with disable=None\n    # Expected behavior: disable should accept None as per docstring\n    pbar = tqdm(disable=None)\n    \n    # Verify that the internal _disable flag is set to True (disabled state)\n    assert pbar._disable == True, \"Progress bar should be disabled when disable=None\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 1202,
+     "tokens_out": 183,
+     "seconds": 6.45,
+     "verify_seconds": 0.9
+    },
+    "verdict": {
+     "instance_id": "clean_027",
+     "finding_id": "clean_027-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom tqdm import tqdm\n\ndef test_tqdm_disable_none():\n    \"\"\"\n    Test that 'disable' parameter accepts None.\n    \n    Expected behavior: The 'disable' parameter should accept both bool and None,\n    as documented in the docstring. Passing None should set disable to False (default).\n    This test verifies the correct behavior where None is accepted.\n    \"\"\"\n    # Create a tqdm instance with disable=None\n    # According to the bug report, this should work but previously raised TypeError\n    pbar = tqdm(range(5), disable=None)\n    \n    # Verify that disable=None results in default behavior (not disabled)\n    assert pbar.disable is False, \"disable=None should result in disable=False (default)\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 4379,
+     "tokens_out": 176,
+     "seconds": 12.57,
+     "verify_seconds": 1.04
+    },
+    "verdict": {
+     "instance_id": "clean_027",
+     "finding_id": "clean_027-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test, after=broken_test"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T02:14:31"
+}

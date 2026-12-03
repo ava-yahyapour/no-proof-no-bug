@@ -1,0 +1,4 @@
+# Local real-benchmark pilot. Applied on top of configs/default.yaml.
+verifier: real
+instances: benchmark/instances/pilot_5.jsonl
+results_dir: results/real_pilot

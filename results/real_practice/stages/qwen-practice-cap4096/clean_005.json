@@ -1,0 +1,109 @@
+{
+ "instance_id": "clean_005",
+ "model": "qwen3.5:4b",
+ "config_hash": "9bda71cb",
+ "started": "2026-12-03T00:56:13",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "clean_005-f1",
+    "file": "pysnooper/tracer.py",
+    "line": 28,
+    "description": "The sort operation fails when a variable key is missing from vars_order.",
+    "reasoning": "If a local variable name exists in frame.f_locals but not in the combined tuple of co_varnames, co_cellvars, or co_freevars, calling vars_order.index(key_value[0]) raises a ValueError.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 785,
+   "tokens_out": 91,
+   "seconds": 3.62
+  }
+ },
+ "tests": {
+  "clean_005-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\nfrom pysnooper.tracer import get_local_reprs\n\ndef test_get_local_reprs_handles_missing_var_in_vars_order():\n    \"\"\"\n    Test that get_local_reprs correctly handles local variables that exist in f_locals\n    but are not present in the combined tuple of co_varnames, co_cellvars, or co_freevars.\n    \n    Expected behavior: The function should include such variables in the result without raising ValueError.\n    \"\"\"\n    # Create a mock frame object with specific attributes\n    mock_frame = MagicMock()\n    \n    # Define co_varnames, co_cellvars, and co_freevars (excluding 'missing_var')\n    mock_frame.f_code = MagicMock()\n    mock_frame.f_code.co_varnames = ('a', 'b')\n    mock_frame.f_code.co_cellvars = ()\n    mock_frame.f_code.co_freevars = ()\n    \n    # Define f_locals with a variable not in the above tuples\n    mock_frame.f_locals = {'a': 1, 'b': 2, 'missing_var': 'not_in_vars_order'}\n    \n    # Call get_local_reprs with the mock frame\n    result = get_local_reprs(mock_frame)\n    \n    # Assert that the result is an OrderedDict containing all local variables\n    assert isinstance(result, dict), \"Result should be a dictionary\"\n    assert 'a' in result, \"Variable 'a' should be present\"\n    assert 'b' in result, \"Variable 'b' should be present\"\n    assert 'missing_var' in result, \"Variable 'missing_var' should be present even though it's not in vars_order\"\n",
+    "retrieved": [
+     "pysnooper/variables.py::BaseVariable",
+     "pysnooper/tracer.py::get_source_from_frame",
+     "pysnooper/variables.py::CommonVariable",
+     "pysnooper/tracer.py::Tracer",
+     "pysnooper/variables.py::Keys"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2138,
+     "tokens_out": 379,
+     "seconds": 12.64,
+     "verify_seconds": 2.42
+    },
+    "verdict": {
+     "instance_id": "clean_005",
+     "finding_id": "clean_005-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: PySnooper\n\nReported bug:\n  file: pysnooper/tracer.py\n  line: 28\n  description: The sort operation fails when a variable key is missing from vars_order.\n  reasoning: If a local variable name exists in frame.f_locals but not in the combined tuple of co_varnames, co_cellvars, or co_freevars, calling vars_order.index(key_value[0]) raises a ValueError.\n\nThe changed code (AFTER the change), with line numbers:\n# pysnooper/tracer.py, function get_local_reprs\n  23 | def get_local_reprs(frame, watch=()):\n  24 |     vars_order = frame.f_code.co_varnames + frame.f_code.co_cellvars + frame.f_code.co_freevars\n  25 |     vars_order += tuple(frame.f_locals.keys())\n  26 | \n  27 |     result_items = [(key, utils.get_shortish_repr(value)) for key, value in frame.f_locals.items()]\n  28 |     result_items.sort(key=lambda key_value: vars_order.index(key_value[0]))\n  29 |     result = collections.OrderedDict(result_items)\n  30 | \n  31 |     for variable in watch:\n  32 |         result.update(sorted(variable.items(frame)))\n  33 |     return result\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: pysnooper/variables.py::BaseVariable\nclass BaseVariable(pycompat.ABC):\n    def __init__(self, source, exclude=()):\n        self.source = source\n        self.exclude = utils.ensure_tuple(exclude)\n        self.code = compile(source, '<variable>', 'eval')\n        if needs_parentheses(source):\n            self.unambiguous_source = '({})'.format(source)\n        else:\n            self.unambiguous_source = source\n\n    def items(self, frame):\n        try:\n            main_value = eval(self.code, frame.f_globals or {}, frame.f_locals)\n        except Exception:\n            return ()\n        return self._items(main_value)\n\n    @abc.abstractmethod\n    def _items(self, key):\n        raise NotImplementedError\n\n# code: pysnooper/tracer.py::get_source_from_frame\ndef get_source_from_frame(frame):\n    globs = frame.f_globals or {}\n    module_name = globs.get('__name__')\n    file_name = frame.f_code.co_filename\n    cache_key = (module_name, file_name)\n    try:\n        return source_cache[cache_key]\n    except KeyError:\n        pass\n    loader = globs.get('__loader__')\n\n    source = None\n    if hasattr(loader, 'get_source'):\n        try:\n            source = loader.get_source(module_name)\n        except ImportError:\n            pass\n        if source is not None:\n            source = source.splitlines()\n    if source is None:\n        ipython_filename_match = ipython_filename_pattern.match(file_name)\n        if ipython_filename_match:\n            entry_number = int(ipython_filename_match.group(1))\n            try:\n                import IPython\n                ipython_shell = IPython.get_ipython()\n                ((_, _, source_chunk),) = ipython_shell.history_manager. \\\n                                  get_range(0, entry_number, entry_number + 1)\n                source = source_chunk.splitlines()\n            except Exception:\n                pass\n        else:\n            try:\n                with open(file_name, 'rb') as fp:\n                    source = fp.read().splitlines()\n            except utils.file_reading_errors:\n                pass\n    if source is None:\n        source = UnavailableSource()\n\n    # If we just read the source from a file, or if the loader did not\n    # apply tokenize.detect_encoding to decode the source into a\n    # string, then we should do that ourselves.\n    if isinstance(source[0], bytes):\n        encoding = 'ascii'\n        for line in source[:2]:\n            # File coding may be specified. Match pattern from PEP-263\n            # (https://www.python.org/dev/peps/pep-0263/)\n            match = re.search(br'coding[:=]\\s*([-\\w.]+)', line)\n            if match:\n                encoding = match.group(1).decode('ascii')\n                break\n        source = [six.text_type(sline, encoding, 'replace') for sline in\n                  source]\n\n    source_cache[cache_key] = source\n    return source\n\n# code: pysnooper/variables.py::CommonVariable\nclass CommonVariable(BaseVariable):\n    def _items(self, main_value):\n        result = [(self.source, utils.get_shortish_repr(main_value))]\n        for key in self._safe_keys(main_value):\n            try:\n                if key in self.exclude:\n                    continue\n                value = self._get_value(main_value, key)\n            except Exception:\n                continue\n            result.append((\n                '{}{}'.format(self.unambiguous_source, self._format_key(key)),\n                utils.get_shortish_repr(value)\n            ))\n        return result\n\n    def _safe_keys(self, main_value):\n        try:\n            for key in self._keys(main_value):\n                yield key\n        except Exception:\n            pass\n\n    def _keys(self, main_value):\n        return ()\n\n    def _format_key(self, key):\n        raise NotImplementedError\n\n    def _get_value(self, main_value, key):\n        raise NotImplementedError\n\n# code: pysnooper/tracer.py::Tracer\nclass Tracer:\n    def __init__(\n            self,\n            output=None,\n            watch=(),\n            watch_explode=(),\n            depth=1,\n            prefix='',\n            overwrite=False,\n            thread_info=False,\n    ):\n        '''\n        Snoop on the function, writing everything it's doing to stderr.\n\n        This is useful for debugging.\n\n        When you decorate a function with `@pysnooper.snoop()`\n        or wrap a block of code in `with pysnooper.snoop():`, you'll get a log of\n        every line that ran in the function and a play-by-play of every local\n        variable that changed.\n\n        If stderr is not easily accessible for you, you can redirect the output to\n        a file::\n\n            @pysnooper.snoop('/my/log/file.log')\n\n        See values of some expressions that aren't local variables::\n\n            @pysnooper.snoop(watch=('foo.bar', 'self.x[\"whatever\"]'))\n\n        Expand values to see all their attributes or items of lists/dictionaries:\n\n            @pysnooper.snoop(watch_explode=('foo', 'self'))\n\n        (see Advanced Usage in the README for more control)\n\n        Show snoop lines for functions that your function calls::\n\n            @pysnooper.snoop(depth=2)\n\n        Start all snoop lines with a prefix, to grep for them easily::\n\n            @pysnooper.snoop(prefix='ZZZ ')\n\n        On multi-threaded apps identify which thread are snooped in output::\n\n            @pysnooper.snoop(thread_info=True)\n        '''\n        self._write, self.truncate = get_write_and_truncate_functions(output)\n\n        if self.truncate is None and overwrite:\n            raise Exception(\"`overwrite=True` can only be used when writing \"\n                            \"content to file.\")\n            \n        self.watch = [\n            v if isinstance(v, BaseVariable) else CommonVariable(v)\n            for v in utils.ensure_tuple(watch)\n         ] + [\n             v if isinstance(v, BaseVariable) else Exploding(v)\n             for v in utils.ensure_tuple(watch_explode)\n\n# code: pysnooper/variables.py::Keys\nclass Keys(CommonVariable):\n    def _keys(self, main_value):\n        return main_value.keys()\n\n    def _format_key(self, key):\n        return '[{}]'.format(utils.get_shortish_repr(key))\n\n    def _get_value(self, main_value, key):\n        return main_value[key]\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "import pytest\nfrom collections import OrderedDict\nfrom pysnooper.tracer import get_local_reprs\n\ndef test_get_local_reprs_handles_missing_vars_order():\n    \"\"\"Test that get_local_reprs handles variables in f_locals not present in vars_order.\"\"\"\n    \n    # Create a frame with a local variable name not in co_varnames, co_cellvars, or co_freevars\n    # This simulates the scenario where a variable exists in f_locals but isn't tracked by the function's bytecode\n    class MockFrame:\n        def __init__(self):\n            self.f_code = type('obj', (object,), {\n                'co_varnames': ('a',),\n                'co_cellvars': (),\n                'co_freevars': ()\n            })()\n            self.f_locals = {'a': 1, 'b': 2}  # 'b' is in f_locals but not in co_varnames\n    \n    frame = MockFrame()\n    \n    # The function should handle the missing key gracefully by including it in the result\n    # rather than raising a ValueError when sorting.\n    result = get_local_reprs(frame)\n    \n    # Expected: 'b' should be included in the result since it exists in f_locals\n    assert 'b' in result, \"Variable 'b' should be included in the result even though it's not in vars_order\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 679,
+     "tokens_out": 313,
+     "seconds": 8.34,
+     "verify_seconds": 2.44
+    },
+    "verdict": {
+     "instance_id": "clean_005",
+     "finding_id": "clean_005-f1",
+     "before_result": "passed",
+     "after_result": "passed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test passes on the after code and does not expose the reported regression"
+    }
+   },
+   "retry": {
+    "test_code": "import pytest\nfrom unittest.mock import patch, MagicMock\nfrom pysnooper.tracer import get_local_reprs\n\ndef test_get_local_reprs_handles_missing_var_in_vars_order():\n    \"\"\"\n    Test that get_local_reprs correctly handles local variables that exist in f_locals\n    but are not present in the combined tuple of co_varnames, co_cellvars, or co_freevars.\n    \n    Expected behavior: The function should include such variables in the result without raising ValueError.\n    \"\"\"\n    # Create a mock frame object with specific attributes\n    mock_frame = MagicMock()\n    \n    # Define co_varnames, co_cellvars, and co_freevars (excluding 'missing_var')\n    mock_frame.f_code = MagicMock()\n    mock_frame.f_code.co_varnames = ('a', 'b')\n    mock_frame.f_code.co_cellvars = ()\n    mock_frame.f_code.co_freevars = ()\n    \n    # Define f_locals with a variable not in the above tuples\n    mock_frame.f_locals = {'a': 1, 'b': 2, 'missing_var': 'not_in_vars_order'}\n    \n    # Call get_local_reprs with the mock frame\n    result = get_local_reprs(mock_frame)\n    \n    # Assert that the result is an OrderedDict containing all local variables\n    assert isinstance(result, dict), \"Result should be a dictionary\"\n    assert 'a' in result, \"Variable 'a' should be present\"\n    assert 'b' in result, \"Variable 'b' should be present\"\n    assert 'missing_var' in result, \"Variable 'missing_var' should be present even though it's not in vars_order\"\n    \n    # Assert that the missing_var is included in the sorted order (last position)\n    # Since 'a' and 'b' are in vars_order, they come before 'missing_var'\n    assert result['a'] == 1, \"Value for 'a' should be 1\"\n    assert result['b'] == 2, \"Value for 'b' should be 2\"\n    assert result['missing_var'] == 'not_in_vars_order', \"Value for 'missing_var' should be 'not_in_vars_order'\"\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2726,
+     "tokens_out": 498,
+     "seconds": 15.33,
+     "verify_seconds": 2.61
+    },
+    "verdict": {
+     "instance_id": "clean_005",
+     "finding_id": "clean_005-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "not_supported",
+     "reason": "test fails on both versions, indicating a wrong oracle or incomplete input; before=failed (AssertionError: Value for 'a' should be 1 assert '1' == 1); after=failed (AssertionError: Value for 'a' should be 1 assert '1' == 1)"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T00:57:02"
+}

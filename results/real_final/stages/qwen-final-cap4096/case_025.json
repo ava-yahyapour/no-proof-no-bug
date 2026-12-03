@@ -1,0 +1,109 @@
+{
+ "instance_id": "case_025",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:34:40",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "case_025-f1",
+    "file": "httpie/sessions.py",
+    "line": 104,
+    "description": "The code attempts to decode a value that may not be a string before decoding it.",
+    "reasoning": "If request_headers contains a non-string value (e.g., an integer or None), calling .decode('utf8') will raise an AttributeError because strings do not have a decode method in Python 3.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 701,
+   "tokens_out": 91,
+   "seconds": 3.43
+  }
+ },
+ "tests": {
+  "case_025-f1": {
+   "rag": {
+    "test_code": "def test_update_headers_non_string_value():\n    from httpie.sessions import Session\n    \n    session = Session('/tmp/test_session.json')\n    # Test case: request_headers contains an integer value instead of a string\n    request_headers = {'User-Agent': 123, 'Content-Type': 'application/json'}\n    \n    # Expected behavior: The code should handle non-string values gracefully\n    # without raising AttributeError. It should either skip the decode step or convert properly.\n    # Based on the bug report, the current code crashes when value.decode('utf8') is called on an int.\n    # The correct fix would be to check if value is a string before decoding.\n    \n    try:\n        session.update_headers(request_headers)\n        # If we reach here without exception, the bug is fixed\n        assert 'User-Agent' in session.headers\n        assert 'Content-Type' in session.headers\n    except AttributeError:\n        pytest.fail('Expected no AttributeError when passing non-string value to update_headers')\n",
+    "retrieved": [
+     "httpie/sessions.py::Session",
+     "httpie/models.py::HTTPRequest",
+     "httpie/sessions.py::get_response",
+     "httpie/input.py::KeyValueArgType",
+     "httpie/downloads.py::Download"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2777,
+     "tokens_out": 227,
+     "seconds": 10.56,
+     "verify_seconds": 1.78
+    },
+    "verdict": {
+     "instance_id": "case_025",
+     "finding_id": "case_025-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (NameError: name 'pytest' is not defined), after=broken_test (NameError: name 'pytest' is not defined)"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: httpie\n\nReported bug:\n  file: httpie/sessions.py\n  line: 104\n  description: The code attempts to decode a value that may not be a string before decoding it.\n  reasoning: If request_headers contains a non-string value (e.g., an integer or None), calling .decode('utf8') will raise an AttributeError because strings do not have a decode method in Python 3.\n\nThe changed code (AFTER the change), with line numbers:\n# httpie/sessions.py, class Session, method update_headers\n  95 |     def update_headers(self, request_headers):\n  96 |         \"\"\"\n  97 |         Update the session headers with the request ones while ignoring\n  98 |         certain name prefixes.\n  99 | \n 100 |         :type request_headers: dict\n 101 | \n 102 |         \"\"\"\n 103 |         for name, value in request_headers.items():\n 104 |             value = value.decode('utf8')\n 105 |             if name == 'User-Agent' and value.startswith('HTTPie/'):\n 106 |                 continue\n 107 | \n 108 |             for prefix in SESSION_IGNORED_HEADER_PREFIXES:\n 109 |                 if name.lower().startswith(prefix.lower()):\n 110 |                     break\n 111 |             else:\n 112 |                 self['headers'][name] = value\n\nRelated code and existing tests from the project (copy their imports and style):\n# code: httpie/sessions.py::Session\nclass Session(BaseConfigDict):\n    helpurl = 'https://github.com/jkbrzt/httpie#sessions'\n    about = 'HTTPie session file'\n\n    def __init__(self, path, *args, **kwargs):\n        super(Session, self).__init__(*args, **kwargs)\n        self._path = path\n        self['headers'] = {}\n        self['cookies'] = {}\n        self['auth'] = {\n            'type': None,\n            'username': None,\n            'password': None\n        }\n\n    def _get_path(self):\n        return self._path\n\n    def update_headers(self, request_headers):\n        \"\"\"\n        Update the session headers with the request ones while ignoring\n        certain name prefixes.\n\n        :type request_headers: dict\n\n        \"\"\"\n        for name, value in request_headers.items():\n            value = value.decode('utf8')\n            if name == 'User-Agent' and value.startswith('HTTPie/'):\n                continue\n\n            for prefix in SESSION_IGNORED_HEADER_PREFIXES:\n                if name.lower().startswith(prefix.lower()):\n                    break\n            else:\n                self['headers'][name] = value\n\n    @property\n    def headers(self):\n        return self['headers']\n\n    @property\n    def cookies(self):\n        jar = RequestsCookieJar()\n        for name, cookie_dict in self['cookies'].items():\n            jar.set_cookie(create_cookie(\n                name, cookie_dict.pop('value'), **cookie_dict))\n        jar.clear_expired_cookies()\n        return jar\n\n    @cookies.setter\n    def cookies(self, jar):\n        \"\"\"\n        :type jar: CookieJar\n        \"\"\"\n        # http://docs.python.org/2/library/cookielib.html#cookie-objects\n        stored_attrs = ['value', 'path', 'secure', 'expires']\n        self['cookies'] = {}\n        for cookie in jar:\n            self['cookies'][cookie.name] = dict(\n\n# code: httpie/models.py::HTTPRequest\nclass HTTPRequest(HTTPMessage):\n    \"\"\"A :class:`requests.models.Request` wrapper.\"\"\"\n\n    def iter_body(self, chunk_size):\n        yield self.body\n\n    def iter_lines(self, chunk_size):\n        yield self.body, b''\n\n    @property\n    def headers(self):\n        url = urlsplit(self._orig.url)\n\n        request_line = '{method} {path}{query} HTTP/1.1'.format(\n            method=self._orig.method,\n            path=url.path or '/',\n            query='?' + url.query if url.query else ''\n        )\n\n        headers = dict(self._orig.headers)\n        if 'Host' not in self._orig.headers:\n            headers['Host'] = url.netloc.split('@')[-1]\n\n        headers = [\n            '%s: %s' % (\n                name,\n                value if isinstance(value, str) else value.decode('utf8')\n            )\n            for name, value in headers.items()\n        ]\n\n        headers.insert(0, request_line)\n        headers = '\\r\\n'.join(headers).strip()\n\n        if isinstance(headers, bytes):\n            # Python < 3\n            headers = headers.decode('utf8')\n        return headers\n\n    @property\n    def encoding(self):\n        return 'utf8'\n\n    @property\n    def body(self):\n        body = self._orig.body\n        if isinstance(body, str):\n            # Happens with JSON/form request data parsed from the command line.\n            body = body.encode('utf8')\n        return body or b''\n\n# code: httpie/sessions.py::get_response\ndef get_response(requests_session, session_name,\n                 config_dir, args, read_only=False):\n    \"\"\"Like `client.get_response`, but applies permanent\n    aspects of the session to the request.\n\n    \"\"\"\n    from .client import get_requests_kwargs, dump_request\n    if os.path.sep in session_name:\n        path = os.path.expanduser(session_name)\n    else:\n        hostname = (args.headers.get('Host', None)\n                    or urlsplit(args.url).netloc.split('@')[-1])\n        if not hostname:\n            # HACK/FIXME: httpie-unixsocket's URLs have no hostname.\n            hostname = 'localhost'\n\n        # host:port => host_port\n        hostname = hostname.replace(':', '_')\n        path = os.path.join(config_dir,\n                            SESSIONS_DIR_NAME,\n                            hostname,\n                            session_name + '.json')\n\n    session = Session(path)\n    session.load()\n\n    kwargs = get_requests_kwargs(args, base_headers=session.headers)\n    if args.debug:\n        dump_request(kwargs)\n    session.update_headers(kwargs['headers'])\n\n    if args.auth:\n        session.auth = {\n            'type': args.auth_type,\n            'username': args.auth.key,\n            'password': args.auth.value,\n        }\n    elif session.auth:\n        kwargs['auth'] = session.auth\n\n    requests_session.cookies = session.cookies\n\n    try:\n        response = requests_session.request(**kwargs)\n    except Exception:\n        raise\n    else:\n        # Existing sessions with `read_only=True` don't get updated.\n        if session.is_new() or not read_only:\n            session.cookies = requests_session.cookies\n            session.save()\n        return response\n\n# code: httpie/input.py::KeyValueArgType\nclass KeyValueArgType(object):\n    \"\"\"A key-value pair argument type used with `argparse`.\n\n    Parses a key-value arg and constructs a `KeyValue` instance.\n    Used for headers, form data, and other key-value pair types.\n\n    \"\"\"\n\n    key_value_class = KeyValue\n\n    def __init__(self, *separators):\n        self.separators = separators\n        self.special_characters = set('\\\\')\n        for separator in separators:\n            self.special_characters.update(separator)\n\n    def __call__(self, string):\n        \"\"\"Parse `string` and return `self.key_value_class()` instance.\n\n        The best of `self.separators` is determined (first found, longest).\n        Back slash escaped characters aren't considered as separators\n        (or parts thereof). Literal back slash characters have to be escaped\n        as well (r'\\\\').\n\n        \"\"\"\n\n        class Escaped(str):\n            \"\"\"Represents an escaped character.\"\"\"\n\n        def tokenize(string):\n            \"\"\"Tokenize `string`. There are only two token types - strings\n            and escaped characters:\n\n            tokenize(r'foo\\=bar\\\\baz')\n            => ['foo', Escaped('='), 'bar', Escaped('\\\\'), 'baz']\n\n            \"\"\"\n            tokens = ['']\n            characters = iter(string)\n            for char in characters:\n                if char == '\\\\':\n                    char = next(characters, '')\n                    if char not in self.special_characters:\n                        tokens[-1] += '\\\\' + char\n                    else:\n                        tokens.extend([Escaped(char), ''])\n                else:\n                    tokens[-1] += char\n            return tokens\n\n        tokens = tokenize(string)\n\n        # Sorting by length ensures that the longest one will be\n        # chosen as it will overwrite any shorter ones starting\n        # at the same position in the `found` dictionary.\n        separators = sorted(self.separators, key=len)\n\n        for i, token in enumerate(tokens):\n\n            if isinstance(token, Escaped):\n\n# code: httpie/downloads.py::Download\nclass Download(object):\n\n    def __init__(self, output_file=None,\n                 resume=False, progress_file=sys.stderr):\n        \"\"\"\n        :param resume: Should the download resume if partial download\n                       already exists.\n        :type resume: bool\n\n        :param output_file: The file to store response body in. If not\n                            provided, it will be guessed from the response.\n\n        :param progress_file: Where to report download progress.\n\n        \"\"\"\n        self._output_file = output_file\n        self._resume = resume\n        self._resumed_from = 0\n        self.finished = False\n\n        self.status = Status()\n        self._progress_reporter = ProgressReporterThread(\n            status=self.status,\n            output=progress_file\n        )\n\n    def pre_request(self, request_headers):\n        \"\"\"Called just before the HTTP request is sent.\n\n        Might alter `request_headers`.\n\n        :type request_headers: dict\n\n        \"\"\"\n        # Disable content encoding so that we can resume, etc.\n        request_headers['Accept-Encoding'] = None\n        if self._resume:\n            bytes_have = os.path.getsize(self._output_file.name)\n            if bytes_have:\n                # Set ``Range`` header to resume the download\n                # TODO: Use \"If-Range: mtime\" to make sure it's fresh?\n                request_headers['Range'] = 'bytes=%d-' % bytes_have\n                self._resumed_from = bytes_have\n\n    def start(self, response):\n        \"\"\"\n        Initiate and return a stream for `response` body  with progress\n        callback attached. Can be called only once.\n\n        :param response: Initiated response object with headers already fetched\n        :type response: requests.models.Response\n\n        :return: RawStream, output_file\n\n        \"\"\"\n        assert not self.status.time_started\n\n        try:\n            total_size = int(response.headers['Content-Length'])\n        except (KeyError, ValueError, TypeError):\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_update_headers_handles_non_string_values():\n    \"\"\"\n    Test that update_headers handles non-string values gracefully.\n    \n    Expected behavior: The function should skip headers with non-string\n    values (like integers or None) instead of raising an AttributeError.\n    \"\"\"\n    from httpie.sessions import Session\n    \n    session = Session()\n    # Simulate request_headers containing a non-string value (integer)\n    request_headers = {'User-Agent': 123, 'Accept': 'application/json'}\n    \n    # The function should not raise an AttributeError when processing integer values\n    session.update_headers(request_headers)\n    \n    # Verify that the integer value was skipped and not added to headers\n    assert 'User-Agent' not in session['headers']\n    assert session['headers']['Accept'] == 'application/json'\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 715,
+     "tokens_out": 194,
+     "seconds": 5.84,
+     "verify_seconds": 1.67
+    },
+    "verdict": {
+     "instance_id": "case_025",
+     "finding_id": "case_025-f1",
+     "before_result": "broken_test",
+     "after_result": "broken_test",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "execution was inconclusive: before=broken_test (TypeError: __init__() missing 1 required positional argument: 'path'), after=broken_test (TypeError: __init__() missing 1 required positional argument: 'path')"
+    }
+   },
+   "retry": {
+    "test_code": "def test_update_headers_non_string_value():\n    from httpie.sessions import Session\n    \n    session = Session('/tmp/test_session.json')\n    # Test case: request_headers contains an integer value instead of a string\n    request_headers = {'User-Agent': 123, 'Content-Type': 'application/json'}\n    \n    # Expected behavior: The code should handle non-string values gracefully\n    # without raising AttributeError. It should either skip the decode step or convert properly.\n    # Based on the bug report, the current code crashes when value.decode('utf8') is called on an int.\n    # The correct fix would be to check if value is a string before decoding.\n    \n    try:\n        session.update_headers(request_headers)\n        # If we reach here without exception, the bug is fixed\n        assert 'User-Agent' in session.headers\n        assert 'Content-Type' in session.headers\n    except AttributeError:\n        raise AssertionError('Expected no AttributeError when passing non-string value to update_headers')\n",
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 3240,
+     "tokens_out": 229,
+     "seconds": 10.23,
+     "verify_seconds": 1.71
+    },
+    "verdict": {
+     "instance_id": "case_025",
+     "finding_id": "case_025-f1",
+     "before_result": "failed",
+     "after_result": "failed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:35:16"
+}

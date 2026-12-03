@@ -1,0 +1,90 @@
+{
+ "instance_id": "inserted_002",
+ "model": "qwen3.5:4b",
+ "config_hash": "1b36ecfe",
+ "started": "2026-12-03T01:20:04",
+ "static": {
+  "ruff": [],
+  "pylint": []
+ },
+ "review": {
+  "findings": [
+   {
+    "finding_id": "inserted_002-f1",
+    "file": "thefuck/rules/cd_mkdir.py",
+    "line": 10,
+    "description": "The condition incorrectly matches commands where the script starts with 'cd ' even if there is no error in the output.",
+    "reasoning": "Using 'or' before 'any()' causes the function to return True as soon as command.script.startswith('cd ') is true, ignoring whether any of the error messages are present. This means it will match valid cd commands that succeeded or had different errors not listed.",
+    "test_code": null,
+    "retrieved": []
+   }
+  ],
+  "usage": {
+   "llm_calls": 1,
+   "tokens_in": 605,
+   "tokens_out": 112,
+   "seconds": 3.79
+  }
+ },
+ "tests": {
+  "inserted_002-f1": {
+   "rag": {
+    "test_code": "import pytest\nfrom thefuck.rules.cd_mkdir import match\nfrom thefuck.types import Command\n\ndef test_match():\n    \"\"\"\n    Test that 'cd' commands without errors do NOT match the cd_mkdir rule.\n    The bug was that the condition returned True immediately if script starts with 'cd ',\n    ignoring whether there were actual error messages. This test verifies correct behavior:\n    only commands with specific error messages should match.\n    \"\"\"\n    # Valid cd command with no error - should NOT match\n    assert not match(Command('cd foo', 'Success'))\n    \n    # Valid cd command with different error (not listed in rule) - should NOT match\n    assert not match(Command('cd bar', 'Permission denied'))\n    \n    # Invalid cd command with expected error - SHOULD match\n    assert match(Command('cd baz', 'no such file or directory: baz'))\n",
+    "retrieved": [
+     "tests/rules/test_cd_correction.py::test_match",
+     "README.md#5:How it works",
+     "tests/rules/test_path_from_history.py::test_match",
+     "thefuck/rules/cd_correction.py::get_new_command",
+     "tests/rules/test_path_from_history.py::test_get_new_command"
+    ],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 2188,
+     "tokens_out": 211,
+     "seconds": 9.0,
+     "verify_seconds": 2.02
+    },
+    "verdict": {
+     "instance_id": "inserted_002",
+     "finding_id": "inserted_002-f1",
+     "before_result": "passed",
+     "after_result": "failed",
+     "changed_code_covered": true,
+     "verdict": "supported",
+     "reason": "passes before, failed after; thefuck/rules/cd_mkdir.py:11"
+    },
+    "messages": [
+     {
+      "role": "system",
+      "content": "You write one pytest test that proves a reported bug.\n\nThe test must describe what the code SHOULD do (the correct behavior):\n- On correct code the test passes.\n- On the buggy code the test fails.\nSo assert the correct expected value, never the buggy value.\n\nRules:\n- Import the project's code the same way the example tests do.\n- Call the function named in the report directly, with a small input that\n  reaches the reported line.\n- Read the whole target function. Construct every input fragment it parses and\n  satisfy all of its preconditions, not only the changed expression.\n- Derive the expected value from the function's documented purpose and nearby\n  project tests. Do not invent an unrelated return value or behavior.\n- For a class method, import and call the class or instance; do not import the\n  method as though it were a module-level function.\n- Patch dependencies where the target module imported them. Do not patch a\n  global library name if the target already holds its own imported reference.\n- Assert one exact behavioral value. Checks such as isinstance, non-empty,\n  \"contains either value\", or merely \"does not raise\" are not proof.\n- Use plain `assert` (or `pytest.raises` if correct code must raise).\n- Add a short comment explaining the expected value.\n- No network, no files outside a temporary folder, no sleeping.\n- One test function, named test_<something>.\n\nAnswer only with JSON: {\"test_code\": \"<the full test file as one string>\"}\n"
+     },
+     {
+      "role": "user",
+      "content": "Project: thefuck\n\nReported bug:\n  file: thefuck/rules/cd_mkdir.py\n  line: 10\n  description: The condition incorrectly matches commands where the script starts with 'cd ' even if there is no error in the output.\n  reasoning: Using 'or' before 'any()' causes the function to return True as soon as command.script.startswith('cd ') is true, ignoring whether any of the error messages are present. This means it will match valid cd commands that succeeded or had different errors not listed.\n\nThe changed code (AFTER the change), with line numbers:\n# thefuck/rules/cd_mkdir.py, function match\n   7 | @sudo_support\n   8 | @for_app('cd')\n   9 | def match(command):\n  10 |     return (\n  11 |         command.script.startswith('cd ') or any((\n  12 |             'no such file or directory' in command.output.lower(),\n  13 |             'cd: can\\'t cd to' in command.output.lower(),\n  14 |             'does not exist' in command.output.lower()\n  15 |         )))\n\nRelated code and existing tests from the project (copy their imports and style):\n# test: tests/rules/test_cd_correction.py::test_match\nimport pytest\nfrom thefuck.rules.cd_correction import match\nfrom thefuck.types import Command\n\n@pytest.mark.parametrize('command', [\n    Command('cd foo', 'cd: foo: No such file or directory'),\n    Command('cd foo/bar/baz',\n            'cd: foo: No such file or directory'),\n    Command('cd foo/bar/baz', 'cd: can\\'t cd to foo/bar/baz'),\n    Command('cd /foo/bar/', 'cd: The directory \"/foo/bar/\" does not exist')])\ndef test_match(command):\n    assert match(command)\n\n# doc: README.md#5:How it works\n## How it works\n\n*The Fuck* attempts to match the previous command with a rule. If a match is\nfound, a new command is created using the matched rule and executed. The\nfollowing rules are enabled by default:\n\n* `adb_unknown_command` &ndash; fixes misspelled commands like `adb logcta`;\n* `ag_literal` &ndash; adds `-Q` to `ag` when suggested;\n* `aws_cli` &ndash; fixes misspelled commands like `aws dynamdb scan`;\n* `az_cli` &ndash; fixes misspelled commands like `az providers`;\n* `cargo` &ndash; runs `cargo build` instead of `cargo`;\n* `cargo_no_command` &ndash; fixes wrongs commands like `cargo buid`;\n* `cat_dir` &ndash; replaces `cat` with `ls` when you try to `cat` a directory;\n* `cd_correction` &ndash; spellchecks and correct failed cd commands;\n* `cd_mkdir` &ndash; creates directories before cd'ing into them;\n* `cd_parent` &ndash; changes `cd..` to `cd ..`;\n* `chmod_x` &ndash; add execution bit;\n* `choco_install` &ndash; append common suffixes for chocolatey packages;\n* `composer_not_command` &ndash; fixes composer command name;\n* `cp_omitting_directory` &ndash; adds `-a` when you `cp` directory;\n* `cpp11` &ndash; adds missing `-std=c++11` to `g++` or `clang++`;\n* `dirty_untar` &ndash; fixes `tar x` command that untarred in the current directory;\n* `dirty_unzip` &ndash; fixes `unzip` command that unzipped in the current directory;\n* `django_south_ghost` &ndash; adds `--delete-ghost-migrations` to failed because ghosts django south migration;\n* `django_south_merge` &ndash; adds `--merge` to inconsistent django south migration;\n* `docker_login` &ndash; executes a `docker login` and repeats the previous command;\n* `docker_not_command` &ndash; fixes wrong docker commands like `docker tags`;\n* `docker_image_being_used_by_container` &dash; removes the container that is using the image before removing the image;\n* `dry` &ndash; fixes repetitions like `git git push`;\n* `fab_command_not_found` &ndash; fix misspelled fabric commands;\n* `fix_alt_space` &ndash; replaces Alt+Space with Space character;\n* `fix_file` &ndash; opens a file with an error in your `$EDITOR`;\n* `gem_unknown_command` &ndash; fixes wrong `gem` commands;\n* `git_add` &ndash; fixes *\"pathspec 'foo' did not match any file(s) known to git.\"*;\n* `git_add_force` &ndash; adds `--force` to `git add <pathspec>...` when paths are .gitignore'd;\n* `git_bisect_usage` &ndash; fixes `git bisect strt`, `git bisect goood`, `git bisect rset`, etc. when bisecting;\n* `git_branch_delete` &ndash; changes `git branch -d` to `git branch -D`;\n* `git_branch_delete_checked_out` &ndash; changes `git branch -d` to `git checkout master && git branch -D` when trying to delete a checked out branch;\n* `git_branch_exists` &ndash; offers `git branch -d foo`, `git branch -D foo` or `git checkout foo` when creating a branch that already exists;\n* `git_branch_list` &ndash; catches `git branch list` in place of `git branch` and removes created branch;\n* `git_checkout` &ndash; fixes branch name or creates new branch;\n* `git_\n\n# test: tests/rules/test_path_from_history.py::test_match\nimport pytest\nfrom thefuck.rules.path_from_history import match, get_new_command\nfrom thefuck.types import Command\n\n@pytest.mark.parametrize('script, output', [\n    ('ls project', 'no such file or directory: project'),\n    ('cd project', \"can't cd to project\"),\n])\ndef test_match(script, output):\n    assert match(Command(script, output))\n\n# code: thefuck/rules/cd_correction.py::get_new_command\n@sudo_support\ndef get_new_command(command):\n    \"\"\"\n    Attempt to rebuild the path string by spellchecking the directories.\n    If it fails (i.e. no directories are a close enough match), then it\n    defaults to the rules of cd_mkdir.\n    Change sensitivity by changing MAX_ALLOWED_DIFF. Default value is 0.6\n    \"\"\"\n    dest = command.script_parts[1].split(os.sep)\n    if dest[-1] == '':\n        dest = dest[:-1]\n\n    if dest[0] == '':\n        cwd = os.sep\n        dest = dest[1:]\n    elif six.PY2:\n        cwd = os.getcwdu()\n    else:\n        cwd = os.getcwd()\n    for directory in dest:\n        if directory == \".\":\n            continue\n        elif directory == \"..\":\n            cwd = os.path.split(cwd)[0]\n            continue\n        best_matches = get_close_matches(directory, _get_sub_dirs(cwd), cutoff=MAX_ALLOWED_DIFF)\n        if best_matches:\n            cwd = os.path.join(cwd, best_matches[0])\n        else:\n            return cd_mkdir.get_new_command(command)\n    return u'cd \"{0}\"'.format(cwd)\n\n# test: tests/rules/test_path_from_history.py::test_get_new_command\nimport pytest\nfrom thefuck.rules.path_from_history import match, get_new_command\nfrom thefuck.types import Command\n\n@pytest.mark.parametrize('script, output, result', [\n    ('ls project', 'no such file or directory: project', 'ls ~/work/project'),\n    ('cd java', \"can't cd to java\", 'cd /opt/java'),\n])\ndef test_get_new_command(script, output, result):\n    new_command = get_new_command(Command(script, output))\n    assert new_command[0] == result\n\nWrite the test as JSON {\"test_code\": \"...\"}.\n"
+     }
+    ]
+   },
+   "no_rag": {
+    "test_code": "def test_cd_mkdir_match_no_error():\n    \"\"\"\n    Test that 'cd' commands without errors do NOT match the cd_mkdir rule.\n    The rule should only trigger when there are specific error messages in output.\n    \"\"\"\n    from thefuck.rules.cd_mkdir import match\n    \n    # Simulate a successful 'cd' command with no errors\n    command = type('Command', (), {\n        'script': 'cd /home/user',\n        'output': 'Successfully changed directory to /home/user'\n    })()\n    \n    # The match function should return False for successful cd commands\n    assert not match(command), \"Successful 'cd' command should not match the rule.\"\n",
+    "retrieved": [],
+    "usage": {
+     "llm_calls": 1,
+     "tokens_in": 637,
+     "tokens_out": 169,
+     "seconds": 5.01,
+     "verify_seconds": 1.88
+    },
+    "verdict": {
+     "instance_id": "inserted_002",
+     "finding_id": "inserted_002-f1",
+     "before_result": "crashed",
+     "after_result": "crashed",
+     "changed_code_covered": false,
+     "verdict": "inconclusive",
+     "reason": "no changed lines executed"
+    }
+   }
+  }
+ },
+ "finished": "2026-12-03T01:20:26"
+}
