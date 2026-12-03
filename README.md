@@ -111,6 +111,8 @@ python experiments/run_pipeline.py \
 python experiments/score.py \
   --run-dir results/real_pilot/runs/qwen-pilot \
   --stages-dir results/real_pilot/stages/qwen-pilot \
+  --instances benchmark/instances/pilot_5.jsonl \
+  --labels benchmark/labels/pilot_5.jsonl \
   --output-dir results/real_pilot/scores/qwen-pilot
 ```
 
@@ -153,8 +155,9 @@ pilot. Human corrections use `docs/manual_labels.csv`.
 
 ## Current limitations
 
-- The committed benchmark is the five-real-bug pilot, not the final balanced
-  benchmark. Inserted bugs and clean changes must be added before final claims.
+- The frozen pilot has five real bugs. The expanding development set has five
+  real and five inserted bugs, but still needs more projects, 15 inserted bugs,
+  and the clean changes before final claims.
 - Real-model scores must not be reported until prompts and the project-based
   split are frozen.
 - The current evaluation is limited to Python changes reproducible in Docker.

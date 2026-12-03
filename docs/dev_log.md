@@ -18,9 +18,9 @@ Current pilot provenance:
 
 - configuration hash recorded by the runner: `d10c1ab5`;
 - starting Git commit: `4008052`;
-- instances SHA-256:
+- frozen `pilot_5` instances SHA-256:
   `9c936c410b33b5eddfc7b8f34663b729292a6af89eda7fe43ffc7c78457477fe`;
-- labels SHA-256:
+- frozen `pilot_5` labels SHA-256:
   `0b3ebfe6451eae5c43e42e8bea7dbbce7354a41759d36d933329951a431d0eea`;
 - real-pilot overlay SHA-256:
   `d8f182b9245fec4a8e3dc1df2c9734f6ac36cdc6a9402f7691e9b13ee06e13b5`.

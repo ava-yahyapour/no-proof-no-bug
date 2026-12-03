@@ -18,13 +18,17 @@ Use `python benchmark/validate.py` on the benchmark machine to enforce the
 workspace, leakage, and diff checks. In a fresh clone, use
 `--allow-missing-workspaces` to validate the committed portable records.
 
-## Current pilot
+## Frozen pilot and expanding development set
 
-- 5 real bugs from BugsInPy project `thefuck`.
-- 0 inserted bugs.
-- 0 clean changes.
+- `pilot_5.jsonl`: the frozen five-real-bug split used for the December 2
+  real-model pilot.
+- `dev.jsonl`: 5 real bugs and 5 inserted bugs from BugsInPy project
+  `thefuck`; 0 clean changes so far.
 
-This is sufficient for integration testing, not for final statistical claims.
+The ten-case development set is sufficient for integration testing, not for
+final statistical claims. The accepted inserted cases cover flipped condition,
+logic swap, wrong return, comparison swap, and missing statement. Each was
+caught twice by an existing test after passing twice on the original code.
 The planned final set adds inserted defects and size-matched clean changes,
 splits by project, records failed reproduction attempts, and freezes the data
 before final prompt tuning.
@@ -90,7 +94,8 @@ to the bug-case distribution. The scanners do not append JSONL records or
 overwrite checkouts automatically; this keeps a failed or unreviewed candidate
 out of the frozen benchmark.
 
-The real-bug reproduction audit is in `docs/reproduction_attempts.csv`.
+The real-bug reproduction audit is in `docs/reproduction_attempts.csv`; the
+inserted-defect candidate audit is in `docs/mutation_attempts.csv`.
 
 ## Local-only material
 

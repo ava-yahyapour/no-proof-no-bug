@@ -3,7 +3,12 @@ import subprocess
 
 import pytest
 
-from benchmark.mutate import generate_mutations, verify_mutations
+from benchmark.mutate import (
+    generate_mutations,
+    materialize_mutation_case,
+    verify_mutations,
+)
+from shared.schemas import Instance, Label
 
 SOURCE = '''def target(items, k, left, right):
     total = 0
@@ -111,3 +116,49 @@ def test_acceptance_filter_rejects_an_unstable_original(tmp_path) -> None:
             hidden_test="test_core.py::test_f",
             runner=fake_runner,
         )
+
+
+def test_materializer_sanitizes_workspaces_and_appends_records(tmp_path) -> None:
+    project = tmp_path / "project"
+    (project / "pkg").mkdir(parents=True)
+    (project / "tests").mkdir()
+    (project / ".git").mkdir()
+    source = "def target(value):\n    return value + 1\n"
+    (project / "pkg" / "core.py").write_text(source)
+    (project / "tests" / "test_core.py").write_text("def test_target(): assert True\n")
+    mutation = next(
+        candidate
+        for candidate in generate_mutations(
+            source, relative_path="pkg/core.py", function="target"
+        )
+        if candidate.kind == "arithmetic_swap"
+    )
+    root = tmp_path / "benchmark-root"
+
+    instance, label = materialize_mutation_case(
+        mutation,
+        benchmark_root=root,
+        project_root=project,
+        source_relative="pkg/core.py",
+        hidden_test="tests/test_core.py::test_target",
+        instance_id="inserted_001",
+        project="fixture",
+        python_version="3.11",
+        environment="fixture:latest",
+        failure_type="assertion",
+        append_set="dev",
+    )
+
+    before = root / "workspaces" / "inserted_001" / "before"
+    after = root / "workspaces" / "inserted_001" / "after"
+    assert (before / "pkg" / "core.py").read_text() == source
+    assert (after / "pkg" / "core.py").read_text() == mutation.mutated_source
+    assert not (before / "tests" / "test_core.py").exists()
+    assert not (after / "tests" / "test_core.py").exists()
+    assert not (before / ".git").exists()
+    assert Instance.model_validate_json(
+        (root / "benchmark" / "instances" / "dev.jsonl").read_text()
+    ) == instance
+    assert Label.model_validate_json(
+        (root / "benchmark" / "labels" / "dev.jsonl").read_text()
+    ) == label

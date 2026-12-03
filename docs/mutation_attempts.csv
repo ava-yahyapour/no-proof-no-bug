@@ -1,0 +1,7 @@
+date,project,file,function,candidates,repeatably_detected,selected_id,selected_kind,hidden_test,decision
+2026-12-02,thefuck,thefuck/rules/git_push.py,_get_upstream_option_index,4,4,m0001,flipped_condition,tests/rules/test_git_push.py,accepted
+2026-12-02,thefuck,thefuck/rules/brew_install.py,match,7,0,,,tests/rules/test_brew_install.py,rejected_no_candidate_was_detected
+2026-12-02,thefuck,thefuck/rules/cd_mkdir.py,match,2,2,m0002,logic_swap,tests/rules/test_cd_mkdir.py,accepted
+2026-12-02,thefuck,thefuck/rules/chmod_x.py,match,6,4,m0001,wrong_return,tests/rules/test_chmod_x.py,accepted
+2026-12-02,thefuck,thefuck/utils.py,replace_argument,7,5,m0004,comparison_swap,tests/test_utils.py::test_replace_argument,accepted
+2026-12-02,thefuck,thefuck/utils.py,get_close_matches,3,3,m0002,missing_statement,tests/test_utils.py::TestGetCloseMatches,accepted_project_cap_reached

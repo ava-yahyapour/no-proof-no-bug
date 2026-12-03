@@ -20,6 +20,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
@@ -27,6 +28,11 @@ from pathlib import Path
 
 import libcst as cst
 from libcst.metadata import MetadataWrapper, PositionProvider
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from shared.schemas import BugLocation, Instance, Label
 
 
 @dataclass(frozen=True)
@@ -441,6 +447,113 @@ def verify_mutations(
         return checks
 
 
+def _append_jsonl(path: Path, record: Instance | Label) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    model = type(record)
+    existing_ids = set()
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                existing_ids.add(model.model_validate_json(line).instance_id)
+    if record.instance_id in existing_ids:
+        raise ValueError(f"duplicate instance id in {path}: {record.instance_id}")
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(record.model_dump_json() + "\n")
+
+
+def materialize_mutation_case(
+    mutation: Mutation,
+    *,
+    benchmark_root: Path,
+    project_root: Path,
+    source_relative: str,
+    hidden_test: str,
+    instance_id: str,
+    project: str,
+    python_version: str,
+    environment: str,
+    failure_type: str,
+    append_set: str | None = None,
+) -> tuple[Instance, Label]:
+    """Create sanitized before/after workspaces and optional JSONL records."""
+
+    benchmark_root = benchmark_root.resolve()
+    project_root = project_root.resolve()
+    source_path = _safe_relative(source_relative, "source path")
+    hidden_path = _safe_relative(hidden_test.split("::", 1)[0], "hidden test")
+    if not (project_root / source_path).is_file():
+        raise ValueError(f"source file is missing: {source_path}")
+    if not (project_root / hidden_path).is_file():
+        raise ValueError(f"hidden test file is missing: {hidden_path}")
+    workspace_root = benchmark_root / "workspaces"
+    workspace_root.mkdir(parents=True, exist_ok=True)
+    destination = workspace_root / instance_id
+    if destination.exists():
+        raise ValueError(f"workspace already exists: {destination}")
+
+    diff_lines = mutation.diff.splitlines()
+    change_size = sum(
+        line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
+        for line in diff_lines
+    )
+    instance = Instance(
+        instance_id=instance_id,
+        project=project,
+        diff=mutation.diff + "\n",
+        changed_files=[source_relative],
+        workspace=f"workspaces/{instance_id}/after",
+        python_version=python_version,
+    )
+    label = Label(
+        instance_id=instance_id,
+        kind="inserted_bug",
+        source=f"controlled {mutation.kind} in {project}",
+        bug_location=BugLocation(
+            file=source_relative,
+            lines=[mutation.line],
+            function=mutation.function,
+        ),
+        hidden_tests=[hidden_test],
+        change_size=change_size,
+        failure_type=failure_type,
+        environment=environment,
+    )
+
+    if append_set:
+        instance_file = (
+            benchmark_root / "benchmark" / "instances" / f"{append_set}.jsonl"
+        )
+        label_file = benchmark_root / "benchmark" / "labels" / f"{append_set}.jsonl"
+        for path, model in ((instance_file, Instance), (label_file, Label)):
+            if path.is_file():
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    if (
+                        line.strip()
+                        and model.model_validate_json(line).instance_id == instance_id
+                    ):
+                        raise ValueError(f"duplicate instance id in {path}: {instance_id}")
+
+    ignore = shutil.ignore_patterns(
+        ".git", "__pycache__", ".pytest_cache", ".coverage", "*.pyc"
+    )
+    with tempfile.TemporaryDirectory(prefix="evcr-case-", dir=workspace_root) as temp:
+        staged = Path(temp) / instance_id
+        before = shutil.copytree(project_root, staged / "before", ignore=ignore)
+        after = shutil.copytree(project_root, staged / "after", ignore=ignore)
+        (after / source_path).write_text(mutation.mutated_source, encoding="utf-8")
+        for workspace in (before, after):
+            hidden = workspace / hidden_path
+            hidden.unlink()
+            if hidden.exists():
+                raise ValueError(f"failed to remove hidden test: {hidden}")
+        staged.rename(destination)
+
+    if append_set:
+        _append_jsonl(instance_file, instance)
+        _append_jsonl(label_file, label)
+    return instance, label
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -453,6 +566,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--image", help="existing dependency image for acceptance tests")
     parser.add_argument("--hidden-test", help="pytest node id that must catch the mutation")
     parser.add_argument("--runs", type=int, default=2, help="repeat count for acceptance tests")
+    parser.add_argument("--materialize-case", metavar="ID", help="create a sanitized accepted case")
+    parser.add_argument("--benchmark-root", type=Path, default=Path.cwd())
+    parser.add_argument("--project", help="project name for a materialized case")
+    parser.add_argument("--python-version", help="Python version for a materialized case")
+    parser.add_argument(
+        "--failure-type", choices=("assertion", "exception"), default="assertion"
+    )
+    parser.add_argument("--append-set", help="append records to this split after materializing")
     args = parser.parse_args(argv)
 
     source_path = args.source.resolve()
@@ -492,6 +613,28 @@ def main(argv: list[str] | None = None) -> int:
     check = checks.get(selected.mutation_id)
     if check is not None and not check.accepted:
         parser.error(f"candidate {selected.mutation_id} failed acceptance: {check.reason}")
+    if args.materialize_case:
+        if check is None or not check.accepted:
+            parser.error("materialization requires a candidate that passed Docker acceptance")
+        if not args.project or not args.python_version:
+            parser.error("--project and --python-version are required for materialization")
+        if args.write:
+            parser.error("--write and --materialize-case cannot be used together")
+        instance, label = materialize_mutation_case(
+            selected,
+            benchmark_root=args.benchmark_root,
+            project_root=args.project_root,
+            source_relative=relative_path,
+            hidden_test=args.hidden_test,
+            instance_id=args.materialize_case,
+            project=args.project,
+            python_version=args.python_version,
+            environment=args.image,
+            failure_type=args.failure_type,
+            append_set=args.append_set,
+        )
+        print(json.dumps({"instance": instance.model_dump(), "label": label.model_dump()}))
+        return 0
     if args.write is None:
         print(selected.mutated_source, end="")
         return 0
