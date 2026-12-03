@@ -6,3 +6,30 @@ date,project,bug_id,instance_id,status,repeated_runs,reason
 2026-11-20,thefuck,5,case_005,accepted,2,fixed passed and buggy failed in both runs
 2026-11-20,PySnooper,1,,rejected,2,captured regression test did not distinguish fixed from buggy
 2026-11-20,PySnooper,2,,rejected,0,historical environment lacked required six and fixed-revision helper modules
+2026-12-02,PySnooper,1,case_023,accepted,2,isolated patch reproduced under captured ASCII locale
+2026-12-02,PySnooper,2,case_006,accepted,2,isolated patch and fixed test helpers reproduced twice
+2026-12-02,PySnooper,3,case_007,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tqdm,1,case_008,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tqdm,2,case_009,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tqdm,3,case_010,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tqdm,4,case_011,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tqdm,5,case_012,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tornado,1,case_013,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tornado,2,case_014,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tornado,3,case_015,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tornado,4,case_016,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,tornado,5,case_017,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,cookiecutter,1,case_018,accepted,2,isolated patch reproduced under captured ASCII locale
+2026-12-02,cookiecutter,2,case_019,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,cookiecutter,3,case_020,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,cookiecutter,4,case_021,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,httpie,1,,rejected,0,historical pytest fixture stack fails during collection
+2026-12-02,httpie,2,case_024,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,httpie,3,case_025,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,httpie,4,,rejected,0,regression test requires external DNS and was not allowed network access
+2026-12-02,httpie,5,case_022,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,youtube-dl,1,case_026,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,youtube-dl,2,case_027,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,youtube-dl,3,case_028,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,youtube-dl,4,case_029,accepted,2,fixed passed and reconstructed bug failed in both runs
+2026-12-02,youtube-dl,5,case_030,accepted,2,fixed passed and reconstructed bug failed in both runs

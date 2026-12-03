@@ -161,9 +161,9 @@ benefit and the current recall cost; it is not presented as a final result.
 
 ## Current limitations
 
-- The frozen pilot has five real bugs. The expanding development set has five
-  real bugs, five inserted bugs, and five clean changes across two projects,
-  but still needs more projects and cases before final claims.
+- The frozen pilot has five real bugs. The expanding development set has 30
+  real bugs, 10 inserted bugs, and 5 clean changes across seven projects, but
+  still needs the remaining controlled and clean cases before final claims.
 - Final real-model scores must not be reported until prompts and the
   project-based split are frozen; development scores are labeled explicitly.
 - The current evaluation is limited to Python changes reproducible in Docker.

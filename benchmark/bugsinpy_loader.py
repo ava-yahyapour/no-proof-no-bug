@@ -9,6 +9,7 @@ Docker environment, and accepts a case only after two successful reproductions.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import re
 import shlex
@@ -16,12 +17,11 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
 
 from shared.schemas import BugLocation, GroundTruth, TestCase
-
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_BUGSINPY = ROOT / "vendor" / "BugsInPy"
@@ -38,6 +38,7 @@ class BugMetadata:
     test_command: str
     github_url: str
     requirements_file: Path
+    patch_file: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -79,7 +80,7 @@ def _run(
 
 def _read_shell_assignments(path: Path) -> dict[str, str]:
     assignments: dict[str, str] = {}
-    assignment = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+    assignment = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
     for raw_line in path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#"):
@@ -125,6 +126,7 @@ def load_metadata(project: str, bug_id: str, bugsinpy_root: Path = DEFAULT_BUGSI
         test_command=test_command,
         github_url=project_info["github_url"],
         requirements_file=bug_dir / "requirements.txt",
+        patch_file=bug_dir / "bug_patch.txt",
     )
 
 
@@ -157,12 +159,24 @@ def _ensure_repository(
 
 def _safe_extract(archive: Path, destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=True)
+    root = destination.resolve()
     with tarfile.open(archive) as stream:
         for member in stream.getmembers():
             resolved = (destination / member.name).resolve()
-            if destination.resolve() not in resolved.parents and resolved != destination.resolve():
+            if root not in resolved.parents and resolved != root:
                 raise BuildError(f"unsafe archive path: {member.name}")
-        stream.extractall(destination, filter="data")
+            if member.issym() or member.islnk():
+                link = Path(member.linkname)
+                if link.is_absolute():
+                    raise BuildError(f"unsafe archive link: {member.name}")
+                base = destination / Path(member.name).parent if member.issym() else destination
+                target = (base / link).resolve()
+                if root not in target.parents and target != root:
+                    raise BuildError(f"unsafe archive link: {member.name}")
+        # tarfile's data filter resolves some safe repository-relative
+        # symlinks against the extraction root rather than their parent. We
+        # validate every path and link above, then use the trusted extractor.
+        stream.extractall(destination, filter="fully_trusted")
 
 
 def _export_commit(repository: Path, commit: str, destination: Path) -> None:
@@ -192,6 +206,113 @@ def _source_changed_files(repository: Path, fixed: str, buggy: str) -> list[str]
     return changed
 
 
+def _source_files_from_patch(patch: str) -> list[str]:
+    changed: list[str] = []
+    for line in patch.splitlines():
+        if not line.startswith("+++ b/"):
+            continue
+        name = line[6:]
+        path = Path(name)
+        lowered = [part.lower() for part in path.parts]
+        is_test = any(
+            part in {"test", "tests"} or part.startswith("test_")
+            for part in lowered
+        )
+        if path.suffix == ".py" and not is_test and name not in changed:
+            changed.append(name)
+    if not changed:
+        raise BuildError("bug patch has no changed non-test Python files")
+    return changed
+
+
+def _all_files_from_patch(patch: str) -> list[str]:
+    changed: list[str] = []
+    old_name = ""
+    for line in patch.splitlines():
+        if line.startswith("--- a/"):
+            old_name = line[6:]
+        elif line.startswith("+++ "):
+            name = line[6:] if line.startswith("+++ b/") else old_name
+            if name and name != "/dev/null" and name not in changed:
+                changed.append(name)
+            old_name = ""
+    return changed
+
+
+def _workspace_source_diff(before: Path, after: Path, files: Sequence[str]) -> str:
+    chunks: list[str] = []
+    for name in files:
+        result = _run(
+            [
+                "git",
+                "diff",
+                "--no-index",
+                "--no-ext-diff",
+                "--unified=3",
+                str(before / name),
+                str(after / name),
+            ],
+            check=False,
+        )
+        if result.returncode not in {0, 1}:
+            raise BuildError(f"could not diff reconstructed file: {name}")
+        if result.returncode == 0:
+            continue
+        lines = result.stdout.splitlines()
+        if len(lines) < 4:
+            raise BuildError(f"incomplete reconstructed diff: {name}")
+        lines = [
+            f"diff --git a/{name} b/{name}"
+            if line.startswith("diff --git ")
+            else f"--- a/{name}"
+            if line.startswith("--- ")
+            else f"+++ b/{name}"
+            if line.startswith("+++ ")
+            else line
+            for line in lines
+        ]
+        chunks.append("\n".join(lines) + "\n")
+    diff = "".join(chunks)
+    if not diff:
+        raise BuildError("reconstructed bug patch produced an empty source diff")
+    return diff
+
+
+def _reconstruct_buggy_from_patch(
+    metadata: BugMetadata, fixed: Path, buggy: Path
+) -> tuple[list[str], str]:
+    if metadata.patch_file is None or not metadata.patch_file.is_file():
+        raise BuildError(f"missing bug patch for {metadata.project} bug {metadata.bug_id}")
+    patch = metadata.patch_file.read_text(encoding="utf-8")
+    changed_files = _source_files_from_patch(patch)
+    if buggy.exists():
+        shutil.rmtree(buggy)
+    shutil.copytree(fixed, buggy)
+    command = [
+        "patch",
+        "-p1",
+        "-R",
+        "--batch",
+        "-i",
+        str(metadata.patch_file.resolve()),
+    ]
+    _run(command, cwd=buggy)
+    # BugsInPy patches can also contain tests or documentation. Restore every
+    # non-source path so the public change contains only the reviewed Python
+    # production files while the fixed regression test remains identical.
+    for name in _all_files_from_patch(patch):
+        if name in changed_files:
+            continue
+        source = fixed / name
+        target = buggy / name
+        if source.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+        elif target.is_file():
+            target.unlink()
+    return changed_files, _workspace_source_diff(fixed, buggy, changed_files)
+
+
 def _source_diff(repository: Path, fixed: str, buggy: str, files: Sequence[str]) -> str:
     return _run(["git", "diff", "--no-ext-diff", fixed, buggy, "--", *files], cwd=repository).stdout
 
@@ -214,29 +335,45 @@ def _added_locations(diff: str) -> tuple[str, list[int]]:
             if current_file == first_file:
                 lines.append(current_line)
             current_line += 1
+        elif line.startswith("-") and not line.startswith("---"):
+            if current_file == first_file:
+                lines.append(current_line)
         elif not line.startswith("-"):
             current_line += 1
-    return first_file, lines
+    return first_file, list(dict.fromkeys(line for line in lines if line > 0))
 
 
 def _change_size(diff: str) -> int:
     return sum(
         1
         for line in diff.splitlines()
-        if (line.startswith("+") or line.startswith("-"))
+        if line.startswith(("+", "-"))
         and not line.startswith("+++")
         and not line.startswith("---")
     )
 
 
 def _copy_fixed_tests(metadata: BugMetadata, fixed: Path, buggy: Path) -> None:
+    parents: list[Path] = []
     for relative in metadata.test_files:
         source = fixed / relative
-        target = buggy / relative
         if not source.is_file():
             raise BuildError(f"fixed regression test is missing: {source}")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
+        parent = Path(relative).parent
+        if parent == Path("."):
+            target = buggy / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+        elif not any(existing == parent or existing in parent.parents for existing in parents):
+            parents = [existing for existing in parents if parent not in existing.parents]
+            parents.append(parent)
+
+    # Regression tests frequently import adjacent conftest/helper modules that
+    # did not exist at the buggy commit. Overlay the fixed test package only in
+    # the private reproduction workspace. The public workspaces are copied
+    # before this function is called, so these fixed tests cannot leak.
+    for parent in parents:
+        shutil.copytree(fixed / parent, buggy / parent, dirs_exist_ok=True)
 
 
 def _remove_hidden_tests(workspace: Path, test_files: Iterable[str]) -> None:
@@ -255,25 +392,106 @@ def _remove_hidden_tests(workspace: Path, test_files: Iterable[str]) -> None:
         git_path.unlink()
 
 
-def _clean_requirements(metadata: BugMetadata) -> str:
+def _requirement_lines(path: Path) -> list[str]:
     kept: list[str] = []
-    for raw_line in metadata.requirements_file.read_text(encoding="utf-8").splitlines():
+    if not path.is_file():
+        return kept
+    raw = path.read_bytes()
+    encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+    for raw_line in raw.decode(encoding).splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
         if line.startswith(("-e ", "git+", "-r ", "--requirement")):
             continue
+        if line.lower().replace("_", "-") == "pkg-resources==0.0.0":
+            continue
         kept.append(line)
+    return kept
+
+
+def _extend_missing_requirements(kept: list[str], candidates: Iterable[str]) -> None:
+    def package_name(requirement: str) -> str:
+        match = re.match(r"[A-Za-z0-9_.-]+", requirement)
+        return match.group(0).lower().replace("_", "-") if match else requirement
+
+    names = {package_name(item) for item in kept}
+    for item in candidates:
+        name = package_name(item)
+        if name not in names:
+            kept.append(item)
+            names.add(name)
+
+
+def _clean_requirements(
+    metadata: BugMetadata, project_root: Path | None = None
+) -> str:
+    kept = _requirement_lines(metadata.requirements_file)
+    # BugsInPy setup scripts often ran ``setup.py install``. Capture ordinary
+    # runtime/test files and simple literal ``install_requires`` lists so the
+    # constrained image contains those dependencies without installing the
+    # project itself from the network.
+    if project_root is not None:
+        for name in ("requirements.txt", "test_requirements.txt"):
+            _extend_missing_requirements(kept, _requirement_lines(project_root / name))
+        setup_path = project_root / "setup.py"
+        if setup_path.is_file():
+            try:
+                tree = ast.parse(setup_path.read_text(encoding="utf-8"))
+            except (SyntaxError, UnicodeDecodeError):
+                tree = None
+            literal_lists: dict[str, list[str]] = {}
+            if tree is not None:
+                for node in tree.body:
+                    if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+                        continue
+                    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                    value = node.value
+                    try:
+                        items = ast.literal_eval(value)
+                    except (ValueError, TypeError):
+                        continue
+                    if not isinstance(items, (list, tuple)) or not all(
+                        isinstance(item, str) for item in items
+                    ):
+                        continue
+                    for target in targets:
+                        if isinstance(target, ast.Name):
+                            literal_lists[target.id] = list(items)
+                for node in ast.walk(tree):
+                    if not isinstance(node, ast.Call):
+                        continue
+                    for keyword in node.keywords:
+                        if keyword.arg != "install_requires":
+                            continue
+                        if isinstance(keyword.value, ast.Name):
+                            _extend_missing_requirements(
+                                kept, literal_lists.get(keyword.value.id, [])
+                            )
+                        else:
+                            try:
+                                items = ast.literal_eval(keyword.value)
+                            except (ValueError, TypeError):
+                                continue
+                            if isinstance(items, (list, tuple)):
+                                _extend_missing_requirements(
+                                    kept,
+                                    (item for item in items if isinstance(item, str)),
+                                )
     # PySnooper's Chinese-output regression test imports this test helper, but
     # BugsInPy's captured requirements omit it.
     if metadata.project.lower() == "pysnooper":
-        kept.append("python_toolbox")
+        _extend_missing_requirements(kept, ("python_toolbox", "six"))
     return "\n".join(kept) + "\n"
 
 
-def _write_docker_context(metadata: BugMetadata, context: Path) -> str:
+def _write_docker_context(
+    metadata: BugMetadata, context: Path, project_root: Path | None = None
+) -> str:
     context.mkdir(parents=True, exist_ok=True)
-    (context / "requirements.txt").write_text(_clean_requirements(metadata), encoding="utf-8")
+    (context / "requirements.txt").write_text(
+        _clean_requirements(metadata, project_root), encoding="utf-8"
+    )
     dockerfile = f"""FROM python:{metadata.python_version}-slim
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN if grep -qE 'stretch|buster' /etc/apt/sources.list 2>/dev/null; then \\
@@ -283,7 +501,7 @@ RUN if grep -qE 'stretch|buster' /etc/apt/sources.list 2>/dev/null; then \\
         -e '/-updates/d' /etc/apt/sources.list; \\
     fi \\
     && apt-get -o Acquire::Check-Valid-Until=false update \\
-    && apt-get install -y --allow-unauthenticated --no-install-recommends build-essential git \\
+    && apt-get install -y --allow-unauthenticated --no-install-recommends build-essential git libffi-dev libssl-dev \\
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt /tmp/requirements.txt
 RUN python -m pip install --upgrade 'pip<24.1' 'setuptools<69' wheel \\
@@ -298,10 +516,22 @@ WORKDIR /work
 
 
 def _normalise_test_command(command: str) -> str:
-    stripped = command.strip()
-    if stripped.startswith("pytest "):
-        return "python -m " + stripped
-    return stripped
+    lines: list[str] = []
+    for raw_line in command.strip().splitlines():
+        stripped = raw_line.strip()
+        if stripped.startswith("pytest "):
+            stripped = "python -m pytest -o addopts='' " + stripped.removeprefix(
+                "pytest "
+            )
+        elif stripped.startswith("tox "):
+            # BugsInPy uses ``tox`` as a pytest launcher in several captured
+            # commands. Running tox would try to create a networked nested
+            # environment, so execute the already-pinned image's pytest.
+            stripped = "python -m pytest -o addopts='' " + stripped.removeprefix(
+                "tox "
+            )
+        lines.append(stripped)
+    return "\n".join(lines)
 
 
 def _run_hidden_test(image: str, workspace: Path, command: str) -> CommandResult:
@@ -318,6 +548,14 @@ def _run_hidden_test(image: str, workspace: Path, command: str) -> CommandResult
             "1",
             "--pids-limit",
             "256",
+            "--env",
+            "LANG=C",
+            "--env",
+            "LC_ALL=C",
+            "--env",
+            "PYTHONUTF8=0",
+            "--env",
+            "PYTHONCOERCECLOCALE=0",
             "-v",
             f"{workspace.resolve()}:/work",
             "-w",
@@ -332,17 +570,35 @@ def _run_hidden_test(image: str, workspace: Path, command: str) -> CommandResult
     )
 
 
-def _append_jsonl(path: Path, model: TestCase | GroundTruth) -> None:
+def _append_jsonl(
+    path: Path, model: TestCase | GroundTruth, *, replace_existing: bool = False
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    existing_ids: set[str] = set()
+    records: list[dict[str, object]] = []
+    matched = False
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
-                existing_ids.add(json.loads(line)["instance_id"])
-    if model.instance_id in existing_ids:
-        return
-    with path.open("a", encoding="utf-8") as stream:
-        stream.write(json.dumps(model.as_dict(), sort_keys=True) + "\n")
+                record = json.loads(line)
+                if record["instance_id"] == model.instance_id:
+                    matched = True
+                    replacement = model.as_dict()
+                    if record == replacement:
+                        return
+                    if not replace_existing:
+                        raise BuildError(
+                            f"{path} already contains a different {model.instance_id} record"
+                        )
+                    record = replacement
+                records.append(record)
+    if not matched:
+        records.append(model.as_dict())
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(
+        "".join(json.dumps(record, sort_keys=True) + "\n" for record in records),
+        encoding="utf-8",
+    )
+    temporary.replace(path)
 
 
 def build_case(
@@ -356,6 +612,7 @@ def build_case(
     reproduce: bool = True,
     allow_network: bool = True,
     image_override: str | None = None,
+    replace_existing: bool = False,
 ) -> tuple[TestCase, GroundTruth]:
     metadata = load_metadata(project, bug_id, bugsinpy_root)
     repository = _ensure_repository(
@@ -368,13 +625,19 @@ def build_case(
     fixed_private = private_root / "before"
     buggy_private = private_root / "after"
     _export_commit(repository, metadata.fixed_commit, fixed_private)
-    _export_commit(repository, metadata.buggy_commit, buggy_private)
-    _copy_fixed_tests(metadata, fixed_private, buggy_private)
-
-    changed_files = _source_changed_files(
-        repository, metadata.fixed_commit, metadata.buggy_commit
-    )
-    diff = _source_diff(repository, metadata.fixed_commit, metadata.buggy_commit, changed_files)
+    if metadata.patch_file is not None and metadata.patch_file.is_file():
+        changed_files, diff = _reconstruct_buggy_from_patch(
+            metadata, fixed_private, buggy_private
+        )
+    else:
+        _export_commit(repository, metadata.buggy_commit, buggy_private)
+        _copy_fixed_tests(metadata, fixed_private, buggy_private)
+        changed_files = _source_changed_files(
+            repository, metadata.fixed_commit, metadata.buggy_commit
+        )
+        diff = _source_diff(
+            repository, metadata.fixed_commit, metadata.buggy_commit, changed_files
+        )
     bug_file, bug_lines = _added_locations(diff)
 
     if case_root.exists():
@@ -385,7 +648,7 @@ def build_case(
     _remove_hidden_tests(case_root / "after", metadata.test_files)
 
     context = root / "benchmark" / "docker" / instance_id
-    generated_image = _write_docker_context(metadata, context)
+    generated_image = _write_docker_context(metadata, context, fixed_private)
     image = image_override or generated_image
     if build_image:
         if image_override:
@@ -431,8 +694,16 @@ def build_case(
         failure_type=failure_type,
         environment=image,
     )
-    _append_jsonl(root / "benchmark" / "instances" / "dev.jsonl", test_case)
-    _append_jsonl(root / "benchmark" / "labels" / "dev.jsonl", label)
+    _append_jsonl(
+        root / "benchmark" / "instances" / "dev.jsonl",
+        test_case,
+        replace_existing=replace_existing,
+    )
+    _append_jsonl(
+        root / "benchmark" / "labels" / "dev.jsonl",
+        label,
+        replace_existing=replace_existing,
+    )
     return test_case, label
 
 
@@ -453,6 +724,11 @@ def main() -> None:
         "--reuse-image",
         help="existing compatible Docker image to use instead of building a new one",
     )
+    parser.add_argument(
+        "--replace-existing",
+        action="store_true",
+        help="replace a different record with the same instance ID after reproduction",
+    )
     args = parser.parse_args()
     if args.reuse_image and not args.no_build:
         parser.error("--reuse-image requires --no-build")
@@ -465,6 +741,7 @@ def main() -> None:
         reproduce=not args.no_reproduce,
         allow_network=not args.offline,
         image_override=args.reuse_image,
+        replace_existing=args.replace_existing,
     )
     print(json.dumps({"case": case.as_dict(), "label": label.as_dict()}, indent=2))
 

@@ -4,6 +4,31 @@ case_002,Codex-assisted,yes,yes,yes,yes,reproduced real path-separator regressio
 case_003,Codex-assisted,yes,yes,yes,yes,reproduced real empty-alias parsing regression
 case_004,Codex-assisted,yes,yes,yes,yes,reproduced real shell-version parsing regression
 case_005,Codex-assisted,yes,yes,yes,yes,reproduced real overly broad git-push match
+case_006,Codex-assisted,yes,yes,yes,yes,isolated PySnooper custom-repr regression reproduced twice
+case_007,Codex-assisted,yes,yes,yes,yes,isolated PySnooper file-output regression reproduced twice
+case_008,Codex-assisted,yes,yes,yes,yes,isolated tqdm enumerate regression reproduced twice
+case_009,Codex-assisted,yes,yes,yes,yes,isolated tqdm display regression reproduced twice
+case_010,Codex-assisted,yes,yes,yes,yes,isolated tqdm boolean-cast regression reproduced twice
+case_011,Codex-assisted,yes,yes,yes,yes,isolated tqdm unit-scale regression reproduced twice
+case_012,Codex-assisted,yes,yes,yes,yes,isolated tqdm disabled-total regression reproduced twice
+case_013,Codex-assisted,yes,yes,yes,yes,isolated Tornado websocket regression reproduced twice
+case_014,Codex-assisted,yes,yes,yes,yes,isolated Tornado HTTP regression reproduced twice
+case_015,Codex-assisted,yes,yes,yes,yes,isolated Tornado client regression reproduced twice
+case_016,Codex-assisted,yes,yes,yes,yes,isolated Tornado web regression reproduced twice
+case_017,Codex-assisted,yes,yes,yes,yes,isolated Tornado timing regression reproduced twice
+case_018,Codex-assisted,yes,yes,yes,yes,isolated Cookiecutter encoding regression reproduced twice
+case_019,Codex-assisted,yes,yes,yes,yes,isolated Cookiecutter hook regression reproduced twice
+case_020,Codex-assisted,yes,yes,yes,yes,isolated Cookiecutter prompt regression reproduced twice
+case_021,Codex-assisted,yes,yes,yes,yes,isolated Cookiecutter generation regression reproduced twice
+case_022,Codex-assisted,yes,yes,yes,yes,isolated HTTPie parsing regression reproduced twice
+case_023,Codex-assisted,yes,yes,yes,yes,isolated PySnooper encoding regression reproduced twice
+case_024,Codex-assisted,yes,yes,yes,yes,isolated HTTPie redirect regression reproduced twice
+case_025,Codex-assisted,yes,yes,yes,yes,isolated HTTPie session regression reproduced twice
+case_026,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl matcher regression reproduced twice
+case_027,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl manifest regression reproduced twice
+case_028,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl HTML regression reproduced twice
+case_029,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl interpreter regression reproduced twice
+case_030,Codex-assisted,yes,yes,yes,yes,isolated youtube-dl timestamp regression reproduced twice
 inserted_001,Codex-assisted,yes,yes,yes,yes,single flipped condition caught twice by existing project test
 inserted_002,Codex-assisted,yes,yes,yes,yes,single and-to-or mutation caught twice by existing project test
 inserted_003,Codex-assisted,yes,yes,yes,yes,single wrong-return mutation caught twice by existing project test
