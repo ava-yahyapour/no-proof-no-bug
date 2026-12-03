@@ -12,6 +12,7 @@ results/logs/*
 results/stages/
 results/runs/
 results/demo/
+results/web_demo_live/
 results/real_pilot/
 results/real_dev/
 results/real_practice/

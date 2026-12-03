@@ -1,27 +1,28 @@
-# Interactive web demo
+# Live code-review demo
 
-This is a buildless, offline-first presentation site for the completed frozen
-experiment. It reads only committed benchmark artifacts; it does not call
-Ollama, Docker, or the network while presenting.
+This local web app compares the same Qwen review in two columns:
 
-Regenerate the static case data after changing benchmark artifacts:
+- **LLM only** reports every suspected defect.
+- **Our pipeline** generates a pytest test and keeps the defect only when the
+  test passes before, fails after, and covers a changed line.
 
-```bash
-python web_demo/build_demo_data.py
-```
+The form accepts one Python file before and after a change, plus optional
+requirements and existing tests for retrieval. Submitted and generated code is
+executed only inside the resource-limited, network-disabled Docker image.
 
-The simplest way to present it is to open `web_demo/dist/index.html` directly
-in a browser. The real cases are bundled into `demo-data.js`, so this works
-without a local server.
+## One-time setup
 
-You can also serve it from the repository root:
+From the repository root:
 
 ```bash
-python -m http.server 8080 --directory web_demo/dist
+docker build -t no-proof-no-bug-demo:py3.11 web_demo
 ```
 
-Then open <http://localhost:8080>. Use the case tabs or left/right arrow keys
-to move through the three prepared examples.
+Start Ollama with the model in `configs/default.yaml`, then run:
 
-The committed `.openai/hosting.json` packages `dist/` for the private hosted
-version of the same static site.
+```bash
+python -m web_demo.server
+```
+
+Open <http://127.0.0.1:8080>. The server intentionally binds to loopback; it is
+not a public code-execution service.

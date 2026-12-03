@@ -3,189 +3,156 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Interactive demo of execution-verified LLM code review."
-    />
-    <title>No Proof, No Bug — Interactive Demo</title>
+    <meta name="description" content="Compare LLM-only code review with execution-verified review." />
+    <title>No Proof, No Bug — Live Demo</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <a class="skip-link" href="#demo">Skip to interactive demo</a>
-    <header class="site-header">
+    <header class="topbar">
       <a class="brand" href="#top" aria-label="No Proof, No Bug home">
         <span class="brand-mark" aria-hidden="true">NP</span>
         <span>No Proof, No Bug</span>
       </a>
-      <nav aria-label="Page sections">
-        <a href="#method">Method</a>
-        <a href="#results">Results</a>
-        <a href="#demo">Cases</a>
-        <a href="#limits">Limits</a>
-      </nav>
+      <div class="health" aria-label="Local service status">
+        <span class="health-item"><i id="ollama-dot"></i> Ollama</span>
+        <span class="health-item"><i id="docker-dot"></i> Docker</span>
+        <button id="refresh-health" type="button">Check</button>
+      </div>
     </header>
 
     <main id="top">
-      <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="eyebrow">Execution-verified LLM code review</p>
-          <h1 id="hero-title">The model proposes.<br /><span>Execution decides.</span></h1>
-          <p class="hero-lede">
-            Qwen reviews a Python change and writes a targeted test. We report a bug only
-            when the evidence survives a before/after execution check.
-          </p>
-          <div class="hero-actions">
-            <a class="button primary" href="#demo">Open the case study</a>
-            <a class="button secondary" href="#results">See held-out results</a>
-          </div>
-        </div>
-        <div class="hero-proof" aria-label="Verification rule">
-          <p class="proof-label">A finding is supported when</p>
-          <div class="proof-rule"><span class="good">Before</span><strong>passes</strong></div>
-          <div class="proof-rule"><span class="bad">After</span><strong>fails</strong></div>
-          <div class="proof-rule"><span class="cover">Coverage</span><strong>hits the change</strong></div>
-          <div class="proof-verdict"><span aria-hidden="true">✓</span> Evidence-backed</div>
-        </div>
-      </section>
-
-      <section class="study-strip" aria-label="Study summary">
-        <div><strong>100</strong><span>frozen cases</span></div>
-        <div><strong>7</strong><span>Python projects</span></div>
-        <div><strong>8</strong><span>systems compared</span></div>
-        <div><strong>0</strong><span>pipeline errors</span></div>
-      </section>
-
-      <section class="section method-section" id="method" aria-labelledby="method-title">
-        <div class="section-heading">
-          <p class="eyebrow">Method</p>
-          <h2 id="method-title">One generation, three decisions</h2>
-          <p>The same Qwen finding and generated test are judged by increasingly strict evidence rules.</p>
-        </div>
-        <div class="method-grid">
-          <article>
-            <span class="method-number">01</span>
-            <h3>Review</h3>
-            <p>Qwen reads the diff and returns one structured suspected defect.</p>
-          </article>
-          <article>
-            <span class="method-number">02</span>
-            <h3>Retrieve + test</h3>
-            <p>BM25 supplies nearby tests and examples before Qwen writes pytest code.</p>
-          </article>
-          <article>
-            <span class="method-number">03</span>
-            <h3>Verify</h3>
-            <p>Docker runs the test before and after with changed-line coverage.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section results-section" id="results" aria-labelledby="results-title">
-        <div class="section-heading">
-          <p class="eyebrow">Held-out evaluation · 69 cases</p>
-          <h2 id="results-title">Fewer false alarms, lower recall</h2>
-          <p>The result is mixed: execution improves trustworthiness, but strict proof filters out many real bugs.</p>
-        </div>
-        <div class="metrics-table" id="metrics-table" aria-live="polite"></div>
-        <p class="result-note">
-          Best precision balance: <strong>LLM + tests</strong>. Lowest clean false-positive rate:
-          <strong>strict verifier</strong>. LLM-only retains the strongest recall and F1.
+      <section class="intro">
+        <p class="eyebrow">Live comparison</p>
+        <h1>One review. Two decisions.</h1>
+        <p>
+          Paste a Python change. Qwen reports suspected bugs on the left. Our
+          pipeline keeps only findings reproduced by an executable test.
         </p>
       </section>
 
-      <section class="section demo-section" id="demo" aria-labelledby="demo-title">
-        <div class="section-heading demo-heading">
-          <div>
-            <p class="eyebrow">Interactive evidence</p>
-            <h2 id="demo-title">Three cases tell the whole story</h2>
-          </div>
-          <p>Use the case tabs, then move through the change, generated test, and execution evidence.</p>
-        </div>
-
-        <div class="case-picker" id="case-picker" role="tablist" aria-label="Demo cases"></div>
-
-        <article class="case-shell" id="case-panel" aria-live="polite">
-          <header class="case-header">
+      <section class="workspace">
+        <form class="input-panel" id="review-form">
+          <div class="panel-heading">
             <div>
-              <p class="case-eyebrow" id="case-eyebrow"></p>
-              <h3 id="case-title"></h3>
-              <p class="case-meta" id="case-meta"></p>
+              <p class="section-label">Input</p>
+              <h2>Code change</h2>
             </div>
-            <div class="decision-badge" id="decision-badge"></div>
-          </header>
+            <div class="example-actions" aria-label="Example changes">
+              <button type="button" data-example="bug">Bug example</button>
+              <button type="button" data-example="clean">Clean example</button>
+            </div>
+          </div>
 
-          <div class="claim-card">
-            <span class="claim-label">Qwen's suspected defect</span>
-            <p class="claim-location" id="claim-location"></p>
-            <p class="claim-description" id="claim-description"></p>
-            <details>
-              <summary>Show model reasoning</summary>
-              <p id="claim-reasoning"></p>
+          <label class="field compact-field">
+            <span>Python filename</span>
+            <input id="filename" name="filename" value="calculator.py"
+              pattern="[A-Za-z_][A-Za-z0-9_]*\.py" required />
+          </label>
+
+          <label class="field">
+            <span>Expected behavior</span>
+            <textarea id="requirements" name="requirements" rows="3"
+              placeholder="Describe what this code should do. This helps Qwen create the right oracle."></textarea>
+          </label>
+
+          <div class="code-inputs">
+            <label class="field code-field">
+              <span><b>Before</b> · reference behavior</span>
+              <textarea id="before-code" name="before_code" spellcheck="false" required></textarea>
+            </label>
+            <label class="field code-field">
+              <span><b>After</b> · proposed change</span>
+              <textarea id="after-code" name="after_code" spellcheck="false" required></textarea>
+            </label>
+          </div>
+
+          <details class="optional-input">
+            <summary>Optional existing tests for retrieval</summary>
+            <label class="field">
+              <span>pytest code</span>
+              <textarea id="existing-tests" name="existing_tests" rows="7"
+                spellcheck="false" placeholder="from calculator import percentage ..."></textarea>
+            </label>
+          </details>
+
+          <div class="run-row">
+            <p>Runs locally with Qwen and a network-disabled Docker container.</p>
+            <button class="run-button" id="run-review" type="submit">Compare reviews</button>
+          </div>
+        </form>
+
+        <section class="output-panel" aria-labelledby="output-title">
+          <div class="panel-heading output-heading">
+            <div>
+              <p class="section-label">Output</p>
+              <h2 id="output-title">Decision comparison</h2>
+            </div>
+            <span class="model-label" id="model-label">Qwen 3.5 4B</span>
+          </div>
+
+          <div class="empty-state" id="empty-state">
+            <div class="empty-icon" aria-hidden="true">✓</div>
+            <h3>Ready to review</h3>
+            <p>Load an example or paste your own before-and-after code.</p>
+          </div>
+
+          <div class="loading-state" id="loading-state" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <h3 id="loading-title">Qwen is reading the change</h3>
+            <p>This can take a few minutes on a laptop.</p>
+            <ol class="pipeline-steps" id="pipeline-steps">
+              <li data-step="0">Review the diff</li>
+              <li data-step="1">Retrieve context and generate tests</li>
+              <li data-step="2">Run before and after</li>
+              <li data-step="3">Check changed-line coverage</li>
+              <li data-step="4">Make the final decision</li>
+            </ol>
+          </div>
+
+          <div class="error-state" id="error-state" hidden>
+            <h3>Could not complete the review</h3>
+            <p id="error-message"></p>
+          </div>
+
+          <div class="results" id="results" hidden>
+            <div class="result-summary">
+              <div><span>LLM reported</span><strong id="reported-count">0</strong></div>
+              <div><span>Pipeline kept</span><strong id="kept-count">0</strong></div>
+              <p id="result-sentence"></p>
+            </div>
+
+            <div class="comparison">
+              <section class="system-column llm-column">
+                <header>
+                  <div><p class="section-label">Baseline</p><h3>LLM only</h3></div>
+                  <span class="column-badge unverified">Unverified</span>
+                </header>
+                <p class="column-description">Every suspected bug is reported.</p>
+                <div id="llm-findings"></div>
+              </section>
+
+              <section class="system-column pipeline-column">
+                <header>
+                  <div><p class="section-label">Our method</p><h3>Execution-verified</h3></div>
+                  <span class="column-badge verified">Evidence gated</span>
+                </header>
+                <p class="column-description">
+                  A finding stays only when a generated test proves the regression.
+                </p>
+                <div id="pipeline-findings"></div>
+              </section>
+            </div>
+
+            <details class="diff-details">
+              <summary>Show submitted diff</summary>
+              <pre><code id="diff-output"></code></pre>
             </details>
           </div>
-
-          <div class="view-tabs" role="tablist" aria-label="Evidence views">
-            <button type="button" role="tab" data-view="change" aria-selected="true">Change</button>
-            <button type="button" role="tab" data-view="test" aria-selected="false">Generated test</button>
-            <button type="button" role="tab" data-view="evidence" aria-selected="false">Evidence</button>
-          </div>
-
-          <div class="case-content">
-            <section class="code-view active" data-panel="change" aria-label="Code change">
-              <div class="panel-toolbar"><span>Proposed diff</span><span id="change-project"></span></div>
-              <pre class="code-block diff-block"><code id="diff-code"></code></pre>
-            </section>
-
-            <section class="code-view" data-panel="test" aria-label="Generated test" hidden>
-              <div class="panel-toolbar"><span>Generated pytest</span><span id="retrieval-count"></span></div>
-              <pre class="code-block"><code id="test-code"></code></pre>
-              <div class="retrieval-list" id="retrieval-list"></div>
-            </section>
-
-            <section class="code-view" data-panel="evidence" aria-label="Verification evidence" hidden>
-              <div class="evidence-grid">
-                <div class="evidence-card"><span>Before</span><strong id="before-result"></strong><small>Reference behavior</small></div>
-                <div class="evidence-card"><span>After</span><strong id="after-result"></strong><small>Proposed change</small></div>
-                <div class="evidence-card"><span>Changed lines</span><strong id="coverage-result"></strong><small>Coverage gate</small></div>
-              </div>
-              <div class="verdict-explanation">
-                <p class="verdict-reason" id="verdict-reason"></p>
-                <p class="takeaway" id="case-takeaway"></p>
-              </div>
-            </section>
-          </div>
-
-          <footer class="case-footer">
-            <button class="button secondary" id="previous-case" type="button">Previous case</button>
-            <span id="case-position" aria-live="polite"></span>
-            <button class="button primary" id="next-case" type="button">Next case</button>
-          </footer>
-        </article>
-      </section>
-
-      <section class="section limits-section" id="limits" aria-labelledby="limits-title">
-        <div class="section-heading">
-          <p class="eyebrow">What execution cannot prove</p>
-          <h2 id="limits-title">A test can be reproducible and still be wrong</h2>
-        </div>
-        <div class="limits-grid">
-          <p>
-            Differential execution verifies that code violates a generated assertion. It does not
-            establish that the assertion represents the intended requirement.
-          </p>
-          <p>
-            That is why the project reports wrong oracles and inconclusive tests separately—and why
-            the final conclusion is a precision/false-alarm improvement, not universal superiority.
-          </p>
-        </div>
+        </section>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <span>No Proof, No Bug · CSCI-GA 3033-091</span>
-      <span>Mahdi Arab Loodaricheh · Ava Yahyapour</span>
-    </footer>
-    <script src="demo-data.js" defer></script>
+    <footer><span>CSCI-GA 3033-091</span><span>Runs only on this computer</span></footer>
     <script src="app.js" defer></script>
   </body>
 </html>

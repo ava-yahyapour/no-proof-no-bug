@@ -89,19 +89,19 @@ The complete frozen-run analysis is in
 
 ## Interactive web demo
 
-The presentation-ready web interface uses the same three cached cases and
-works without Ollama or Docker during the talk:
-
-Open `web_demo/dist/index.html` directly in a browser, or run:
+The live web interface accepts one Python file before and after a change. It
+shows every Qwen finding under **LLM only**, then shows whether our pipeline's
+generated test actually proves each finding with before/after execution and
+changed-line coverage.
 
 ```bash
-python -m http.server 8080 --directory web_demo/dist
+docker build -t no-proof-no-bug-demo:py3.11 web_demo  # one-time setup
+python -m web_demo.server
 ```
 
-Open <http://localhost:8080>. The site includes the held-out metrics, an
-interactive diff/test/evidence viewer, keyboard case navigation, and the known
-wrong-oracle limitation. See [`web_demo/README.md`](web_demo/README.md) to
-regenerate its static data from the committed benchmark artifacts.
+Open <http://127.0.0.1:8080>. Ollama and Docker Desktop must be running. The
+demo image has no network access while it executes submitted and generated
+code. See [`web_demo/README.md`](web_demo/README.md) for details.
 
 ## Local five-case benchmark pilot
 
