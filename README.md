@@ -22,7 +22,17 @@ precise than the same model reviewing alone (system `llm_only`).
 | `tests/` | both | `python -m pytest` runs everything |
 | `docs/` | both | guides and notes |
 
-## Quick start (no model needed)
+## Requirements
+
+- Python 3.11 or newer for the pipeline and development tests.
+- Docker Desktop for the real verifier. Generated tests run with no network,
+  one CPU, a 2 GB memory limit, a process limit, and read-only container files.
+- Ollama and the model named in `configs/default.yaml` for real LLM runs.
+- About 2 GB of free memory for one verifier container, plus the model's memory.
+
+The software and local model are free; this project makes no paid API calls.
+
+## Install and test (no model needed)
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -32,7 +42,25 @@ python -m pytest -q                              # all tests
 python experiments/run_pipeline.py --fake-model  # whole pipeline with scripted answers
 ```
 
-With a real model, see `docs/ava_hpc_guide.md`.
+The fake-model command is a deterministic smoke test, not an experiment result.
+
+## One-command demo
+
+The offline smoke demonstration uses the six practice changes:
+
+```bash
+python main.py --case case_001 --config configs/default.yaml --fake-model
+```
+
+The real demonstration uses Mahdi's local benchmark workspace and Docker image:
+
+```bash
+python main.py --case case_001
+```
+
+It prints the diff, suspected bug, retrieved examples, generated test,
+before/after evidence, changed-line coverage, and the final verified report.
+With a real model, see `docs/ava_hpc_guide.md` for Ollama and HPC setup.
 
 ## Local five-case benchmark pilot
 
@@ -48,3 +76,81 @@ python experiments/run_pipeline.py --config configs/real_pilot.yaml --limit 1
 Increase or remove `--limit` only after the one-case run succeeds. HPC is not
 required for verifier development or this pilot; it is useful for the larger
 real-model experiment matrix.
+
+## Benchmark validation
+
+The public records are committed; the larger source checkout and case
+workspaces are ignored because they are rebuildable and contain many files.
+
+```bash
+# Schema/pairing checks in a fresh clone
+python benchmark/validate.py --allow-missing-workspaces
+
+# Full leakage, workspace, and recorded-diff checks on the benchmark machine
+python benchmark/validate.py --json results/benchmark_validation.json
+```
+
+To rebuild a BugsInPy case, first clone BugsInPy below `vendor/BugsInPy`, then
+run `python benchmark/bugsinpy_loader.py --help`. The loader supports an
+offline/reuse mode so existing repositories and images do not require network
+access. See `benchmark/README.md` for the case construction rules.
+
+## Experiments and scores
+
+Every run saves restartable stage records and one File 3 JSONL per system.
+
+```bash
+python experiments/run_pipeline.py \
+  --config configs/real_pilot.yaml \
+  --run-name qwen-pilot
+
+python experiments/score.py \
+  --run-dir results/real_pilot/runs/qwen-pilot \
+  --stages-dir results/real_pilot/stages/qwen-pilot \
+  --output-dir results/real_pilot/scores/qwen-pilot
+```
+
+The score command creates:
+
+- `metrics.json`: metrics, 95% bootstrap intervals, and paired differences
+  against `llm_only`;
+- `metrics.csv` and `results.md`: tables for analysis and the report;
+- `precision_recall.svg` and `time_precision.svg`: required comparison charts.
+
+Metrics include precision, manually corrected precision, recall, F1, clean-case
+false-positive rate, changed-line verification coverage, execution success,
+seconds per case, and tokens per case. Human corrections use
+`docs/manual_labels.csv`.
+
+## Expected outputs and measured checks
+
+- `python -m pytest -q` completes in about 20 seconds on the development Mac.
+- A direct Docker verification of pilot `case_001` took about 2 seconds after
+  its image was built: before passed, after crashed, changed line 15 covered,
+  verdict supported.
+- Real model runtime must be measured on the selected model and hardware; it is
+  not inferred from the deterministic fake model.
+
+## Troubleshooting
+
+- **Ollama connection refused:** start Ollama and confirm its URL matches
+  `model_url` in the config.
+- **Model missing:** pull the exact model recorded in the frozen configuration.
+- **Docker daemon unavailable:** start Docker Desktop and rerun only the failed
+  case; stage results already completed are retained.
+- **Docker image missing:** rebuild the case with `benchmark/bugsinpy_loader.py`.
+- **BugsInPy metadata test skipped:** place the optional checkout at
+  `vendor/BugsInPy`; all self-contained tests still run in a fresh clone.
+- **Interrupted experiment:** rerun the same command and run name. Completed
+  stage records are skipped.
+
+## Current limitations
+
+- The committed benchmark is the five-real-bug pilot, not the final balanced
+  benchmark. Inserted bugs and clean changes must be added before final claims.
+- Real-model scores must not be reported until prompts and the project-based
+  split are frozen.
+- The current evaluation is limited to Python changes reproducible in Docker.
+- Generated tests can still be inconclusive because of bad imports, wrong
+  expected values, timeouts, missing changed-line coverage, or environment
+  failures; these outcomes are reported rather than treated as proof.

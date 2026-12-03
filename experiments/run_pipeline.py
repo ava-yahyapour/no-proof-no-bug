@@ -163,6 +163,7 @@ def main(argv=None) -> Path:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", help="extra settings file, applied on top of configs/default.yaml")
     ap.add_argument("--instances", help="File 1 lines to review (default: from the settings)")
+    ap.add_argument("--case", help="run one instance id (used by the live demo)")
     ap.add_argument("--model", help="override the model, e.g. qwen3.6:27b")
     ap.add_argument("--run-name", help="folder name for this run (default: model name)")
     ap.add_argument("--part", default="1/1", help="i/n: run only part i of n")
@@ -190,6 +191,10 @@ def main(argv=None) -> Path:
 
     instances = [Instance.model_validate_json(l) for l in
                  resolve(cfg["instances"]).read_text().splitlines() if l.strip()]
+    if args.case:
+        instances = [instance for instance in instances if instance.instance_id == args.case]
+        if not instances:
+            ap.error(f"case not found in {cfg['instances']}: {args.case}")
     i, n = (int(x) for x in args.part.split("/"))
     instances = instances[i - 1::n][: args.limit]
     todo = [x for x in instances if not (stage_dir / f"{x.instance_id}.json").exists()]
