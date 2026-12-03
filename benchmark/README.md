@@ -23,13 +23,15 @@ workspace, leakage, and diff checks. In a fresh clone, use
 
 - `pilot_5.jsonl`: the frozen five-real-bug split used for the December 2
   real-model pilot.
-- `dev.jsonl`: 5 real bugs, 5 inserted bugs, and 5 clean changes across
+- `dev.jsonl`: 5 real bugs, 10 inserted bugs, and 5 clean changes across
   `thefuck` and PySnooper.
 
-The 15-case development set is sufficient for integration testing, not for
-final statistical claims. The accepted inserted cases cover flipped condition,
-logic swap, wrong return, comparison swap, and missing statement. Each was
-caught twice by an existing test after passing twice on the original code.
+The 20-case development set is sufficient for integration testing, not for
+final statistical claims. Across the accepted inserted cases, all eight planned
+mutation families are represented: comparison, arithmetic, logic, flipped
+condition, off by one, slice boundary, wrong return, and missing statement.
+Each was caught twice by an existing test after passing twice on the original
+code.
 The clean cases passed the full project suite twice before and twice after,
 have no suspicious later fix within 60 days, and were hand-checked. The planned
 final set still needs more projects and cases before a project-based split and

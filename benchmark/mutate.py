@@ -582,13 +582,23 @@ def main(argv: list[str] | None = None) -> int:
     mutations = generate_mutations(
         source, relative_path=relative_path, function=args.function
     )
+    selected = None
+    if args.candidate:
+        selected = next(
+            (mutation for mutation in mutations if mutation.mutation_id == args.candidate),
+            None,
+        )
+        if selected is None:
+            parser.error(
+                f"unknown candidate {args.candidate}; found {len(mutations)} candidates"
+            )
     verification_args = (args.project_root, args.image, args.hidden_test)
     if any(verification_args) and not all(verification_args):
         parser.error("--project-root, --image, and --hidden-test must be provided together")
     checks: dict[str, ReproductionCheck] = {}
     if all(verification_args):
         checked = verify_mutations(
-            mutations,
+            [selected] if selected is not None else mutations,
             project_root=args.project_root,
             source_relative=relative_path,
             image=args.image,
@@ -604,12 +614,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(value, sort_keys=True))
         return 0
 
-    selected = next(
-        (mutation for mutation in mutations if mutation.mutation_id == args.candidate),
-        None,
-    )
-    if selected is None:
-        parser.error(f"unknown candidate {args.candidate}; found {len(mutations)} candidates")
+    assert selected is not None
     check = checks.get(selected.mutation_id)
     if check is not None and not check.accepted:
         parser.error(f"candidate {selected.mutation_id} failed acceptance: {check.reason}")

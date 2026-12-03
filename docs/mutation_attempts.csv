@@ -5,3 +5,8 @@ date,project,file,function,candidates,repeatably_detected,selected_id,selected_k
 2026-12-02,thefuck,thefuck/rules/chmod_x.py,match,6,4,m0001,wrong_return,tests/rules/test_chmod_x.py,accepted
 2026-12-02,thefuck,thefuck/utils.py,replace_argument,7,5,m0004,comparison_swap,tests/test_utils.py::test_replace_argument,accepted
 2026-12-02,thefuck,thefuck/utils.py,get_close_matches,3,3,m0002,missing_statement,tests/test_utils.py::TestGetCloseMatches,accepted_project_cap_reached
+2026-12-02,PySnooper,pysnooper/utils.py,truncate,13,12,m0012,slice_boundary,tests/test_pysnooper.py::test_truncate,accepted
+2026-12-02,PySnooper,pysnooper/variables.py,needs_parentheses,2,2,m0002,comparison_swap,tests/test_pysnooper.py::test_needs_parentheses,accepted
+2026-12-02,PySnooper,pysnooper/tracer.py,get_local_reprs,11,9,m0008,off_by_one,tests/test_pysnooper.py::test_var_order,accepted
+2026-12-02,PySnooper,pysnooper/tracer.py,get_write_function,9,9,m0003,logic_swap,tests/test_pysnooper.py,accepted
+2026-12-02,PySnooper,pysnooper/tracer.py,trace,73,1,m0033,arithmetic_swap,tests/test_pysnooper.py,accepted_targeted_candidate_only

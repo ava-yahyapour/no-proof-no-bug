@@ -9,6 +9,11 @@ inserted_002,Codex-assisted,yes,yes,yes,yes,single and-to-or mutation caught twi
 inserted_003,Codex-assisted,yes,yes,yes,yes,single wrong-return mutation caught twice by existing project test
 inserted_004,Codex-assisted,yes,yes,yes,yes,single comparison swap caught twice by existing project test
 inserted_005,Codex-assisted,yes,yes,yes,yes,single deleted statement caught twice by existing project test
+inserted_006,Codex-assisted,yes,yes,yes,yes,single slice-boundary mutation caught twice by existing project test
+inserted_007,Codex-assisted,yes,yes,yes,yes,single comparison swap caught twice by existing project test
+inserted_008,Codex-assisted,yes,yes,yes,yes,single off-by-one mutation caught twice by existing project test
+inserted_009,Codex-assisted,yes,yes,yes,yes,single or-to-and mutation caught twice by existing project test
+inserted_010,Codex-assisted,yes,yes,yes,yes,single arithmetic swap caught twice by existing project test
 clean_001,Codex-assisted,yes,yes,yes,yes,real whitespace-only commit; full suite passed before and after twice
 clean_002,Codex-assisted,yes,yes,yes,yes,real documentation commit; full suite passed before and after twice
 clean_003,Codex-assisted,yes,yes,yes,yes,real internal sorting simplification; full suite passed before and after twice
