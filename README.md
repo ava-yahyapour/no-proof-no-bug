@@ -10,6 +10,20 @@ after the change. A bug is kept only if its test passes before, fails after,
 and runs the changed lines. We measure whether this makes reports more
 precise than the same model reviewing alone (system `llm_only`).
 
+## Project status
+
+The frozen experiment is complete. All 100 cases ran under the same capped
+protocol with zero pipeline errors: 31 project-disjoint practice cases and 69
+held-out final cases. The final artifacts, stage records, system outputs,
+bootstrap intervals, charts, and error categories are committed under
+`results/real_practice/` and `results/real_final/`.
+
+The selected local model was `qwen3.5:4b` (Ollama model ID `7f3251fa6878`),
+served by Ollama 0.40.19 with MLX. Runs used `think=false`, temperature 0.2,
+seed 7, a 16,384-token context, a 4,096-token output ceiling, and one worker.
+The output ceiling prevents pathological generations and is recorded in every
+completed run's `settings.json`.
+
 ## Folders
 
 | Folder | Owner | What it holds |
@@ -62,16 +76,24 @@ It prints the diff, suspected bug, retrieved examples, generated test,
 before/after evidence, changed-line coverage, and the final verified report.
 With a real model, see `docs/ava_hpc_guide.md` for Ollama and HPC setup.
 
-For a presentation using the completed frozen benchmark, show one rejected
-false alarm followed by one verified bug. These commands reuse saved stages,
-so they do not depend on live model generation:
+For a presentation using the completed frozen benchmark, show a rejected false
+alarm, a verified bug, and a wrong-oracle failure. These commands reuse saved
+stages, so they do not depend on live model generation:
 
 ```bash
 python main.py --case clean_005 --config configs/real_practice.yaml \
   --results-dir results/real_practice --run-name qwen-practice-cap4096
 python main.py --case inserted_008 --config configs/real_practice.yaml \
   --results-dir results/real_practice --run-name qwen-practice-cap4096
+python main.py --case clean_025 --config configs/real_final.yaml \
+  --results-dir results/real_final --run-name qwen-final-cap4096
 ```
+
+`clean_005` is filtered because the test passes on both versions;
+`inserted_008` is supported because its test passes before and crashes after
+while covering the changed line; `clean_025` demonstrates the main limitation:
+execution can validate a generated assertion even when its expected behavior
+is wrong.
 
 The complete frozen-run analysis is in
 [`docs/final_results_2026-12-03.md`](docs/final_results_2026-12-03.md).
@@ -151,28 +173,51 @@ The measured 15-case development comparison is documented in
 `docs/dev_results_2026-12-02.md`. It shows the intended precision/false-alarm
 benefit and the current recall cost; it is not presented as a final result.
 
-The 100-case benchmark is now frozen. Use `configs/real_practice.yaml` for the
-31-case practice set and `configs/real_final.yaml` for the untouched 69-case
-final set. The sets are project-disjoint; hashes and construction decisions are
-recorded in `benchmark/freeze_manifest.json` and
+The 100-case benchmark is frozen and complete. Use
+`configs/real_practice.yaml` for the 31-case practice set and
+`configs/real_final.yaml` for the 69-case held-out final set. The sets are
+project-disjoint; hashes and construction decisions are recorded in
+`benchmark/freeze_manifest.json` and
 `docs/benchmark_freeze_2026-12-02.md`.
 
 ```bash
-# Practice run; inspect this before starting the final run.
+# Reproduce the completed practice run.
 python experiments/run_pipeline.py \
-  --config configs/real_practice.yaml --run-name qwen-practice
+  --config configs/real_practice.yaml \
+  --run-name qwen-practice-cap4096 --workers 1
 
-# Final run; do not change prompts or settings after inspecting this output.
+# Reproduce the completed held-out final run with identical model settings.
 python experiments/run_pipeline.py \
-  --config configs/real_final.yaml --run-name qwen-final
+  --config configs/real_final.yaml \
+  --run-name qwen-final-cap4096 --workers 1
 
 python experiments/score.py \
-  --run-dir results/real_final/runs/qwen-final \
-  --stages-dir results/real_final/stages/qwen-final \
+  --run-dir results/real_final/runs/qwen-final-cap4096 \
+  --stages-dir results/real_final/stages/qwen-final-cap4096 \
   --instances benchmark/instances/final.jsonl \
-  --labels benchmark/labels/final.jsonl \
-  --output-dir results/real_final/scores/qwen-final
+  --labels benchmark/labels/final.jsonl
 ```
+
+## Held-out final results
+
+| System | Precision | Recall | F1 | Clean FPR |
+| --- | ---: | ---: | ---: | ---: |
+| LLM only | 0.594 | 0.953 | 0.732 | 1.000 |
+| LLM + generated tests | **0.833** | 0.349 | 0.492 | 0.115 |
+| Full pipeline | 0.750 | 0.070 | 0.128 | **0.038** |
+| Full pipeline + retry | **0.833** | 0.116 | 0.204 | **0.038** |
+
+Execution evidence substantially reduces false alarms and improves precision,
+but the strict verifier loses too much recall to beat LLM-only on F1. The
+strongest balanced variant in this experiment is `llm_plus_tests`: its paired
+precision gain over LLM-only is 0.239, with a 95% bootstrap interval of
+approximately [0.069, 0.407]. This is a mixed result, not a claim that the full
+pipeline is universally better.
+
+See `docs/final_results_2026-12-03.md` for every system, confidence intervals,
+cost, failure categories, and the `clean_025` wrong-oracle analysis. The exact
+machine-readable results are in
+`results/real_final/runs/qwen-final-cap4096/scores/`.
 
 ## Expected outputs and measured checks
 
@@ -180,10 +225,11 @@ python experiments/score.py \
 - A direct Docker verification of pilot `case_001` took about 2 seconds after
   its image was built: before passed, after crashed, changed line 15 covered,
   verdict supported.
-- Real model runtime must be measured on the selected model and hardware; it is
-  not inferred from the deterministic fake model.
-- On the 15-case development run, `llm_only` used about 4.05 seconds per case;
-  the full verified pipeline used about 18.99 seconds per case.
+- On the 69-case held-out run, `llm_only` used about 4.72 seconds and 1,074
+  tokens per case; the full pipeline used about 24.15 seconds and 4,749 tokens
+  per case; the retry variant used about 40.82 seconds and 8,538 tokens per
+  case. These are model and verifier accounting totals, not wall-clock
+  throughput estimates.
 
 ## Troubleshooting
 
@@ -204,9 +250,11 @@ python experiments/score.py \
   inserted bugs, and 40 hand-reviewed clean changes across seven projects. The
   proposal's documented reproduction fallback was used because only 30 real
   cases met the repeatability and isolation rules.
-- The project-based split and configuration are frozen, but final real-model
-  scores remain pending until the 69-case run completes. Development scores
-  remain labeled explicitly and are not substituted for final results.
+- The strict full pipeline improves the clean-case false-positive rate but has
+  low held-out recall (0.070) and F1 (0.128); it does not beat LLM-only overall.
+- Differential execution cannot detect a semantically wrong oracle when a
+  generated test faithfully asserts that wrong expectation. `clean_025` is the
+  observed held-out example.
 - The current evaluation is limited to Python changes reproducible in Docker.
 - Generated tests can still be inconclusive because of bad imports, wrong
   expected values, timeouts, missing changed-line coverage, or environment
