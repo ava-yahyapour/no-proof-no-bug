@@ -85,10 +85,12 @@ workspaces are ignored because they are rebuildable and contain many files.
 
 ```bash
 # Schema/pairing checks in a fresh clone
-python benchmark/validate.py --allow-missing-workspaces
+python benchmark/validate.py --set dev --allow-missing-workspaces
+python benchmark/validate.py --set practice --allow-missing-workspaces
+python benchmark/validate.py --set final --allow-missing-workspaces
 
 # Full leakage, workspace, and recorded-diff checks on the benchmark machine
-python benchmark/validate.py --json results/benchmark_validation.json
+python benchmark/validate.py --set dev --json results/benchmark_validation.json
 ```
 
 To rebuild a BugsInPy case, first clone BugsInPy below `vendor/BugsInPy`, then
@@ -135,6 +137,29 @@ The measured 15-case development comparison is documented in
 `docs/dev_results_2026-12-02.md`. It shows the intended precision/false-alarm
 benefit and the current recall cost; it is not presented as a final result.
 
+The 100-case benchmark is now frozen. Use `configs/real_practice.yaml` for the
+31-case practice set and `configs/real_final.yaml` for the untouched 69-case
+final set. The sets are project-disjoint; hashes and construction decisions are
+recorded in `benchmark/freeze_manifest.json` and
+`docs/benchmark_freeze_2026-12-02.md`.
+
+```bash
+# Practice run; inspect this before starting the final run.
+python experiments/run_pipeline.py \
+  --config configs/real_practice.yaml --run-name qwen-practice
+
+# Final run; do not change prompts or settings after inspecting this output.
+python experiments/run_pipeline.py \
+  --config configs/real_final.yaml --run-name qwen-final
+
+python experiments/score.py \
+  --run-dir results/real_final/runs/qwen-final \
+  --stages-dir results/real_final/stages/qwen-final \
+  --instances benchmark/instances/final.jsonl \
+  --labels benchmark/labels/final.jsonl \
+  --output-dir results/real_final/scores/qwen-final
+```
+
 ## Expected outputs and measured checks
 
 - `python -m pytest -q` completes in about 20 seconds on the development Mac.
@@ -161,11 +186,13 @@ benefit and the current recall cost; it is not presented as a final result.
 
 ## Current limitations
 
-- The frozen pilot has five real bugs. The expanding development set has 30
-  real bugs, 10 inserted bugs, and 5 clean changes across seven projects, but
-  still needs the remaining controlled and clean cases before final claims.
-- Final real-model scores must not be reported until prompts and the
-  project-based split are frozen; development scores are labeled explicitly.
+- The frozen 100-case benchmark contains 30 reproduced real bugs, 30 controlled
+  inserted bugs, and 40 hand-reviewed clean changes across seven projects. The
+  proposal's documented reproduction fallback was used because only 30 real
+  cases met the repeatability and isolation rules.
+- The project-based split and configuration are frozen, but final real-model
+  scores remain pending until the 69-case run completes. Development scores
+  remain labeled explicitly and are not substituted for final results.
 - The current evaluation is limited to Python changes reproducible in Docker.
 - Generated tests can still be inconclusive because of bad imports, wrong
   expected values, timeouts, missing changed-line coverage, or environment

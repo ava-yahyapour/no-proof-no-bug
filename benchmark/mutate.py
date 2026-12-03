@@ -348,6 +348,8 @@ def _docker_test_command(image: str, workspace: Path, hidden_test: str) -> list[
         "python",
         "-m",
         "pytest",
+        "-o",
+        "addopts=",
         "-p",
         "no:cacheprovider",
         "--timeout=60",

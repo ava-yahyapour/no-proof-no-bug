@@ -19,23 +19,27 @@ Use `python benchmark/validate.py` on the benchmark machine to enforce the
 workspace, leakage, and diff checks. In a fresh clone, use
 `--allow-missing-workspaces` to validate the committed portable records.
 
-## Frozen pilot and expanding development set
+## Frozen benchmark sets
 
 - `pilot_5.jsonl`: the frozen five-real-bug split used for the December 2
   real-model pilot.
-- `dev.jsonl`: 30 real bugs, 10 inserted bugs, and 5 clean changes across seven
-  projects.
+- `dev.jsonl`: the complete 100-case construction set: 30 real bugs, 30
+  inserted bugs, and 40 clean changes across seven projects.
+- `practice.jsonl`: 31 cases from PySnooper and Cookiecutter only: 7 real, 10
+  inserted, and 14 clean.
+- `final.jsonl`: 69 untouched cases from thefuck, Tqdm, Tornado, HTTPie, and
+  youtube-dl: 23 real, 20 inserted, and 26 clean.
 
-The 45-case development set is sufficient for integration testing, not for
-final statistical claims. Across the accepted inserted cases, all eight planned
-mutation families are represented: comparison, arithmetic, logic, flipped
-condition, off by one, slice boundary, wrong return, and missing statement.
-Each was caught twice by an existing test after passing twice on the original
-code.
-The clean cases passed the full project suite twice before and twice after,
-have no suspicious later fix within 60 days, and were hand-checked. The planned
-final set still needs more projects and cases before a project-based split and
-freeze.
+The practice/final split is project-disjoint. `benchmark/freeze_manifest.json`
+records the SHA-256 hashes; rerun `benchmark/freeze_split.py` only when
+deliberately constructing a new freeze. Across the accepted inserted cases,
+all eight planned mutation families are represented. Each selected mutation
+passed twice on the original code and was caught twice after insertion. The
+clean cases passed the configured project suite twice before and twice after,
+have no suspicious later fix within 60 days, and passed manual diff review.
+Nine initially suite-clean candidates were removed during hand review because
+they were version-only changes, likely bug corrections, or later-reversed
+behavior pairs.
 
 ## Controlled inserted defects
 
@@ -99,6 +103,9 @@ Only a commit whose full suite passes before and after is eligible. Check each
 accepted clean change by hand and size-match the final clean-case distribution
 to the bug-case distribution. Materialization is explicit and refuses duplicate
 IDs or existing workspaces; failed or unreviewed candidates are never appended.
+Use `--suite-command` for a project's native test runner. Any environment-only
+pytest exclusions must be explicit in `--deselect`/`--ignore` and recorded in
+the audit CSV.
 
 The real-bug reproduction audit is in `docs/reproduction_attempts.csv`; the
 inserted-defect candidate audit is in `docs/mutation_attempts.csv`; clean suite

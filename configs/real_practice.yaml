@@ -1,0 +1,4 @@
+# Frozen project-disjoint practice split. Applied on top of default.yaml.
+verifier: real
+instances: benchmark/instances/practice.jsonl
+results_dir: results/real_practice

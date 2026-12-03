@@ -83,6 +83,35 @@ def test_clean_verification_runs_both_revisions_with_safety_limits(tmp_path) -> 
     assert len(commands) == 4
     assert all("--network" in command and "none" in command for command in commands)
     assert all("--read-only" in command for command in commands)
+    assert all("--cap-drop" in command and "ALL" in command for command in commands)
+
+
+def test_clean_verification_supports_project_native_suite(tmp_path) -> None:
+    repo, _, eligible = _repository(tmp_path)
+    candidate = next(
+        candidate for candidate in scan_clean_commits(repo) if candidate.commit == eligible
+    )
+    commands = []
+
+    def fake_runner(command, **kwargs):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    result = verify_clean_candidate(
+        repo,
+        candidate,
+        image="fixture:latest",
+        runs=1,
+        suite_command=("python", "-m", "project.tests", "--quiet"),
+        runner=fake_runner,
+    )
+
+    assert result.accepted
+    assert len(commands) == 2
+    assert all(
+        command[-4:] == ["python", "-m", "project.tests", "--quiet"]
+        for command in commands
+    )
 
 
 def test_clean_materializer_exports_revisions_and_appends_records(tmp_path) -> None:

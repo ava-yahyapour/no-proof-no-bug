@@ -12,14 +12,16 @@ from __future__ import annotations
 
 import argparse
 import ast
+import csv
 import io
 import json
 import re
+import shlex
 import subprocess
 import sys
 import tarfile
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from pathlib import Path, PurePosixPath
@@ -30,7 +32,8 @@ sys.path.insert(0, str(ROOT))
 from shared.schemas import Instance, Label
 
 SUSPICIOUS = re.compile(
-    r"\b(fix(?:ed|es|ing)?|bug|revert(?:ed|s|ing)?)\b", re.IGNORECASE
+    r"\b(fix(?:ed|es|ing)?|bug(?:fix(?:es|ed|ing)?)?|revert(?:ed|s|ing)?)\b",
+    re.IGNORECASE,
 )
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 Runner = Callable[..., subprocess.CompletedProcess[str]]
@@ -257,17 +260,43 @@ def scan_clean_commits(
 def _export_revision(repo: Path, revision: str, destination: Path) -> None:
     archive = _git(repo, "archive", "--format=tar", revision, text=False)
     with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
-        bundle.extractall(destination, filter="data")
+        root = destination.resolve()
+        for member in bundle.getmembers():
+            resolved = (destination / member.name).resolve()
+            if resolved != root and root not in resolved.parents:
+                raise ValueError(f"unsafe archive path: {member.name}")
+            if member.issym() or member.islnk():
+                link = Path(member.linkname)
+                if link.is_absolute():
+                    raise ValueError(f"unsafe archive link: {member.name}")
+                base = destination / Path(member.name).parent if member.issym() else destination
+                target = (base / link).resolve()
+                if target != root and root not in target.parents:
+                    raise ValueError(f"unsafe archive link: {member.name}")
+        # ``data`` rejects repository-relative symlinks such as
+        # docs/AUTHORS.md -> ../AUTHORS.md. Every member and target has been
+        # constrained to this empty destination, so trusted extraction is safe.
+        bundle.extractall(destination, filter="fully_trusted")
     destination.chmod(0o777)
 
 
-def _docker_suite_command(image: str, workspace: Path) -> list[str]:
-    return [
+def _docker_suite_command(
+    image: str,
+    workspace: Path,
+    deselects: Sequence[str] = (),
+    ignores: Sequence[str] = (),
+    suite_command: Sequence[str] | None = None,
+) -> list[str]:
+    command = [
         "docker",
         "run",
         "--rm",
         "--network",
         "none",
+        "--cap-drop",
+        "ALL",
+        "--sysctl",
+        "net.ipv4.ip_unprivileged_port_start=1024",
         "--memory",
         "2g",
         "--memory-swap",
@@ -278,7 +307,7 @@ def _docker_suite_command(image: str, workspace: Path) -> list[str]:
         "256",
         "--read-only",
         "--tmpfs",
-        "/tmp:rw,nosuid,nodev,size=256m",
+        "/tmp:rw,nosuid,nodev,exec,size=512m",
         "--user",
         "1000:1000",
         "-e",
@@ -292,13 +321,31 @@ def _docker_suite_command(image: str, workspace: Path) -> list[str]:
         image,
         "timeout",
         "900",
-        "python",
-        "-m",
-        "pytest",
-        "-p",
-        "no:cacheprovider",
-        "-q",
     ]
+    if suite_command:
+        if deselects or ignores:
+            raise ValueError("pytest exclusions cannot be combined with a custom suite command")
+        command.extend(suite_command)
+        return command
+    command.extend(
+        (
+            "python",
+            "-m",
+            "pytest",
+            "-o",
+            "addopts=",
+            "-o",
+            "python_files=test*.py *_test.py",
+            "-p",
+            "no:cacheprovider",
+            "-q",
+        )
+    )
+    for node_id in deselects:
+        command.extend(("--deselect", node_id))
+    for path in ignores:
+        command.append(f"--ignore={path}")
+    return command
 
 
 def verify_clean_candidate(
@@ -307,9 +354,12 @@ def verify_clean_candidate(
     *,
     image: str,
     runs: int = 2,
+    deselects: Sequence[str] = (),
+    ignores: Sequence[str] = (),
+    suite_command: Sequence[str] | None = None,
     runner: Runner = subprocess.run,
 ) -> CleanVerification:
-    """Run the complete suite on both revisions in a constrained container."""
+    """Run the configured suite on both revisions in a constrained container."""
 
     if not candidate.eligible:
         raise ValueError(f"candidate is not eligible: {candidate.reason}")
@@ -329,7 +379,13 @@ def verify_clean_candidate(
             for _ in range(runs):
                 try:
                     completed = runner(
-                        _docker_suite_command(image, workspace),
+                        _docker_suite_command(
+                            image,
+                            workspace,
+                            deselects,
+                            ignores,
+                            suite_command,
+                        ),
                         text=True,
                         capture_output=True,
                         timeout=930,
@@ -338,13 +394,20 @@ def verify_clean_candidate(
                     codes.append(completed.returncode)
                 except subprocess.TimeoutExpired:
                     codes.append(124)
+                if codes[-1] != 0:
+                    break
             return tuple(codes)
 
         before_codes = execute(before)
-        after_codes = execute(after)
+        after_codes = execute(after) if all(code == 0 for code in before_codes) else ()
     accepted = all(code == 0 for code in before_codes + after_codes)
     reason = (
-        "full suite passed before and after"
+        (
+            "deterministic suite passed before and after; exclusions: "
+            + ", ".join([*deselects, *(f"ignore:{path}" for path in ignores)])
+            if deselects or ignores
+            else "full suite passed before and after"
+        )
         if accepted
         else "suite failed, timed out, or hit an infrastructure error"
     )
@@ -459,27 +522,252 @@ def materialize_clean_case(
     return instance, label
 
 
+def _append_attempt_audit(
+    path: Path,
+    *,
+    project: str,
+    candidate: CleanCandidate,
+    verification: CleanVerification,
+    instance_id: str,
+) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    key = (project, candidate.commit)
+    status = "accepted" if verification.accepted else "rejected"
+    if path.is_file():
+        with path.open(newline="", encoding="utf-8") as stream:
+            if any(
+                (row.get("project"), row.get("commit")) == key
+                and row.get("status") == status
+                and row.get("instance_id", "") == instance_id
+                for row in csv.DictReader(stream)
+            ):
+                return
+    fieldnames = [
+        "date",
+        "project",
+        "commit",
+        "instance_id",
+        "subject",
+        "change_size",
+        "suite_runs_before",
+        "suite_runs_after",
+        "status",
+        "reason",
+    ]
+    new_file = not path.exists()
+    with path.open("a", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fieldnames, lineterminator="\n")
+        if new_file:
+            writer.writeheader()
+        writer.writerow(
+            {
+                "date": datetime.now().date().isoformat(),
+                "project": project,
+                "commit": candidate.commit,
+                "instance_id": instance_id,
+                "subject": candidate.subject,
+                "change_size": candidate.additions + candidate.deletions,
+                "suite_runs_before": len(verification.before_returncodes),
+                "suite_runs_after": len(verification.after_returncodes),
+                "status": status,
+                "reason": verification.reason,
+            }
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path)
     parser.add_argument("--max-changed-lines", type=int, default=15)
     parser.add_argument("--followup-days", type=int, default=60)
+    parser.add_argument("--scan-cache", type=Path)
     parser.add_argument("--include-rejected", action="store_true")
     parser.add_argument("--verify-commit")
     parser.add_argument("--image")
     parser.add_argument("--runs", type=int, default=2)
+    parser.add_argument(
+        "--deselect",
+        action="append",
+        default=[],
+        help="pytest node id to exclude as environment-dependent or flaky",
+    )
+    parser.add_argument(
+        "--ignore",
+        action="append",
+        default=[],
+        help="pytest path to ignore as environment-dependent support material",
+    )
+    parser.add_argument(
+        "--suite-command",
+        help=(
+            "project-native test command, parsed without a shell; cannot be combined "
+            "with --deselect or --ignore"
+        ),
+    )
     parser.add_argument("--materialize-case", metavar="ID")
     parser.add_argument("--benchmark-root", type=Path, default=Path.cwd())
     parser.add_argument("--project")
     parser.add_argument("--python-version")
     parser.add_argument("--append-set")
+    parser.add_argument("--batch-limit", type=int)
+    parser.add_argument("--batch-start", type=int)
+    parser.add_argument("--batch-attempts", type=int, default=50)
+    parser.add_argument(
+        "--anchor",
+        help="only batch candidates that are ancestors of this compatible revision",
+    )
+    parser.add_argument(
+        "--audit-file",
+        type=Path,
+        default=ROOT / "docs" / "clean_change_attempts.csv",
+    )
     args = parser.parse_args(argv)
 
-    candidates = scan_clean_commits(
-        args.repo,
-        max_changed_lines=args.max_changed_lines,
-        followup_days=args.followup_days,
-    )
+    head = _git(args.repo.resolve(), "rev-parse", "HEAD").strip()
+    cache_value = None
+    if args.scan_cache and args.scan_cache.is_file():
+        cache_value = json.loads(args.scan_cache.read_text(encoding="utf-8"))
+    if (
+        cache_value
+        and cache_value.get("head") == head
+        and cache_value.get("max_changed_lines") == args.max_changed_lines
+        and cache_value.get("followup_days") == args.followup_days
+    ):
+        candidates = [
+            CleanCandidate(
+                **{
+                    **value,
+                    "changed_files": tuple(value["changed_files"]),
+                    "changed_functions": tuple(value["changed_functions"]),
+                    "suspicious_followups": tuple(value["suspicious_followups"]),
+                }
+            )
+            for value in cache_value["candidates"]
+        ]
+    else:
+        candidates = scan_clean_commits(
+            args.repo,
+            max_changed_lines=args.max_changed_lines,
+            followup_days=args.followup_days,
+        )
+        if args.scan_cache:
+            args.scan_cache.parent.mkdir(parents=True, exist_ok=True)
+            args.scan_cache.write_text(
+                json.dumps(
+                    {
+                        "head": head,
+                        "max_changed_lines": args.max_changed_lines,
+                        "followup_days": args.followup_days,
+                        "candidates": [candidate.to_dict() for candidate in candidates],
+                    }
+                ),
+                encoding="utf-8",
+            )
+    if args.batch_limit:
+        if args.batch_limit < 1 or not args.batch_start or args.batch_start < 1:
+            parser.error("--batch-limit and a positive --batch-start are required")
+        if not all((args.image, args.project, args.python_version, args.append_set)):
+            parser.error(
+                "batch mode requires --image, --project, --python-version, and --append-set"
+            )
+        ancestors: set[str] | None = None
+        if args.anchor:
+            ancestors = set(_git(args.repo.resolve(), "rev-list", args.anchor).splitlines())
+        used_commits: set[str] = set()
+        label_path = (
+            args.benchmark_root
+            / "benchmark"
+            / "labels"
+            / f"{args.append_set}.jsonl"
+        )
+        if label_path.is_file():
+            for line in label_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                source = Label.model_validate_json(line).source
+                prefix = f"{args.project} commit "
+                if source.startswith(prefix):
+                    used_commits.add(source.removeprefix(prefix))
+        selected = [
+            candidate
+            for candidate in reversed(candidates)
+            if candidate.eligible
+            and candidate.commit not in used_commits
+            and candidate.changed_functions
+            and (ancestors is None or candidate.commit in ancestors)
+            and not re.search(
+                r"\b(bump|release|version)\b", candidate.subject, re.IGNORECASE
+            )
+            and all(
+                Path(name).name != "setup.py"
+                and "version" not in Path(name).stem.lower()
+                for name in candidate.changed_files
+            )
+        ]
+        accepted = 0
+        attempted = 0
+        for candidate in selected:
+            if accepted >= args.batch_limit or attempted >= args.batch_attempts:
+                break
+            attempted += 1
+            verification = verify_clean_candidate(
+                args.repo,
+                candidate,
+                image=args.image,
+                runs=args.runs,
+                deselects=args.deselect,
+                ignores=args.ignore,
+                suite_command=(shlex.split(args.suite_command) if args.suite_command else None),
+            )
+            instance_id = ""
+            if verification.accepted:
+                instance_id = f"clean_{args.batch_start + accepted:03d}"
+                materialize_clean_case(
+                    args.repo,
+                    candidate,
+                    benchmark_root=args.benchmark_root,
+                    instance_id=instance_id,
+                    project=args.project,
+                    python_version=args.python_version,
+                    environment=args.image,
+                    append_set=args.append_set,
+                )
+                accepted += 1
+            _append_attempt_audit(
+                args.audit_file,
+                project=args.project,
+                candidate=candidate,
+                verification=verification,
+                instance_id=instance_id,
+            )
+            print(
+                json.dumps(
+                    {
+                        "commit": candidate.commit,
+                        "subject": candidate.subject,
+                        "accepted": verification.accepted,
+                        "instance_id": instance_id,
+                        "before": verification.before_returncodes,
+                        "after": verification.after_returncodes,
+                    },
+                    sort_keys=True,
+                ),
+                flush=True,
+            )
+        if accepted < args.batch_limit:
+            print(
+                json.dumps(
+                    {
+                        "error": "batch target not reached",
+                        "accepted": accepted,
+                        "target": args.batch_limit,
+                        "attempted": attempted,
+                    }
+                ),
+                file=sys.stderr,
+            )
+            return 2
+        return 0
     if args.verify_commit:
         if not args.image:
             parser.error("--image is required with --verify-commit")
@@ -491,10 +779,24 @@ def main(argv: list[str] | None = None) -> int:
         if len(matches) != 1:
             parser.error(f"commit prefix matched {len(matches)} candidates")
         verification = verify_clean_candidate(
-            args.repo, matches[0], image=args.image, runs=args.runs
+            args.repo,
+            matches[0],
+            image=args.image,
+            runs=args.runs,
+            deselects=args.deselect,
+            ignores=args.ignore,
+            suite_command=(shlex.split(args.suite_command) if args.suite_command else None),
         )
+        instance_id = ""
         if args.materialize_case:
             if not verification.accepted:
+                _append_attempt_audit(
+                    args.audit_file,
+                    project=args.project or args.repo.name,
+                    candidate=matches[0],
+                    verification=verification,
+                    instance_id="",
+                )
                 parser.error(f"candidate failed suite verification: {verification.reason}")
             if not args.project or not args.python_version:
                 parser.error("--project and --python-version are required for materialization")
@@ -508,12 +810,27 @@ def main(argv: list[str] | None = None) -> int:
                 environment=args.image,
                 append_set=args.append_set,
             )
+            instance_id = args.materialize_case
+            _append_attempt_audit(
+                args.audit_file,
+                project=args.project,
+                candidate=matches[0],
+                verification=verification,
+                instance_id=instance_id,
+            )
             print(
                 json.dumps(
                     {"instance": instance.model_dump(), "label": label.model_dump()}
                 )
             )
             return 0
+        _append_attempt_audit(
+            args.audit_file,
+            project=args.project or args.repo.name,
+            candidate=matches[0],
+            verification=verification,
+            instance_id=instance_id,
+        )
         value = matches[0].to_dict()
         value["verification"] = verification.to_dict()
         print(json.dumps(value, sort_keys=True))

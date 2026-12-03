@@ -4,3 +4,124 @@ date,project,commit,instance_id,subject,change_size,suite_runs_before,suite_runs
 2026-12-02,PySnooper,472985a32c6abf50df2f69aee006d924b86121ed,clean_003,Simplify parameters sorting,11,2,2,accepted,full suite passed on both revisions and no suspicious follow-up was found
 2026-12-02,PySnooper,31218421107853b05950ea60b711fccfa44aa7be,clean_004,Make frame_to_local_reprs a dict,2,2,2,accepted,full suite passed on both revisions and no suspicious follow-up was found
 2026-12-02,PySnooper,49f7dd504bba0facba87ef68655c0f4577b030e3,clean_005,Move one string of code down in get_local_reprs,3,2,2,accepted,full suite passed on both revisions and no suspicious follow-up was found
+2026-12-02,PySnooper,57283caf47bccfae2a67e5e6dc03f9f1995f5fb9,,Bump version,2,2,2,rejected_hand_review,version-only change is not representative
+2026-12-02,PySnooper,9a2889d02f27f2b4681b8c3fa9b9f94ef101f091,,Bump version,2,2,2,rejected_hand_review,version-only change is not representative
+2026-12-02,PySnooper,bf52d30d91cebdca18b3f4335baa3513f119acbe,clean_008,Make vars_order line a bit shorter,3,2,2,accepted,full suite passed before and after
+2026-12-02,PySnooper,c976a185bbdfabac3e6fc51a3fd2697c8777177d,clean_009,Join two lines in get_local_reprs,3,2,2,accepted,full suite passed before and after
+2026-12-02,PySnooper,ceee13a147e45864d1edd2260fcaa66aa7b3decd,clean_010,Make generate_authors.py write binary to support Unicode,4,2,2,accepted,full suite passed before and after
+2026-12-02,tqdm,9c2cd9cdfbb5760e7dec195df603dcd730fa9c67,,tidy `contrib.wraps.tenumerate`,7,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,89a564c55774b936153d68f5d1fce8f3331220be,,wrap.tmap py2/3 versions,10,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,bad3b061bceefb6ea5975ed8820fe2bb9147f11f,,add wraps.tzip,11,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,bbc1c9fb91ec648fb2a6e65070fa15e79220a2db,,minor import tidy,7,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,fd2d8781180273bc2915e7905cda36f3f6afd9d1,,minor metadata,3,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,589eafa43c9da7427c8a3d9383820e2f5bb81075,,notebook:disable=None => False,4,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,07c3bce58bf70ae9b0b40ff36f89764da413ffd3,,Update notebook.py,2,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,2902de213687210457b66524f49feaee8f777503,,keras missing pop('size'),2,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,aa7e631eddf453189a066ae128314ef046e3c304,,keras notebook auto-epochs,4,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,9c2cd9cdfbb5760e7dec195df603dcd730fa9c67,clean_011,tidy `contrib.wraps.tenumerate`,7,2,2,accepted,"deterministic suite passed before and after; deselected: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,89a564c55774b936153d68f5d1fce8f3331220be,clean_012,wrap.tmap py2/3 versions,10,2,2,accepted,"deterministic suite passed before and after; deselected: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,bad3b061bceefb6ea5975ed8820fe2bb9147f11f,clean_013,add wraps.tzip,11,2,2,accepted,"deterministic suite passed before and after; deselected: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,bbc1c9fb91ec648fb2a6e65070fa15e79220a2db,clean_014,minor import tidy,7,2,2,accepted,"deterministic suite passed before and after; deselected: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,fd2d8781180273bc2915e7905cda36f3f6afd9d1,clean_015,minor metadata,3,2,2,accepted,"deterministic suite passed before and after; deselected: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,589eafa43c9da7427c8a3d9383820e2f5bb81075,,notebook:disable=None => False,4,2,2,rejected_hand_review,later behavior reversal made the pair unsuitable as clean cases
+2026-12-02,tqdm,07c3bce58bf70ae9b0b40ff36f89764da413ffd3,,Update notebook.py,2,2,2,rejected_hand_review,paired behavior correction was unsuitable as a clean case
+2026-12-02,tqdm,2902de213687210457b66524f49feaee8f777503,,keras missing pop('size'),2,2,2,rejected_hand_review,hand review identified a likely bug correction
+2026-12-02,tqdm,aa7e631eddf453189a066ae128314ef046e3c304,,keras notebook auto-epochs,4,2,2,rejected_hand_review,hand review identified a likely bug correction
+2026-12-02,tqdm,f5c442463697b0257918471737246dfab9eb7b23,clean_020,add some documentation,14,2,2,accepted,"deterministic suite passed before and after; deselected: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tornado,a892cec1cfc0d4eb535ea8f396c22327db800ae8,,remove duplicate import of gettext,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,48efd1cbdd72001cdd47c77497f59a02cc5e6dbe,,httputil: Downgrade a noisy log line,13,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,b17e7349881ab7503ae113b744f0a57f6a612156,,queues: Add a note to Queue.get about difference from stdlib,10,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,6cc02fbe63bf94bf33da7b77aeed0141a83903ad,,auth: Update docs,4,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,89d709a163be8c8151c6ed305e0a85b24879a15f,,iostream: Update docs,4,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,7c9c7e0a515220f34bc7d43dcbcf9d34d2b0931f,,docs: Add sphinxcontrib-asyncio,1,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,b8192ecad7ee67ea06a7ffcf10329a5d3c6dae81,,websocket: Change some Future type annotations to Awaitables,10,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,e5bd1c2e0e685fc822c65fce96e88542981dd1d1,,docs: Remove year from copyright variable,3,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,566441e84ef696a23005e098ba536b60e811c521,,concurrent: Remove some pre-6.0 compatibility code,15,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,779d9e08e826e3fae5bf41197e64b2c4b203c4e6,,allow configurable max_restarts in TCPServer.start,11,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,e63980fb6b41ac5f8fda278331229fbcffd7f46d,,iostream: Add errno 0 to the list of silent errors in TLS handshakes,8,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,7f16b43380467055b3a4210d3453afbd10b3aee7,,locks: Convert to native coroutines,12,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,cca38e01c591ed1d6b805f90eca93bd793e7d31a,,Use spawn_callback method to handle connection,5,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,c3af2c514cb867f88b2b745275c5dd1eb17eb8bd,,Always import Type.,6,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,e493c10e498df3cdb9be4fd8f639586df83e8552,,use queryone() instead of query(),7,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,7ac75bd7ce61803102e03701fdc45d43da6bab68,,Sort getaddrinfo result based on address family,10,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,859a038eb9c1af99d3871c9972f0826a1d05475d,,_HTTPConnection: check location on _should_follow_redirect() and retain safe request when following redirects (#2409),9,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,feee98fc1293f8a5a006ce7556c8f76a6081dbce,,autoreload: Improve autoreload wrapper on windows,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,5949aad713289f0fcc8c3c61f7e8c5753af62621,,Return a Future from finish method of RequestHandler,3,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,5b43db1aede3b4851f7755aaca9569f7e05a5733,,add expires docs to set_cookie.,4,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,16a3567b68f23ae4386eaf881f6a8584968d33d9,,wsgi: Document workaround for asyncio on multithreaded WSGI containers,9,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,5e59d0b4f6280a7c66b0c310c3fb6bc4fc2cbfe9,,Use `log_exception` method in WebSocketProtocol instead of custom logging. It is usefull if we need to add some custom handlers for all unexpected exceptions for example.,4,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,c702cf56b37980183dd9676c3489c9700e2b4d6b,,testing: Deprecate stop/wait,8,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,19155ff888eb4752aadf1ff6b4e0432413c97693,,iostream: Document the non-deprecation of set_close_callback,11,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,eef32e2544355d3198f8c8c59b714d7d2de3cb7f,,http1connection: Un-deprecate set_close_callback,10,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,3f62e7e678de314c28d14978513a470e56b46fbc,,Remove unused import,1,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,8e758ec2400f23420bbcb01dafdf1df7e1b1a01d,,caresresolver: Use non-deprecated interfaces,10,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,34d6c8c5d2645100210bdda160622109f7e51f5a,,Added RequestHandler.on_finish() to FallbackHandler.preapre(),1,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,a174578dfa9b7c45910e759cff1fbc4e82fd2ca7,,gen: Doc touchups,3,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,2ae97fdf35bc2b3270eeff899f0f4f3a7aaf54a0,,auth: Accept native coroutines in _oauth_get_user_future,8,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tornado,a892cec1cfc0d4eb535ea8f396c22327db800ae8,clean_021,remove duplicate import of gettext,2,2,2,accepted,full suite passed before and after
+2026-12-02,tornado,48efd1cbdd72001cdd47c77497f59a02cc5e6dbe,clean_022,httputil: Downgrade a noisy log line,13,2,2,accepted,full suite passed before and after
+2026-12-02,tornado,b17e7349881ab7503ae113b744f0a57f6a612156,clean_023,queues: Add a note to Queue.get about difference from stdlib,10,2,2,accepted,full suite passed before and after
+2026-12-02,tornado,6cc02fbe63bf94bf33da7b77aeed0141a83903ad,clean_024,auth: Update docs,4,2,2,accepted,full suite passed before and after
+2026-12-02,tornado,89d709a163be8c8151c6ed305e0a85b24879a15f,clean_025,iostream: Update docs,4,2,2,accepted,full suite passed before and after
+2026-12-02,cookiecutter,c5db743910eaef9be8c4ddb30a470f56d8dcd1da,,Added debug messages for get_user_config (#1358),5,2,2,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,ba4f3f4a7f49b058a0e7d8d86b37a0a4cc9bc9af,,Add pep257 docstring for docs/__init__.py (#1273),3,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,54f2efca75af0fac9a2a8a10e017d5e30e7850ac,,"Cookiecutter community name changes, requested by audreyr",12,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,190a12a671234892366039633f33de1de7dacb94,,Dedunded code lines + new templates,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,97c6d3a3a5c5687b1b217f995e29b4f58e02cdd9,,use context to close file nicely,3,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,70d6c38c998f87acf1064998926fb85cf486ec7b,,Remove linebreak from doc string in log.py,4,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,8c7b672577b6d00757cbb7dc8cd08c388f839c5a,,pyocstyle for main.py,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,070849e55c60250a8b06598558b702433dabe300,,pydocstyle for __init__.py,7,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,3936a808cc1b58de00d9e70b74c55cdcdb3036ae,,Added note explaining the deprecation import.,1,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,866896100301ce2738d333df2020b47304a31cb2,,Catch invalid zip files at the CLI level.,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,d2e2594093a9f85de6e43cdb81503f490fb28534,,Allow for capitalized file extensions (esp for Windows),2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,e139b2924cad4ff16dfdbf731d799952d5c0b19a,,Corrected docstring.,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,1d40faccdb0ecf0ecc4f3359c4cf5007ade63860,,Create a deepcopy of the DEFAULT_CONFIG,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,f3460808a4fae1e0e10382092d1957b4222158ae,,Linting: wrap long lines,8,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,af2a94237d61edfe103239943c53f49ad59916d4,,Sort cookiecutter.generate imports,9,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,5e9f4c74a97e1b52acf11f6897d8b8ed470b0478,,Use merge_config for defaults and user config,3,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,9a700f64522400f686bfd6df2a0019ac191861e6,,Add GitLab to builtin repo abbreviations,1,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,116bcf433b540ce408881643c86009663dc5d058,,Edit get_config docstring to trim to 80 characters,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,173c93cf68076bd4ae55fffbbbadce3d32a73e0d,,Implement pep257 on config.py,12,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,9f28c0e1f66f17443292ed9b14de98343b455c18,,Implement pep257 on cli.py,11,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,ba7ba17da8bb24e54edbea8c0f704d72bf43118d,,suppress warnings about nonlocal images,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,a461f739974a89ddd685ac67e271ba4d9a8aa424,,use sphinx.ext.imgmath instead of deprecated sphinx.ext.pngmath,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,a1ad9f13aba0eed53257024bac2e8bd481a43fa9,,Sort imports based on pep8 in extensions.py,5,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,32fbc9061f5299ef23db8392ada861bd5ff54859,,Sort default extensions alphabetically,4,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,3ec1423d619d9454d3e9c2b5515e3da155217d21,,Use str.format for string interpolation,15,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,cf2f2847919b2ccabfa3ca073a74c6771769835e,,Extend CLI help message,7,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,2c4ef1265632652d82349b34a3707c7b166040fb,,Implement pep257 on repository.py,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,b8239ad34b020bea61e229da80c9b7a78fc03b63,,Return repository directories immediately,4,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,3db6844fc6d6e64a84c7fd8ccda26c1ddaeb5ee7,,Locate an existing cookiecutter in the clone_dir,3,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,a42528a66edaf4c760b964dc75b5a8a44ab242a9,,Remove pos index from format in vcs.py,4,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,cookiecutter,c5db743910eaef9be8c4ddb30a470f56d8dcd1da,clean_026,Added debug messages for get_user_config (#1358),5,2,2,accepted,full suite passed before and after
+2026-12-02,PySnooper,ae17e3b7247a3c845c7cdfc99001f55040b1ebf1,,More reliable _is_internal_frame,2,2,2,rejected_hand_review,hand review identified a reliability fix
+2026-12-02,PySnooper,5a82a65bdecfca3497ebb823114a32a86249dbe6,clean_028,"Test for open attribute on output, to support Paths",11,2,2,accepted,full suite passed before and after
+2026-12-02,PySnooper,e4b244736a53014b2bd38a9ffa5ef44348263681,clean_029,Remove empty parens from exceptions,6,2,2,accepted,full suite passed before and after
+2026-12-02,PySnooper,4ebbbf8226b7ee55f5c7e0929a43239859032a09,clean_030,BaseVariable is an ABC,4,2,2,accepted,full suite passed before and after
+2026-12-02,PySnooper,18e758b0f9006513ff903399ab5ee68cca1b828f,,Handle missing frame.f_globals,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,PySnooper,5f34219df7226f4cd18ef9c46838ef97830032ae,,A weird __eq__ method could raise an exception when using 'in',4,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,PySnooper,e1bdbc0042dd7b350cdaac02cae9501617c5ad41,,repr -> get_shortish_repr,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,PySnooper,fb62a57a52034e0f8eef1981ce44a161275726c9,,Enumerate is too risky - it exhausts iterators and will show changes when sets change order,11,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,PySnooper,a5e420a3aba44da3c1f33277a6ef6bee8521ae5a,clean_031,reprlib already handles both truncation and exceptions,8,2,2,accepted,full suite passed before and after
+2026-12-02,PySnooper,7894b55a7ee4b82edecbdf037e55e9f4afc6983d,clean_032,Remove need for conditional .decode() call which gives warning,5,2,2,accepted,full suite passed before and after
+2026-12-02,PySnooper,efc7dd0a971f176920ed49cc86cf0636a654f74e,,Remove any newlines from variables,1,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,PySnooper,95d81915c97b7a1ee82b2ef16acb73e55937485d,,Remove junk code,2,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,81065068901665949fa90b82e9ee60198fb11980,clean_033,add notebook.reset(),15,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,5e4094e3831eb6b105834245d7f087f1abe4eede,,silly deletion,3,2,2,rejected_hand_review,later restoration showed the deletion was not a clean negative
+2026-12-02,tqdm,ef653d814d9d8698bf4aba2429700969f8e59ff3,clean_035,expand example of `wrapattr`,6,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,58f9f1c1342f35301258f5ff4f8ccb223693235c,,Add missing isatty() method to DummyTqdmFile,3,2,2,rejected_hand_review,hand review identified restoration of a missing method
+2026-12-02,tqdm,49c5e1551729d78d2ffc05de91cf02846df9170c,clean_037,remove unneeded bar logic,2,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,b1fdd0c4787c2e7189ca3a277c16ef0034cf084b,clean_038,update example,9,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,b989bc47b7678b5b82c9c7078702584beda95930,clean_039,support args for `TqdmDefaultWriteLock.acquire()`,4,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,fa2e30fb7f83f8b82eccbc01980eed5d0ceaff53,clean_040,MNT: set stack level on warnings,8,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,6d33b1178dc99f2866dafff1a43d707338e81b9e,,update documentation,14,2,2,rejected_hand_review,changed a runtime default despite the documentation subject
+2026-12-02,tqdm,c54409bdf588cb90a77e18ecaba79d7b639f90b8,,update docs,5,1,0,rejected,"suite failed, timed out, or hit an infrastructure error"
+2026-12-02,tqdm,2d1a7f513b42f76a0f796af024cc27d318c04286,clean_006,"update pandas, notebook, gui docs",2,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,e2bd4eb303b357641716d19941b82f04c0d68059,clean_007,better reset() docs,10,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,548ee7da433b49c1c26538bab10f4cb6c1f394e1,clean_016,minor tidy,3,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,588530c6d7b609c00c26564d355125a082011fb3,clean_017,minor tidy,3,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,e97ea21754108bac0ba572f429e2b826bde3793d,clean_018,# pragma: no cover,2,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,a4e60eb07d69aec7c0829d190ff8e84377895440,clean_019,grammar,4,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,22fe33c79de2482feda5245f8b2d3f1dec1a59dc,clean_027,minor doc tweaks,6,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,d8ff6ee4d1551dd73e7f8cb7ca18dbb6c9b44c4d,clean_034,minor tidy,12,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
+2026-12-02,tqdm,bc36ebc9289c934e1e148b1014205c8f6d0a2515,clean_036,minor tidy,4,2,2,accepted,"deterministic suite passed before and after; exclusions: tqdm/tests/tests_main.py::test_main, tqdm/tests/tests_perf.py::test_lock_args"
