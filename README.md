@@ -87,6 +87,20 @@ is wrong.
 The complete frozen-run analysis is in
 [`docs/final_results_2026-12-03.md`](docs/final_results_2026-12-03.md).
 
+## Interactive web demo
+
+The presentation-ready web interface uses the same three cached cases and
+works without Ollama or Docker during the talk:
+
+```bash
+python -m http.server 8080 --directory web_demo/dist
+```
+
+Open <http://localhost:8080>. The site includes the held-out metrics, an
+interactive diff/test/evidence viewer, keyboard case navigation, and the known
+wrong-oracle limitation. See [`web_demo/README.md`](web_demo/README.md) to
+regenerate its static data from the committed benchmark artifacts.
+
 ## Local five-case benchmark pilot
 
 Mahdi's reproduced BugsInPy cases and real Docker verifier are available
