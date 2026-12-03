@@ -11,9 +11,11 @@ results/logs/*
 !results/logs/.gitkeep
 results/stages/
 results/runs/
+results/demo/
+results/real_pilot/
 data/toy/cases/
 .coverage
 cov.json
 .ruff_cache/
-vendor/
-workspaces/
+vendor
+workspaces

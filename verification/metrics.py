@@ -291,8 +291,10 @@ def aggregate(rows: Sequence[CaseScore]) -> dict[str, float | int | None]:
         "manual_precision": _ratio(manual_tp, manual_tp + manual_fp),
         "recall": recall,
         "f1": _ratio(2 * precision * recall, precision + recall),
-        "false_positive_rate": _ratio(
-            totals["clean_false_positive"], totals["clean_case"]
+        "false_positive_rate": (
+            _ratio(totals["clean_false_positive"], totals["clean_case"])
+            if totals["clean_case"]
+            else None
         ),
         "verification_coverage": verification_coverage,
         "execution_success": execution_success,

@@ -7,5 +7,12 @@ Your test did not work as proof. The verifier said:
 Fix the test. Remember: it must pass on correct code and fail on the buggy
 code, so it must assert the CORRECT expected value. If the test had an
 error, fix the imports or names using the example tests.
+If both versions crashed, inspect the whole target function again: the input
+probably omitted a required fragment or violated a precondition. If both
+versions failed an assertion, replace the invented expected value with one
+derived from the project code and examples.
+Do not return the unchanged test. Trace the reported exception to a specific
+line, then change the input, import, patch target, or exact expected value that
+caused it.
 
 Answer only with JSON {{"test_code": "..."}}.

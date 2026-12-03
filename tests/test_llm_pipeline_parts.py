@@ -74,6 +74,27 @@ def test_changed_function_is_found():
     assert "   8 |     start = page * size" in fns[0]["code"]
 
 
+def test_changed_method_includes_class_owner(tmp_path):
+    package = tmp_path / "pkg"
+    package.mkdir()
+    (package / "m.py").write_text(
+        "class Demo:\n    def value(self):\n        return 2\n"
+    )
+    diff = """--- a/pkg/m.py
++++ b/pkg/m.py
+@@ -1,3 +1,3 @@
+ class Demo:
+     def value(self):
+-        return 1
++        return 2
+"""
+
+    functions = changed_functions(tmp_path, diff)
+
+    assert functions[0]["name"] == "value"
+    assert functions[0]["class_name"] == "Demo"
+
+
 def test_rag_finds_readme_section_and_ranks_calling_tests_first(tmp_path):
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "__init__.py").write_text("")

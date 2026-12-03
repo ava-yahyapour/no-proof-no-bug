@@ -75,7 +75,8 @@ python experiments/run_pipeline.py --config configs/real_pilot.yaml --limit 1
 
 Increase or remove `--limit` only after the one-case run succeeds. HPC is not
 required for verifier development or this pilot; it is useful for the larger
-real-model experiment matrix.
+real-model experiment matrix. The measured December 2 pilot and its error
+analysis are recorded in `docs/pilot_results_2026-12-02.md`.
 
 ## Benchmark validation
 
@@ -119,8 +120,9 @@ The score command creates:
 
 Metrics include precision, manually corrected precision, recall, F1, clean-case
 false-positive rate, changed-line verification coverage, execution success,
-seconds per case, and tokens per case. Human corrections use
-`docs/manual_labels.csv`.
+seconds per case, and tokens per case. A metric is reported as `n/a` when its
+required case type is absent, such as clean false-positive rate on an all-bug
+pilot. Human corrections use `docs/manual_labels.csv`.
 
 ## Expected outputs and measured checks
 

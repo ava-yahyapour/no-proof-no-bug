@@ -6,7 +6,6 @@ from shared.schemas import TestCase as BenchmarkCase
 from verification.differential import DifferentialVerifier, inspect_test_quality
 from verification.executor import ExecutionDetails
 
-
 TEST_CODE = """from demo.core import value
 
 def test_value():
@@ -113,3 +112,23 @@ def test_quality_requires_project_import() -> None:
     quality = inspect_test_quality("def test_x():\n    assert 1 == 1\n", {"demo"})
     assert not quality.valid
     assert "import" in quality.reason
+
+
+def test_execution_summary_includes_machine_readable_failure() -> None:
+    details = ExecutionDetails(
+        result="crashed",
+        returncode=1,
+        evidence={
+            "events": [
+                {
+                    "exception_type": "IndexError",
+                    "message": "list index out of range",
+                    "path": "/work/demo/core.py",
+                }
+            ]
+        },
+    )
+
+    assert DifferentialVerifier._execution_summary(details) == (
+        "crashed (IndexError: list index out of range)"
+    )

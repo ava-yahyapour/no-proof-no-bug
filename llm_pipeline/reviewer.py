@@ -6,7 +6,6 @@ full pipeline (the suspected bugs it later tries to prove).
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Tuple
 
 from pydantic import BaseModel, ValidationError
 
@@ -26,7 +25,7 @@ class _RawFinding(BaseModel):
 
 
 class _Review(BaseModel):
-    findings: List[_RawFinding]
+    findings: list[_RawFinding]
 
 
 REVIEW_SCHEMA = _Review.model_json_schema()
@@ -37,12 +36,17 @@ def format_context(functions: list) -> str:
         return "(no Python functions changed)"
     parts = []
     for fn in functions:
-        title = f"{fn['file']}, function {fn['name']}" if fn["name"] else f"{fn['file']}, lines {fn['start']}-{fn['end']}"
+        if fn["name"] and fn.get("class_name"):
+            title = f"{fn['file']}, class {fn['class_name']}, method {fn['name']}"
+        elif fn["name"]:
+            title = f"{fn['file']}, function {fn['name']}"
+        else:
+            title = f"{fn['file']}, lines {fn['start']}-{fn['end']}"
         parts.append(f"# {title}\n{fn['code']}")
     return "\n\n".join(parts)
 
 
-def review(inst: Instance, llm, cfg: dict) -> Tuple[List[Finding], dict]:
+def review(inst: Instance, llm, cfg: dict) -> tuple[list[Finding], dict]:
     """Ask the model for suspected bugs. Returns (findings, usage)."""
     workspace = resolve(inst.workspace)
     functions = changed_functions(workspace, inst.diff, cfg.get("context_lines", 40))

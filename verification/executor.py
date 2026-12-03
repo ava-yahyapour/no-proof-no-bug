@@ -7,12 +7,12 @@ import os
 import shutil
 import subprocess
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Literal, Sequence, cast
+from typing import Any, Literal, cast
 
 from shared.schemas import GroundTruth, ResultWord, TestCase, validate_model
-
 
 ROOT = Path(__file__).resolve().parents[1]
 Runner = Callable[..., subprocess.CompletedProcess[str]]
@@ -147,6 +147,12 @@ class DockerExecutor:
             "1000:1000",
             "-e",
             "EVCR_RESULT_PATH=/work/review_result.json",
+            "-e",
+            "HOME=/tmp",
+            "-e",
+            "XDG_CACHE_HOME=/tmp/.cache",
+            "-e",
+            "PYTHONPYCACHEPREFIX=/tmp/pycache",
             "-v",
             f"{work.resolve()}:/work:rw",
             "-w",

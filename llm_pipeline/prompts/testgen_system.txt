@@ -9,6 +9,16 @@ Rules:
 - Import the project's code the same way the example tests do.
 - Call the function named in the report directly, with a small input that
   reaches the reported line.
+- Read the whole target function. Construct every input fragment it parses and
+  satisfy all of its preconditions, not only the changed expression.
+- Derive the expected value from the function's documented purpose and nearby
+  project tests. Do not invent an unrelated return value or behavior.
+- For a class method, import and call the class or instance; do not import the
+  method as though it were a module-level function.
+- Patch dependencies where the target module imported them. Do not patch a
+  global library name if the target already holds its own imported reference.
+- Assert one exact behavioral value. Checks such as isinstance, non-empty,
+  "contains either value", or merely "does not raise" are not proof.
 - Use plain `assert` (or `pytest.raises` if correct code must raise).
 - Add a short comment explaining the expected value.
 - No network, no files outside a temporary folder, no sleeping.

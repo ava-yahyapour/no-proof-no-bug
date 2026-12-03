@@ -69,3 +69,15 @@ def test_collection_failure_is_broken_test() -> None:
         ]
     }
     assert DockerExecutor.classify(2, "", "", evidence) == "broken_test"
+
+
+def test_docker_command_has_safety_and_writable_cache_environment(tmp_path) -> None:
+    executor = DockerExecutor.__new__(DockerExecutor)
+    executor.memory_limit = "2g"
+    command = executor._base_docker_command("fixture:latest", tmp_path)
+
+    assert command[command.index("--network") + 1] == "none"
+    assert command[command.index("--read-only")] == "--read-only"
+    assert "HOME=/tmp" in command
+    assert "XDG_CACHE_HOME=/tmp/.cache" in command
+    assert "PYTHONPYCACHEPREFIX=/tmp/pycache" in command

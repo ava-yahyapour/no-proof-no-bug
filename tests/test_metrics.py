@@ -91,6 +91,16 @@ def test_wrong_and_clean_findings_are_false_positives() -> None:
     assert metrics["false_positive_rate"] == 1
 
 
+def test_false_positive_rate_is_unavailable_without_clean_cases() -> None:
+    bug_only = {"bug": _labels()["bug"]}
+    metrics = aggregate(score_cases(bug_only, [], system="silent"))
+
+    assert metrics["false_positive_rate"] is None
+    assert bootstrap_intervals(
+        score_cases(bug_only, [], system="silent"), resamples=20
+    )["false_positive_rate"] is None
+
+
 def test_manual_label_can_correct_automatic_mismatch() -> None:
     output = SystemOutput(
         instance_id="bug", system="reviewed", findings=[_finding("far", line=30)]

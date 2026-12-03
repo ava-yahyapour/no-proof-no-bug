@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import ast
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 from shared.schemas import ResultWord, VerificationResult
 from verification.coverage import CoverageEvidence, measure_changed_line_coverage
@@ -54,9 +54,7 @@ def _imported_roots(tree: ast.AST) -> set[str]:
 
 def _is_real_assert(node: ast.Assert) -> bool:
     test = node.test
-    if isinstance(test, ast.Constant) and test.value is True:
-        return False
-    return True
+    return not (isinstance(test, ast.Constant) and test.value is True)
 
 
 def _is_pytest_raises(node: ast.Call) -> bool:
@@ -103,6 +101,16 @@ class DifferentialVerifier:
     def _has_inconclusive_execution(results: Iterable[ResultWord]) -> bool:
         return any(result in {"broken_test", "timeout", "infra_error"} for result in results)
 
+    @staticmethod
+    def _execution_summary(details: ExecutionDetails) -> str:
+        events = list(details.evidence.get("events", []))
+        if not events:
+            return details.result
+        event = events[-1]
+        exception = event.get("exception_type", "unknown")
+        message = " ".join(str(event.get("message", "")).split())[:240]
+        return f"{details.result} ({exception}: {message})" if message else f"{details.result} ({exception})"
+
     def verify(
         self,
         instance_id: str,
@@ -137,7 +145,11 @@ class DifferentialVerifier:
             reason = quality.reason
         elif self._has_inconclusive_execution((before.result, after.result)):
             verdict = "inconclusive"
-            reason = f"execution was inconclusive: before={before.result}, after={after.result}"
+            reason = (
+                "execution was inconclusive: "
+                f"before={self._execution_summary(before)}, "
+                f"after={self._execution_summary(after)}"
+            )
         elif check_coverage and not changed_code_covered:
             verdict = "inconclusive"
             reason = coverage.summary if coverage else "coverage evidence unavailable"
@@ -150,7 +162,11 @@ class DifferentialVerifier:
             reason = "test passes on the after code and does not expose the reported regression"
         elif before.result in {"failed", "crashed"} and after.result in {"failed", "crashed"}:
             verdict = "not_supported"
-            reason = "test fails on both versions, indicating a wrong oracle or unrelated failure"
+            reason = (
+                "test fails on both versions, indicating a wrong oracle or incomplete input; "
+                f"before={self._execution_summary(before)}; "
+                f"after={self._execution_summary(after)}"
+            )
         else:
             verdict = "inconclusive"
             reason = f"unclassified execution pair: before={before.result}, after={after.result}"
