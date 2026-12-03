@@ -2,7 +2,7 @@
 
 An LLM code reviewer that reports a bug only when it can prove it with a test.
 
-CSCI-GA 3033-091, Fall 2026. Ava Yahyapour and Mahdi Arab Loodaricheh.
+CSCI-GA 3033-091, Fall 2026. Mahdi Arab Loodaricheh and Ava Yahyapour.
 
 An LLM reviews a Python code change and lists suspected bugs. For each one it
 writes a pytest test, and a verifier runs that test on the code before and
@@ -24,17 +24,6 @@ seed 7, a 16,384-token context, a 4,096-token output ceiling, and one worker.
 The output ceiling prevents pathological generations and is recorded in every
 completed run's `settings.json`.
 
-## Folders
-
-| Folder | Owner | What it holds |
-| --- | --- | --- |
-| `llm_pipeline/` | Ava | model client, reviewer, ruff/pylint baselines, RAG, test writer, practice verifier |
-| `experiments/` | both | `run_pipeline.py`, `speed_test.py` (Ava); scoring (Mahdi) |
-| `benchmark/`, `verification/` | Mahdi | test set builder, real verifier, metrics |
-| `shared/schemas.py` | both | the four file formats the two parts exchange |
-| `configs/default.yaml` | both | all settings |
-| `tests/` | both | `python -m pytest` runs everything |
-| `docs/` | both | guides and notes |
 
 ## Requirements
 
