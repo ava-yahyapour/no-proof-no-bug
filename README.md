@@ -2,7 +2,10 @@
 
 An LLM code reviewer that reports a bug only when it can prove it with a test.
 
-CSCI-GA 3033-091, Fall 2026. Mahdi Arab Loodaricheh and Ava Yahyapour.
+**A joint course project by [Mahdi Arab Loodaricheh](https://github.com/mahdyar97)
+and [Ava Yahyapour](https://github.com/ava-yahyapour).**
+
+CSCI-GA 3033-091, Fall 2026.
 
 An LLM reviews a Python code change and lists suspected bugs. For each one it
 writes a pytest test, and a verifier runs that test on the code before and
