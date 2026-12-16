@@ -10,6 +10,8 @@ after the change. A bug is kept only if its test passes before, fails after,
 and runs the changed lines. We measure whether this makes reports more
 precise than the same model reviewing alone (system `llm_only`).
 
+**Final report:** [`docs/no-proof-no-bug-report.pdf`](docs/no-proof-no-bug-report.pdf)
+
 ## Project status
 
 The frozen experiment is complete. All 100 cases ran under the same capped
