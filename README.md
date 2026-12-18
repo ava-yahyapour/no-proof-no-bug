@@ -2,8 +2,7 @@
 
 An LLM code reviewer that reports a bug only when it can prove it with a test.
 
-**A joint course project by [Mahdi Arab Loodaricheh](https://github.com/mahdyar97)
-and [Ava Yahyapour](https://github.com/ava-yahyapour).**
+**A joint course project by [Ava Yahyapour](https://github.com/ava-yahyapour) and [Mahdi Arab Loodaricheh](https://github.com/mahdyar97).**
 
 CSCI-GA 3033-091, Fall 2026.
 
